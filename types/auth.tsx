@@ -1,0 +1,1 @@
+export type Role = "GUEST" | "USER" | "PARTICIPANT" | "FINALIST" | "ADMIN";

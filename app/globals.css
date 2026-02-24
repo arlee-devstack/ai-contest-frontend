@@ -1,0 +1,32 @@
+:root {
+  /* KAIST core */
+  --kaist-blue-900: #004190; /* KAIST Dark Blue */
+  --kaist-blue-600: #1387c8; /* Gradient Light Blue */
+  --kaist-gold: #c6a300;
+  --kaist-silver: #b0b0b0;
+
+  /* UI neutrals */
+  --bg: #ffffff;
+  --bg-soft: #f6f8fb;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --border: #e5e7eb;
+
+  /* radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 공통 컨테이너 */
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
