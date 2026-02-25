@@ -1,9 +1,29 @@
-import { useMemo } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import type { Role } from "@/types/auth";
+import { getMe } from "@/lib/api/auth.client";
 
 export function useAuth() {
-  // TODO: 나중에 JWT/세션에서 role 읽기
-  const role = useMemo<Role>(() => "GUEST", []);
-  const isLoggedIn = role !== "GUEST";
-  return { role, isLoggedIn };
+  const [role, setRole] = useState<Role>("GUEST");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const me = await getMe();
+        if (alive) setRole(me.role ?? "GUEST");
+      } catch {
+        if (alive) setRole("GUEST");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return { role, isLoggedIn: role !== "GUEST", loading };
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Layout, Menu, Button } from "antd";
+import { Layout, Menu, Button, Avatar } from "antd";
 import { usePathname } from "next/navigation";
 import { buildMenuItems, NAV_ITEMS, getSelectedKey } from "@/lib/nav";
 import { useAuth } from "@/lib/useAuth";
+import { UserOutlined } from '@ant-design/icons';
 
 const { Header, Content } = Layout;
 const HEADER_H = 72;
@@ -60,11 +61,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Right */}
         {isLoggedIn ? (
-          <Button type="primary" style={{ fontWeight: 700, borderRadius: 999 }}>
-            마이페이지
-          </Button>
+          <Avatar size={32} icon={<UserOutlined />} />
         ) : (
-          <Button type="primary" style={{ fontWeight: 700, borderRadius: 999 }}>
+          <Button
+            type="primary"
+            style={{ fontWeight: 700, borderRadius: 999 }}
+            onClick={() => {
+              window.location.href = "/api/auth/login";
+            }}
+          >
             로그인
           </Button>
         )}
