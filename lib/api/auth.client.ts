@@ -1,5 +1,5 @@
 "use client";
-import { apiFetchClient } from "./apiFetch.client";
+import { apiGetClient } from "./apiFetch.client";
 import type { Role } from "@/types/auth";
 
 export type MeResponse = {
@@ -10,5 +10,5 @@ export type MeResponse = {
 };
 
 export function getMe() {
-  return apiFetchClient<MeResponse>("/api/proxy/auth/me", { method: "GET" });
+  return apiGetClient<MeResponse>("/api/proxy/auth/me", { method: "GET" });
 }

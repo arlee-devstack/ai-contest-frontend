@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMe } from "@/lib/queries/useMe";
 import type { Role } from "@/types/auth";
-import { getMe } from "@/lib/api/auth.client";
 
 export function useAuth() {
-  const [role, setRole] = useState<Role>("GUEST");
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading, isError } = useMe();
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const me = await getMe();
-        if (alive) setRole(me.role ?? "GUEST");
-      } catch {
-        if (alive) setRole("GUEST");
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const role: Role = data?.role ?? "GUEST";
+  const isLoggedIn = !isError && role !== "GUEST";
 
-  return { role, isLoggedIn: role !== "GUEST", loading };
+  return { role, isLoggedIn, me: data, isLoading };
 }

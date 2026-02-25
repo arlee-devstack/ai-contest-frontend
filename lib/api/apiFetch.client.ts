@@ -36,10 +36,14 @@ export async function apiFetchClient<T>(input: string, init: RequestInit = {}): 
      * window.location.href = "/login";
      */
   }
-  
+
   if (!res.ok) {
     throw new ApiError(res.status, payload);
   }
 
   return payload as T;
+}
+
+export async function apiGetClient<T>(path: string, init: RequestInit = {}) {
+  return apiFetchClient<T>(path, { ...init, method: "GET" });
 }
