@@ -9,9 +9,8 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { key: "/contests", label: "경진대회", href: "/contests", allow: ["GUEST","USER","PARTICIPANT","FINALIST","ADMIN"] },
-  { key: "/notices", label: "공지사항", href: "/notices", allow: ["GUEST","USER","PARTICIPANT","FINALIST","ADMIN"] },
-  { key: "/submission", label: "제출", href: "/submission", allow: ["PARTICIPANT","FINALIST","ADMIN"] },
+  { key: "/contests", label: "경진대회", href: "/contests", allow: ["GUEST","USER","ADMIN"] },
+  { key: "/notices", label: "공지사항", href: "/notices", allow: ["GUEST","USER","ADMIN"] },
   { key: "/admin", label: "관리", href: "/admin", allow: ["ADMIN"] },
 ];
 

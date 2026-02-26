@@ -5,6 +5,7 @@ import "./antd-overrides.css";
 import { ConfigProvider, theme } from "antd";
 import { Noto_Sans_KR } from "next/font/google";
 import QueryProvider from "@/providers/QueryProvider";
+import AppShell from "@/components/layout/AppShell";
 
 const noto = Noto_Sans_KR({
   subsets: ["latin"],
@@ -73,7 +74,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             },
           }}
         >
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <AppShell>{children}</AppShell>
+          </QueryProvider>
         </ConfigProvider>
       </body>
     </html>
