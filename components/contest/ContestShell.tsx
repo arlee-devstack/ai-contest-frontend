@@ -1,10 +1,26 @@
 "use client";
 
-import { Layout, Card, Row, Col, Typography, Space, Menu, Skeleton } from "antd";
+import {
+  Layout,
+  Card,
+  Row,
+  Col,
+  Typography,
+  Space,
+  Menu,
+  Skeleton,
+} from "antd";
 import type { MenuProps } from "antd";
-import { ClockCircleOutlined, TrophyOutlined, OrderedListOutlined, BarChartOutlined } from "@ant-design/icons";
+import {
+  ClockCircleOutlined,
+  TrophyOutlined,
+  OrderedListOutlined,
+  BarChartOutlined,
+  FormOutlined,
+} from "@ant-design/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useContest } from "@/lib/queries/useContest";
+import { useEffect, useMemo, useState } from "react";
 
 const { Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -19,32 +35,89 @@ function calcDday(endAt?: string) {
   return { label: "D-day", value: `D+${Math.abs(diff)}` };
 }
 
+type ParticipationMe = {
+  contest_id: number;
+  user_id: number;
+  participating: boolean;
+  team_id: number | null;
+  member_type: "LEADER" | "MEMBER";
+  role: string;
+};
+
 export default function ContestShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useParams(); // 타입 제네릭 믿지 말고 런타임 방어
+  const params = useParams();
 
   const rawId = (params as any)?.id;
   const id = Number.parseInt(Array.isArray(rawId) ? rawId[0] : (rawId ?? ""), 10);
   const hasValidId = Number.isFinite(id);
 
-  // ✅ 중요: id가 유효할 때만 요청
   const { data, isLoading } = useContest(id);
 
-  const selectedKey =
-    pathname.includes("/final") ? "final" :
-      pathname.includes("/leaderboard") ? "leaderboard" :
-        "prelim";
+  // ✅ 참여 여부 state
+  const [pLoading, setPLoading] = useState(true);
+  const [participated, setParticipated] = useState(false);
 
-  const menuItems: MenuProps["items"] = [
-    { key: "prelim", icon: <OrderedListOutlined />, label: "예선" },
-    { key: "final", icon: <TrophyOutlined />, label: "본선" },
-    { key: "leaderboard", icon: <BarChartOutlined />, label: "리더보드" },
-  ];
+  useEffect(() => {
+    if (!hasValidId) return;
+
+    let alive = true;
+    (async () => {
+      try {
+        setPLoading(true);
+        const res = await fetch(`/api/proxy/contests/${id}/me/participation`, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+        });
+
+        if (!alive) return;
+
+        if (!res.ok) {
+          // ✅ 로그인 안 했거나(401) 아직 참여 안했거나(404) 등은 false 처리
+          setParticipated(false);
+          return;
+        }
+
+        const json: ParticipationMe = await res.json();
+        setParticipated(json.participating === true);
+      } catch {
+        if (alive) setParticipated(false);
+      } finally {
+        if (alive) setPLoading(false);
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, [id, hasValidId]);
+
+  // ✅ selectedKey: apply 포함
+  const selectedKey =
+    pathname.includes("/apply") ? "apply" :
+      pathname.includes("/final") ? "final" :
+        pathname.includes("/leaderboard") ? "leaderboard" :
+          "prelim";
+
+  // ✅ 메뉴 구성: 참여 전이면 apply만
+  const menuItems: MenuProps["items"] = useMemo(() => {
+    const applyItem = { key: "apply", icon: <FormOutlined />, label: "참가 신청" };
+
+    if (pLoading) return [applyItem]; 
+
+    if (!participated) return [applyItem];
+
+    return [
+      { key: "prelim", icon: <OrderedListOutlined />, label: "예선" },
+      { key: "final", icon: <TrophyOutlined />, label: "본선" },
+      { key: "leaderboard", icon: <BarChartOutlined />, label: "리더보드" },
+    ];
+  }, [participated, pLoading]);
 
   const dday = calcDday(data?.endAt);
 
-  // id가 없으면 화면만 로딩 상태로 두거나, not-found 페이지로 보내도 됨
   if (!hasValidId) {
     return (
       <Content style={{ padding: 24 }}>
@@ -56,6 +129,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
   return (
     <Content style={{ padding: 24 }}>
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        {/* ✅ 상단 참가신청 버튼 제거 */}
         <Card>
           {isLoading ? (
             <Skeleton active title paragraph={false} />
@@ -71,7 +145,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                 {data?.bannerText ?? data?.title ?? "Banner"}
               </Title>
 
-              <div style={{ width: 60 }} />
+              <div /> {/* 오른쪽 정렬 균형용 */}
             </Row>
           )}
         </Card>
@@ -100,6 +174,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                 items={menuItems}
                 onClick={(e) => {
                   const key = e.key;
+                  if (key === "apply") router.push(`/contests/${id}/apply`);
                   if (key === "prelim") router.push(`/contests/${id}/prelim?tab=quiz`);
                   if (key === "final") router.push(`/contests/${id}/final`);
                   if (key === "leaderboard") router.push(`/contests/${id}/leaderboard`);
@@ -109,6 +184,8 @@ export default function ContestShell({ children }: { children: React.ReactNode }
           </Col>
 
           <Col xs={24} md={18} lg={19}>
+            {/* ✅ 참여 안 했는데 prelim/final로 직접 들어오면 apply로 보내고 싶으면
+                여기서 pathname 체크해서 redirect 처리해도 됨(아래 참고) */}
             {children}
           </Col>
         </Row>

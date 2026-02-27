@@ -1,11 +1,20 @@
 "use client";
 
-import { Card, Row, Col, Typography, Tag, Button, Space, Skeleton, Empty } from "antd";
+import { Card, Row, Col, Typography, Tag, Button, Space, Skeleton, Empty, message } from "antd";
 import { useRouter } from "next/navigation";
 import { useContests } from "@/lib/queries/useContest";
 import type { ContestItem } from "@/lib/api/contests.client";
 
 const { Title, Text, Paragraph } = Typography;
+
+type ParticipationMe = {
+  contest_id: number;
+  user_id: number;
+  participating: boolean;
+  team_id: number | null;
+  member_type: "LEADER" | "MEMBER";
+  role: "PARTICIPANT" | string;
+};
 
 function statusTag(status?: ContestItem["status"]) {
   if (status === "ONGOING") return <Tag color="green">진행중</Tag>;
@@ -23,6 +32,35 @@ function formatRange(startAt?: string, endAt?: string) {
 export default function ContestsPage() {
   const router = useRouter();
   const { data, isLoading, isError, error } = useContests();
+
+  // ✅ 여기 추가: 들어가기 핸들러
+  const handleEnter = async (contestId: number) => {
+    try {
+      // 참여 여부 조회 (proxy 사용)
+      const res = await fetch(`/api/proxy/contests/${contestId}/me/participation`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      // 로그인 안 했거나(401), 아직 참여 정보 없으면(404) => 참여 안 한 걸로 처리
+      if (!res.ok) {
+        router.push(`/contests/${contestId}/apply`);
+        return;
+      }
+
+      const json: ParticipationMe = await res.json();
+
+      if (json.participating) {
+        router.push(`/contests/${contestId}/prelim?tab=guide`); // ✅ 참가자면 guide
+      } else {
+        router.push(`/contests/${contestId}/apply`); // ✅ 미참가면 apply
+      }
+    } catch (e) {
+      message.error("참여 상태 확인에 실패했습니다.");
+      router.push(`/contests/${contestId}/apply`);
+    }
+  };
 
   return (
     <div style={{ padding: 24 }}>
@@ -70,13 +108,13 @@ export default function ContestsPage() {
                     <Button
                       key="enter"
                       type="primary"
-                      onClick={() => router.push(`/contests/${c.id}/prelim?tab=quiz`)}
+                      onClick={() => handleEnter(c.id)} // ✅ 여기만 변경
                     >
                       들어가기
                     </Button>,
                   ]}
                 >
-                  <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                  <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                     <Text type="secondary">{formatRange(c.startAt, c.endAt)}</Text>
                     <Paragraph ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
                       {c.shortDescription ?? "대회 설명(요약)을 여기에 표시합니다."}
