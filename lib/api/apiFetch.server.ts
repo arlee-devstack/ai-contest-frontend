@@ -6,13 +6,13 @@ const BASE_URL =
   process.env.NEXT_PUBLIC_BACKEND_BASE_URL!;
 const API_PREFIX = "/api/v1";
 
+type Ok<T> = { ok: true; data: T; setCookies: string[] };
+type Fail = { ok: false; status: number; error: any; setCookies: string[] };
+
 export async function apiFetch<T>(
   path: string,
   init: RequestInit & { auth?: boolean } = {}
-): Promise<
-  { ok: true; data: T } |
-  { ok: false; status: number; error: any }
-> {
+): Promise<Ok<T> | Fail> {
   const url = `${BASE_URL}${API_PREFIX}${path}`;
 
   const headers = new Headers(init.headers);
@@ -21,35 +21,37 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  // 🔥 1️⃣ 브라우저 쿠키를 그대로 FastAPI로 전달
+  // ✅ 브라우저 쿠키를 FastAPI로 전달
   const incomingCookie = (await nextHeaders()).get("cookie");
-  if (incomingCookie) {
-    headers.set("cookie", incomingCookie);
-  }
+  if (incomingCookie) headers.set("cookie", incomingCookie);
 
-  // 🔥 2️⃣ (선택) Authorization도 같이 쓰고 싶으면 유지
+  // (선택) Authorization 유지
   if (init.auth) {
     const cookieStore = await cookies();
     const token = cookieStore.get("access_token")?.value;
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
+    if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
   let res: Response;
-
   try {
-    res = await fetch(url, {
-      ...init,
-      headers,
-      cache: "no-store",
-    });
+    res = await fetch(url, { ...init, headers, cache: "no-store" });
   } catch (e) {
     return {
       ok: false,
       status: 0,
       error: { message: "Network error", detail: String(e) },
+      setCookies: [],
     };
+  }
+
+  // ✅ 핵심: FastAPI가 내려준 Set-Cookie 수집
+  // Node/undici에서는 getSetCookie()가 가장 안전
+  // @ts-ignore
+  const setCookies: string[] = res.headers.getSetCookie?.() ?? [];
+  // fallback(환경 따라)
+  if (setCookies.length === 0) {
+    const sc = res.headers.get("set-cookie");
+    if (sc) setCookies.push(sc);
   }
 
   const ct = res.headers.get("content-type") || "";
@@ -63,8 +65,9 @@ export async function apiFetch<T>(
       ok: false,
       status: res.status,
       error: payload ?? { message: res.statusText },
+      setCookies,
     };
   }
 
-  return { ok: true, data: payload as T };
+  return { ok: true, data: payload as T, setCookies };
 }

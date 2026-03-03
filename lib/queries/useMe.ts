@@ -1,12 +1,23 @@
-"use client";
-
+// lib/queries/useMe.ts
+import type { Role } from "@/types/auth";
 import { useQuery } from "@tanstack/react-query";
-import { getMe } from "@/lib/api/auth.client";
+import { apiGetClient } from "@/lib/api/apiFetch.client";
+
+export type MeResponse = {
+  user: {
+    id: number;
+    email: string;
+    username: string;
+    name: string;
+  };
+  role: Role; // ✅ string -> Role
+};
 
 export function useMe() {
   return useQuery({
     queryKey: ["me"],
-    queryFn: getMe,
-    retry: false, // me는 401이면 retry 의미 없음
+    queryFn: () => apiGetClient<MeResponse>("/api/proxy/auth/me"),
+    staleTime: 1000 * 60 * 5, 
+    retry: false,
   });
 }

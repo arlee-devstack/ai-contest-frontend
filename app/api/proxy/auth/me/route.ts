@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api/apiFetch.server";
 
+export const runtime = "nodejs";
+
 export async function GET() {
-  const r = await apiFetch("/auth/me", { method: "GET", auth: true });
-  if (!r.ok) return NextResponse.json(r.error, { status: r.status });
-  return NextResponse.json(r.data);
+  const result = await apiFetch(`/auth/me`, { method: "GET" });
+
+  if (!result.ok) {
+    return NextResponse.json(result.error, { status: result.status || 500 });
+  }
+  return NextResponse.json(result.data);
 }
