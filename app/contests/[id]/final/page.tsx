@@ -8,9 +8,6 @@ import {
   Card,
   Descriptions,
   Divider,
-  Form,
-  Input,
-  InputNumber,
   Space,
   Table,
   Tabs,
@@ -18,17 +15,24 @@ import {
   Typography,
   Upload,
   message,
+  Spin,
 } from "antd";
 import type { UploadProps } from "antd";
 import {
-  CloudUploadOutlined,
   DownloadOutlined,
   LinkOutlined,
   PlayCircleOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
+import { useParticipation } from "@/lib/queries/useParticipation";
+import { buildNotebookUrl } from "@/lib/utils/notebook";
+import { createSubmission } from "@/lib/api/submission";
+import { useSubmissionHistory } from "@/lib/queries/useSubmissionHistory";
+import type { SubmissionHistoryItem } from "@/lib/api/submission";
 
 const { Title, Paragraph, Text } = Typography;
+
+const KUBEFLOW_BASE_URL = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL ?? "";
 
 type RunRow = {
   key: string;
@@ -48,17 +52,81 @@ type SubmissionRow = {
 };
 
 export default function FinalPage() {
+  const dailyLimit = 5;
   const params = useParams<{ id: string }>();
-  const contestId = useMemo(() => params?.id, [params]);
+  const contestId = Number(params?.id);
 
-  // --- (임시) 상태: 나중에 API로 대체 ---
-  const [todayCount, setTodayCount] = useState<number>(2);
-  const [dailyLimit] = useState<number>(5);
-  const [latestScore] = useState<number>(65.5);
+  const { data: participation, isLoading: participationLoading } = useParticipation(contestId);
+
+  const notebookUrl = useMemo(() => {
+    if (!participation?.participating || !participation?.team_id) return null;
+
+    const ns = `c${contestId}_t${participation.team_id}`;
+    const notebookName = ns;
+    return `${KUBEFLOW_BASE_URL}/notebook/${ns}/${notebookName}/lab`;
+  }, [contestId, participation]);
+
+  const canOpenNotebook =
+    !!participation?.participating &&
+    !!participation?.team_id &&
+    participation?.role === "FINALIST";
 
   const [pipelineFile, setPipelineFile] = useState<File | null>(null);
-  const [submissionCsv, setSubmissionCsv] = useState<File | null>(null);
-  const [modelPth, setModelPth] = useState<File | null>(null);
+  const [submitLoading, setSubmitLoading] = useState<boolean>(false);
+  const [submitSuccess, setSubmitSuccess] = useState<boolean>(false);
+  const [submitMessage, setSubmitMessage] = useState<string>("");
+  const [enableSubmissionPolling, setEnableSubmissionPolling] = useState<boolean>(false);
+
+  const {
+    data: submissionHistory = [],
+    isLoading: submissionHistoryLoading,
+    isFetching: submissionHistoryFetching,
+    refetch: refetchSubmissionHistory,
+  } = useSubmissionHistory(
+    contestId,
+    participation?.team_id ?? undefined,
+    enableSubmissionPolling
+  );
+
+  const todayCount = countTodaySubmissions(submissionHistory);
+  const activeSubmissionExists = hasActiveSubmission(submissionHistory);
+
+  React.useEffect(() => {
+    setEnableSubmissionPolling(activeSubmissionExists);
+  }, [activeSubmissionExists]);
+
+  const latestScore =
+    submissionHistory.find((item) => item.public_score != null)?.public_score ?? null;
+
+  const notebookInfo = useMemo(() => {
+    if (!participation?.participating || !participation?.team_id) return null;
+
+    return buildNotebookUrl({
+      contestId,
+      teamId: participation.team_id,
+    });
+  }, [contestId, participation]);
+
+  function isToday(dateString: string): boolean {
+    const d = new Date(dateString);
+    const now = new Date();
+
+    return (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    );
+  }
+
+  function countTodaySubmissions(items: SubmissionHistoryItem[]): number {
+    return items.filter((item) => isToday(item.submitted_at)).length;
+  }
+
+  function hasActiveSubmission(items: SubmissionHistoryItem[]): boolean {
+    return items.some(
+      (item) => item.status === "PENDING" || item.status === "RUNNING"
+    );
+  }
 
   const runs: RunRow[] = [
     {
@@ -78,12 +146,19 @@ export default function FinalPage() {
     },
   ];
 
-  const submissions: SubmissionRow[] = [
-    { key: "s1", id: "sub_001", score: 65.5, status: "SCORED", createdAt: "2026-03-03 09:30" },
-    { key: "s2", id: "sub_002", status: "EVALUATING", createdAt: "2026-03-03 10:05" },
-  ];
+  const submissions: SubmissionRow[] = submissionHistory.map((item) => ({
+    key: String(item.id),
+    id: String(item.id),
+    score: item.public_score ?? undefined,
+    status:
+      item.status === "SUCCESS"
+        ? "SCORED"
+        : item.status === "FAILED"
+          ? "FAILED"
+          : "EVALUATING",
+    createdAt: new Date(item.submitted_at).toLocaleString("ko-KR"),
+  }));
 
-  // --- Upload props (auto-upload 막고 파일만 잡음) ---
   const pipelineUploadProps: UploadProps = {
     accept: ".yaml,.yml",
     maxCount: 1,
@@ -95,29 +170,6 @@ export default function FinalPage() {
     onRemove: () => setPipelineFile(null),
   };
 
-  const submissionCsvProps: UploadProps = {
-    accept: ".csv",
-    maxCount: 1,
-    beforeUpload: (file) => {
-      setSubmissionCsv(file as File);
-      message.success(`submission.csv 선택됨: ${file.name}`);
-      return false;
-    },
-    onRemove: () => setSubmissionCsv(null),
-  };
-
-  const modelPthProps: UploadProps = {
-    accept: ".pth",
-    maxCount: 1,
-    beforeUpload: (file) => {
-      setModelPth(file as File);
-      message.success(`model.pth 선택됨: ${file.name}`);
-      return false;
-    },
-    onRemove: () => setModelPth(null),
-  };
-
-  // --- Actions (TODO: 백엔드/Kubeflow 연동) ---
   const onDownloadExamplePipeline = () => {
     message.info("TODO: 예시 pipeline.yaml 다운로드 연결");
   };
@@ -131,20 +183,60 @@ export default function FinalPage() {
   };
 
   const onOpenNotebook = () => {
-    message.info("TODO: Notebook 접근 URL 연결");
-  };
-
-  const onSubmit = async () => {
-    if (!submissionCsv || !modelPth) {
-      message.error("submission.csv 와 model.pth 둘 다 필요합니다.");
+    if (!canOpenNotebook || !notebookInfo?.url) {
+      message.error("Notebook 접근 권한이 없습니다.");
       return;
     }
+
+    window.open(notebookInfo.url, "_blank", "noopener,noreferrer");
+  };
+
+  const onSubmit = async (): Promise<void> => {
+    if (!participation?.participating || !participation?.team_id) {
+      message.error("참가 팀 정보가 없습니다.");
+      return;
+    }
+
     if (todayCount >= dailyLimit) {
       message.error("오늘 제출 가능 횟수를 초과했습니다.");
       return;
     }
-    message.success("TODO: 제출 업로드/평가 연결 (현재는 UI만)");
-    setTodayCount((v) => v + 1);
+
+    if (activeSubmissionExists) {
+      message.warning("현재 처리 중인 제출이 있습니다. 완료 후 다시 제출하세요.");
+      return;
+    }
+
+    try {
+      setSubmitLoading(true);
+      setSubmitSuccess(false);
+      setSubmitMessage("");
+
+      const result = await createSubmission({
+        contestId,
+        teamId: participation.team_id,
+      });
+
+      const successMsg =
+        result?.message || "제출 요청이 정상적으로 완료되었습니다.";
+
+      setSubmitSuccess(true);
+      setSubmitMessage(successMsg);
+
+      message.success(successMsg);
+
+      await refetchSubmissionHistory();
+    } catch (error: unknown) {
+      const errorMsg =
+        error instanceof Error ? error.message : "제출에 실패했습니다.";
+
+      setSubmitSuccess(false);
+      setSubmitMessage(errorMsg);
+
+      message.error(errorMsg);
+    } finally {
+      setSubmitLoading(false);
+    }
   };
 
   const runColumns = [
@@ -179,9 +271,16 @@ export default function FinalPage() {
     { title: "Created", dataIndex: "createdAt", key: "createdAt" },
   ];
 
+  if (participationLoading) {
+    return (
+      <div style={{ padding: 24 }}>
+        <Spin />
+      </div>
+    );
+  }
+
   return (
-    <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      {/* 상단: 본선 헤더(배너/설명 영역은 layout에서 이미 있으면 제거 가능) */}
+    <Space orientation="vertical" size="large" style={{ width: "100%" }}>
       <Card>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <div>
@@ -207,7 +306,6 @@ export default function FinalPage() {
         />
       </Card>
 
-      {/* ✅ 너가 원한 “상단 탭” */}
       <Card>
         <Tabs
           defaultActiveKey="guide"
@@ -216,7 +314,7 @@ export default function FinalPage() {
               key: "guide",
               label: "본선 안내",
               children: (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
+                <Space orientation="vertical" style={{ width: "100%" }} size="large">
                   <Descriptions bordered size="small" column={1}>
                     <Descriptions.Item label="진행 흐름">
                       <ol style={{ margin: 0, paddingLeft: 18 }}>
@@ -233,13 +331,6 @@ export default function FinalPage() {
                       </ul>
                     </Descriptions.Item>
                   </Descriptions>
-
-                  <Alert
-                    type="warning"
-                    showIcon
-                    message="TODO"
-                    description="여기에 백엔드에서 내려주는 본선 규정/데이터셋/평가 방법/제출 형식 등을 붙일 예정"
-                  />
                 </Space>
               ),
             },
@@ -247,7 +338,7 @@ export default function FinalPage() {
               key: "pipeline",
               label: "파이프라인",
               children: (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
+                <Space orientation="vertical" style={{ width: "100%" }} size="large">
                   <Space wrap>
                     <Upload {...pipelineUploadProps}>
                       <Button icon={<UploadOutlined />}>Pipeline.yaml 업로드</Button>
@@ -266,40 +357,6 @@ export default function FinalPage() {
                     </Text>
                   </Space>
 
-                  <Card size="small" title="파라미터 설정">
-                    <Form
-                      layout="vertical"
-                      onFinish={(values) => {
-                        console.log("pipeline params:", values);
-                        message.info("TODO: 파라미터 저장/반영 연결");
-                      }}
-                    >
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-                        <Form.Item label="epochs" name="epochs" initialValue={10}>
-                          <InputNumber min={1} style={{ width: "100%" }} />
-                        </Form.Item>
-                        <Form.Item label="batch_size" name="batch_size" initialValue={32}>
-                          <InputNumber min={1} style={{ width: "100%" }} />
-                        </Form.Item>
-                        <Form.Item label="learning_rate" name="learning_rate" initialValue={0.0001}>
-                          <Input />
-                        </Form.Item>
-                        <Form.Item label="seed" name="seed" initialValue={42}>
-                          <InputNumber min={0} style={{ width: "100%" }} />
-                        </Form.Item>
-                      </div>
-
-                      <Space>
-                        <Button htmlType="submit" icon={<CloudUploadOutlined />}>
-                          파라미터 저장
-                        </Button>
-                        <Text type="secondary" style={{ fontSize: 12 }}>
-                          (나중에 저장 → 백엔드 반영 → KFP Run 생성에 사용)
-                        </Text>
-                      </Space>
-                    </Form>
-                  </Card>
-
                   <Card size="small" title="실행 기록">
                     <Table columns={runColumns} dataSource={runs} pagination={false} />
                   </Card>
@@ -310,27 +367,40 @@ export default function FinalPage() {
               key: "notebook",
               label: "노트북",
               children: (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
-                  <Alert
-                    type="info"
-                    showIcon
-                    message="Notebook 이동"
-                    description="본선 진출 사용자만 Kubeflow Notebook에 접근할 수 있도록 백엔드에서 권한 체크 후 URL을 발급합니다."
-                  />
+                <Space orientation="vertical" style={{ width: "100%" }} size="large">
+                  {!participation?.participating && (
+                    <Alert type="warning" showIcon message="참가 중인 팀 정보가 없습니다." />
+                  )}
+
+                  {participation?.participating && participation?.role !== "FINALIST" && (
+                    <Alert type="warning" showIcon message="본선 진출자만 Notebook에 접근할 수 있습니다." />
+                  )}
+
+                  {canOpenNotebook && notebookUrl && (
+                    <Alert
+                      type="success"
+                      showIcon
+                      message="Notebook 접근 가능"
+                      description={
+                        <div>
+                          <div>namespace: {`c${contestId}_t${participation?.team_id}`}</div>
+                          <div>notebook: {`c${contestId}_t${participation?.team_id}`}</div>
+                        </div>
+                      }
+                    />
+                  )}
 
                   <div style={{ display: "flex", justifyContent: "center", padding: "24px 0" }}>
-                    <Button size="large" type="primary" icon={<LinkOutlined />} onClick={onOpenNotebook}>
+                    <Button
+                      size="large"
+                      type="primary"
+                      icon={<LinkOutlined />}
+                      onClick={onOpenNotebook}
+                      disabled={!canOpenNotebook}
+                    >
                       Notebook 이동
                     </Button>
                   </div>
-
-                  <Card size="small" title="TODO: 구현 포인트">
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      <li>백엔드: 본선 진출 여부 확인 (TeamMember.role === FINALIST)</li>
-                      <li>백엔드: Kubeflow Notebook/Profile 연동 후 접근 URL/Proxy 제공</li>
-                      <li>프론트: 버튼 클릭 → URL 받아 새 탭/리다이렉트</li>
-                    </ul>
-                  </Card>
                 </Space>
               ),
             },
@@ -338,60 +408,105 @@ export default function FinalPage() {
               key: "submit",
               label: "제출",
               children: (
-                <Space direction="vertical" style={{ width: "100%" }} size="large">
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-                    <Card size="small" title="내 제출 현황">
-                      <ul style={{ margin: 0, paddingLeft: 18 }}>
-                        <li>
-                          오늘 제출 횟수: <b>{todayCount}</b> / {dailyLimit}
-                        </li>
-                        <li>
-                          최근 점수: <b>{latestScore}</b>
-                        </li>
-                      </ul>
-                    </Card>
+                <Spin spinning={submitLoading} description="제출 처리 중입니다...">
+                  <Space orientation="vertical" style={{ width: "100%" }} size="large">
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+                      <Card size="small" title="내 제출 현황">
+                        <ul style={{ margin: 0, paddingLeft: 18 }}>
+                          <li>
+                            오늘 제출 횟수: <b>{todayCount}</b> / {dailyLimit}
+                          </li>
+                          <li>
+                            최근 점수: <b>{latestScore}</b>
+                          </li>
+                        </ul>
+                      </Card>
 
-                    <Card size="small" title="제출 규칙">
-                      <ul style={{ margin: 0, paddingLeft: 18 }}>
-                        <li>하루 최대 {dailyLimit}회 제출 가능</li>
-                        <li>submission.csv / model.pth 필수</li>
-                        <li>제출 후 평가 완료까지 시간이 걸릴 수 있음</li>
-                      </ul>
-                    </Card>
-                  </div>
+                      <Card size="small" title="제출 규칙">
+                        <ul style={{ margin: 0, paddingLeft: 18 }}>
+                          <li>하루 최대 {dailyLimit}회 제출 가능</li>
+                          <li>업로드가 아니라 팀 노트북 작업 경로 기준 제출</li>
+                          <li>제출 후 평가 완료까지 시간이 걸릴 수 있음</li>
+                        </ul>
+                      </Card>
+                    </div>
 
-                  <Card size="small" title="제출 파일 업로드">
-                    <Space direction="vertical" style={{ width: "100%" }}>
-                      <Space wrap>
-                        <Upload {...submissionCsvProps}>
-                          <Button icon={<UploadOutlined />}>submission.csv 선택</Button>
-                        </Upload>
-                        <Upload {...modelPthProps}>
-                          <Button icon={<UploadOutlined />}>model.pth 선택</Button>
-                        </Upload>
+                    {submitLoading && (
+                      <Alert
+                        type="info"
+                        showIcon
+                        message="제출 진행 중"
+                        description="현재 제출 요청을 처리하고 있습니다. 잠시만 기다려주세요."
+                      />
+                    )}
 
-                        <Button type="primary" size="large" onClick={onSubmit}>
+                    {submitSuccess && !submitLoading && (
+                      <Alert
+                        type="success"
+                        showIcon
+                        message="제출 완료"
+                        description={submitMessage || "제출 요청이 정상적으로 완료되었습니다."}
+                      />
+                    )}
+
+                    <Card size="small" title="제출">
+                      <Space orientation="vertical" style={{ width: "100%" }} size="middle">
+                        <Descriptions bordered size="small" column={1}>
+                          <Descriptions.Item label="contest id">{contestId}</Descriptions.Item>
+                          <Descriptions.Item label="team id">
+                            {participation?.team_id ?? "-"}
+                          </Descriptions.Item>
+                          <Descriptions.Item label="namespace">
+                            {participation?.team_id ? `c${contestId}_t${participation.team_id}` : "-"}
+                          </Descriptions.Item>
+                          <Descriptions.Item label="notebook">
+                            {participation?.team_id ? `c${contestId}_t${participation.team_id}` : "-"}
+                          </Descriptions.Item>
+                        </Descriptions>
+
+                        <Alert
+                          type="info"
+                          showIcon
+                          message="제출 방식 안내"
+                          description="파일 업로드 방식이 아니라 현재 팀의 Notebook 작업 경로를 기준으로 서버가 제출을 생성합니다."
+                        />
+
+                        <Button
+                          type="primary"
+                          size="large"
+                          onClick={onSubmit}
+                          loading={submitLoading}
+                          disabled={
+                            !participation?.participating ||
+                            !participation?.team_id ||
+                            todayCount >= dailyLimit ||
+                            activeSubmissionExists
+                          }
+                        >
                           제출
                         </Button>
                       </Space>
+                    </Card>
 
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {submissionCsv ? `CSV: ${submissionCsv.name}` : "CSV: 미선택"} /{" "}
-                        {modelPth ? `PTH: ${modelPth.name}` : "PTH: 미선택"}
-                      </Text>
-                    </Space>
-                  </Card>
+                    <Card
+                      size="small"
+                      title="제출 기록"
+                      extra={
+                        <Button onClick={() => refetchSubmissionHistory()} loading={submissionHistoryFetching}>
+                          새로고침
+                        </Button>
+                      }
+                    >
+                      <Table columns={submissionColumns} dataSource={submissions} pagination={false} />
+                    </Card>
 
-                  <Card size="small" title="제출 기록">
-                    <Table columns={submissionColumns} dataSource={submissions} pagination={false} />
-                  </Card>
-
-                  <Paragraph type="secondary" style={{ margin: 0 }}>
-                    contest_id: {contestId}
-                  </Paragraph>
-                </Space>
+                    <Paragraph type="secondary" style={{ margin: 0 }}>
+                      contest_id: {contestId}
+                    </Paragraph>
+                  </Space>
+                </Spin>
               ),
-            },
+            }
           ]}
         />
       </Card>
