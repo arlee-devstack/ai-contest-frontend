@@ -1,0 +1,32 @@
+"use client";
+
+import React from "react";
+import { Descriptions, Space } from "antd";
+
+type Props = {
+  dailyLimit: number;
+};
+
+export default function FinalGuideTab({ dailyLimit }: Props) {
+  return (
+    <Space direction="vertical" style={{ width: "100%" }} size="large">
+      <Descriptions bordered size="small" column={1}>
+        <Descriptions.Item label="진행 흐름">
+          <ol style={{ margin: 0, paddingLeft: 18 }}>
+            <li>파이프라인 또는 노트북에서 학습/추론 실행</li>
+            <li>결과 파일 생성</li>
+            <li>제출 탭에서 제출 요청</li>
+          </ol>
+        </Descriptions.Item>
+
+        <Descriptions.Item label="주의사항">
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <li>제출 제한(하루 {dailyLimit}회)</li>
+            <li>제출 파일 예시: submission.csv / model.pth</li>
+            <li>Kubeflow 접근은 로그인/권한 기반으로 제어</li>
+          </ul>
+        </Descriptions.Item>
+      </Descriptions>
+    </Space>
+  );
+}
