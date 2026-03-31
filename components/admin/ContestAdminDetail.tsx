@@ -15,6 +15,7 @@ import {
 } from "antd";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 
 type Stage = "prelim" | "final";
 
@@ -288,7 +289,11 @@ export default function ContestAdminDetail() {
                 </Space>
               ),
             },
-            { key: "prelim", label: "예선", children: <div style={{ padding: 8 }}>TODO</div> },
+            {
+              key: "prelim",
+              label: "예선",
+              children: <PrelimQuizPanel contestId={Number(contestId)} />,
+            },
             { key: "final", label: "본선", children: <div style={{ padding: 8 }}>TODO</div> },
           ]}
         />

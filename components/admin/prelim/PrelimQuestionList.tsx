@@ -1,0 +1,109 @@
+"use client";
+
+import { Button, Popconfirm, Space, Table, Tag, Typography } from "antd";
+import type { ColumnsType } from "antd/es/table";
+import type { PrelimQuestion } from "./types";
+
+const { Text } = Typography;
+
+interface Props {
+  questions: PrelimQuestion[];
+  onAdd: () => void;
+  onEdit: (question: PrelimQuestion) => void;
+  onDelete: (questionId: string) => void;
+  onMoveUp: (questionId: string) => void;
+  onMoveDown: (questionId: string) => void;
+}
+
+export default function PrelimQuestionList({
+  questions,
+  onAdd,
+  onEdit,
+  onDelete,
+  onMoveUp,
+  onMoveDown,
+}: Props) {
+  const columns: ColumnsType<PrelimQuestion> = [
+    {
+      title: "순서",
+      dataIndex: "order_no",
+      key: "order_no",
+      width: 80,
+      render: (value) => <Tag>{value}</Tag>,
+    },
+    {
+      title: "문제 내용",
+      dataIndex: "question_text",
+      key: "question_text",
+      render: (value: string) => (
+        <Text ellipsis={{ tooltip: value }}>{value}</Text>
+      ),
+    },
+    {
+      title: "정답",
+      key: "correct",
+      width: 120,
+      render: (_, record) => {
+        const correctIndex =
+          record.choices.findIndex((choice) => choice.is_correct) + 1;
+        return <Tag color="blue">{correctIndex}번</Tag>;
+      },
+    },
+    {
+      title: "액션",
+      key: "actions",
+      width: 240,
+      render: (_, record, index) => (
+        <Space wrap>
+          <Button size="small" onClick={() => onEdit(record)}>
+            수정
+          </Button>
+
+          <Popconfirm
+            title="이 문항을 삭제할까요?"
+            onConfirm={() => onDelete(record.id)}
+          >
+            <Button size="small" danger>
+              삭제
+            </Button>
+          </Popconfirm>
+
+          <Button
+            size="small"
+            disabled={index === 0}
+            onClick={() => onMoveUp(record.id)}
+          >
+            위로
+          </Button>
+
+          <Button
+            size="small"
+            disabled={index === questions.length - 1}
+            onClick={() => onMoveDown(record.id)}
+          >
+            아래로
+          </Button>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <Text strong>문항 목록</Text>
+        <Button type="primary" onClick={onAdd}>
+          문항 추가
+        </Button>
+      </div>
+
+      <Table
+        rowKey="id"
+        columns={columns}
+        dataSource={questions}
+        pagination={false}
+        locale={{ emptyText: "아직 등록된 문항이 없습니다." }}
+      />
+    </Space>
+  );
+}
