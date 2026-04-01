@@ -3,6 +3,7 @@
 export class ApiError extends Error {
   status: number;
   payload: any;
+
   constructor(status: number, payload: any) {
     super(payload?.message || `API Error (${status})`);
     this.status = status;
@@ -14,25 +15,14 @@ export async function apiFetchClient<T>(
   input: string,
   init: RequestInit = {}
 ): Promise<T> {
-  const doFetch = () =>
-    fetch(input, {
-      ...init,
-      headers: {
-        ...(init.headers || {}),
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-    });
-
-  let res = await doFetch();
-
-  // 401이면 refresh 1회 시도
-  if (res.status === 401) {
-    const refreshed = await refreshOnce();
-    if (refreshed) {
-      res = await doFetch();
-    }
-  }
+  const res = await fetch(input, {
+    ...init,
+    headers: {
+      ...(init.headers || {}),
+      "Content-Type": "application/json",
+    },
+    credentials: "include",
+  });
 
   const ct = res.headers.get("content-type") || "";
   const isJson = ct.includes("application/json");

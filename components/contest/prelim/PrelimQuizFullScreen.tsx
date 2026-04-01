@@ -1,0 +1,281 @@
+"use client";
+
+import {
+  Layout,
+  Card,
+  Row,
+  Col,
+  Button,
+  Typography,
+  Space,
+  message,
+  Modal,
+  Spin,
+} from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useStartPrelimQuiz } from "@/lib/queries/useStartPrelimQuiz";
+import { useSavePrelimAnswer } from "@/lib/queries/useSavePrelimAnswer";
+import { useSubmitPrelimQuiz } from "@/lib/queries/useSubmitPrelimQuiz";
+import { usePrelimQuizTimer } from "@/lib/hooks/usePrelimQuizTimer";
+import type {
+  QuizType,
+  StudentPrelimQuizQuestion,
+  StudentPrelimQuizStartResponse,
+} from "./types";
+import PrelimQuizHeader from "./PrelimQuizHeader";
+import PrelimQuizQuestionCard from "./PrelimQuizQuestionCard";
+import PrelimQuizSidebar from "./PrelimQuizSidebar";
+import PrelimQuizSubmitBar from "./PrelimQuizSubmitBar";
+
+const { Content, Sider } = Layout;
+const { Text } = Typography;
+
+function normalizeQuizType(raw?: string): QuizType {
+  if ((raw || "").toUpperCase() === "SPACE") return "SPACE";
+  return "AI";
+}
+
+function getStorageKey(contestId: string, quizType: QuizType) {
+  return `prelim-quiz:${contestId}:${quizType}`;
+}
+
+export default function PrelimQuizFullScreen() {
+  const params = useParams<{ id: string; quizType: string }>();
+  const router = useRouter();
+
+  const contestId = params.id;
+  const quizType = normalizeQuizType(params.quizType);
+
+  const [startData, setStartData] = useState<StudentPrelimQuizStartResponse | null>(null);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [savingQuestionId, setSavingQuestionId] = useState<number | null>(null);
+
+  const saveMutation = useSavePrelimAnswer();
+  const submitMutation = useSubmitPrelimQuiz();
+  const startMutation = useStartPrelimQuiz();
+
+  const startedRef = useRef(false);
+  const submittedRef = useRef(false);
+
+  useEffect(() => {
+    const key = getStorageKey(contestId, quizType);
+
+    // 이미 startData가 있으면 다시 세팅하지 않음
+    if (startData) return;
+
+    const raw = sessionStorage.getItem(key);
+    if (raw) {
+      const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
+      setStartData(parsed);
+      return;
+    }
+
+    if (startedRef.current) return;
+    startedRef.current = true;
+
+    (async () => {
+      try {
+        const res = await startMutation.mutateAsync({
+          contestId,
+          quizType,
+        });
+
+        setStartData(res);
+        sessionStorage.setItem(key, JSON.stringify(res));
+      } catch {
+        router.replace(`/contests/${contestId}/prelim?tab=quiz`);
+      }
+    })();
+  }, [contestId, quizType, router, startData, startMutation.mutateAsync]);
+
+  const { secondsLeft, isExpired } = usePrelimQuizTimer(startData?.expires_at);
+
+  useEffect(() => {
+    const key = getStorageKey(contestId, quizType);
+
+    if (startData) return;
+    if (startedRef.current) return;
+
+    const raw = sessionStorage.getItem(key);
+
+    if (raw) {
+      try {
+        const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
+
+        if (
+          parsed?.submission_id &&
+          parsed?.expires_at &&
+          new Date(parsed.expires_at).getTime() > Date.now()
+        ) {
+          setStartData(parsed);
+          return;
+        }
+
+        sessionStorage.removeItem(key);
+      } catch {
+        sessionStorage.removeItem(key);
+      }
+    }
+
+    startedRef.current = true;
+
+    (async () => {
+      try {
+        const res = await startMutation.mutateAsync({
+          contestId,
+          quizType,
+        });
+
+        setStartData(res);
+        sessionStorage.setItem(key, JSON.stringify(res));
+      } catch (error) {
+        console.error("[start failed]", error);
+        router.replace(`/contests/${contestId}/prelim?tab=quiz`);
+      }
+    })();
+  }, [contestId, quizType, router, startData, startMutation]);
+
+  useEffect(() => {
+    if (!startData?.submission_id) return;
+
+    const handleBeforeUnload = () => {
+      if (submittedRef.current) return;
+
+      navigator.sendBeacon(
+        `/api/proxy/prelim-quizzes/submissions/${startData.submission_id}/submit?autoSubmit=true`
+      );
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [startData]);
+
+  const questions = startData?.questions ?? [];
+
+  const answeredCount = useMemo(() => {
+    return Object.keys(answers).length;
+  }, [answers]);
+
+  const handleSelect = async (questionId: number, choiceId: number) => {
+    if (!startData?.submission_id) return;
+
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: choiceId,
+    }));
+
+    setSavingQuestionId(questionId);
+
+    try {
+      await saveMutation.mutateAsync({
+        submissionId: startData.submission_id,
+        questionId,
+        choiceId,
+      });
+    } catch {
+      message.error("답안 저장에 실패했습니다.");
+    } finally {
+      setSavingQuestionId(null);
+    }
+  };
+
+  const handleManualSubmit = async () => {
+    if (!startData?.submission_id) return;
+
+    Modal.confirm({
+      title: "제출하시겠습니까?",
+      content: "제출 후에는 다시 수정할 수 없습니다.",
+      okText: "제출",
+      cancelText: "취소",
+      onOk: async () => {
+        try {
+          await submitMutation.mutateAsync({
+            submissionId: startData.submission_id,
+            autoSubmit: false,
+          });
+
+          submittedRef.current = true;
+          sessionStorage.removeItem(getStorageKey(contestId, quizType));
+
+          Modal.success({
+            title: "제출 완료",
+            content: "예선 퀴즈 제출이 완료되었습니다.",
+            onOk: () => router.replace(`/contests/${contestId}/prelim?tab=quiz`),
+          });
+        } catch {
+          message.error("제출에 실패했습니다.");
+        }
+      },
+    });
+  };
+
+  const handleGoQuestion = (questionId: number) => {
+    const el = document.getElementById(`question-${questionId}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  if (!startData) {
+    return (
+      <Card>
+        <Spin />
+        <Text style={{ marginLeft: 12 }}>퀴즈를 준비하는 중입니다...</Text>
+      </Card>
+    );
+  }
+
+  return (
+    <Layout style={{ background: "transparent", minHeight: "70vh" }}>
+      <Content>
+        <Space direction="vertical" size={16} style={{ width: "100%" }}>
+          <PrelimQuizHeader
+            title={startData.title}
+            description={startData.description}
+            quizType={quizType}
+            secondsLeft={secondsLeft}
+          />
+
+          <Row gutter={16} align="top">
+            <Col xs={24} lg={18}>
+              <Space direction="vertical" size={16} style={{ width: "100%" }}>
+                {questions.map((question) => (
+                  <div key={question.id} id={`question-${question.id}`}>
+                    <PrelimQuizQuestionCard
+                      question={question}
+                      selectedChoiceId={answers[question.id]}
+                      saving={savingQuestionId === question.id}
+                      onSelect={handleSelect}
+                    />
+                  </div>
+                ))}
+              </Space>
+            </Col>
+
+            <Col xs={24} lg={6}>
+              <Sider
+                width="100%"
+                theme="light"
+                style={{ background: "transparent" }}
+              >
+                <PrelimQuizSidebar
+                  questions={questions}
+                  answers={answers}
+                  onGoQuestion={handleGoQuestion}
+                />
+              </Sider>
+            </Col>
+          </Row>
+
+          <PrelimQuizSubmitBar
+            answeredCount={answeredCount}
+            totalCount={questions.length}
+            submitting={submitMutation.isPending}
+            onSubmit={handleManualSubmit}
+          />
+        </Space>
+      </Content>
+    </Layout>
+  );
+}

@@ -1,0 +1,83 @@
+export type QuizType = "AI" | "SPACE";
+
+export type PrelimAccessReason =
+  | "ONLY_TEAM_LEADER"
+  | "QUIZ_NOT_FOUND"
+  | "QUIZ_INACTIVE"
+  | "ALREADY_STARTED_OR_SUBMITTED";
+
+export interface StudentPrelimQuizAccess {
+  can_access: boolean;
+  reason: PrelimAccessReason | null;
+  quiz_id: number;
+  quiz_type: QuizType;
+  title: string;
+  description: string;
+}
+
+export interface StudentPrelimQuizChoice {
+  id: number;
+  choice_text: string;
+  order_no: number;
+}
+
+export interface StudentPrelimQuizQuestion {
+  id: number;
+  question_text: string;
+  order_no: number;
+  choices: StudentPrelimQuizChoice[];
+}
+
+export interface StartPrelimQuizPayload {
+  quiz_type: QuizType;
+}
+
+export interface StudentPrelimQuizStartResponse {
+  submission_id: number;
+  quiz_id: number;
+  quiz_type: QuizType;
+  title: string;
+  description: string;
+  started_at: string;
+  expires_at: string;
+  duration_seconds: number;
+  questions: StudentPrelimQuizQuestion[];
+}
+
+export interface SavePrelimAnswerPayload {
+  choice_id: number;
+}
+
+export interface SavePrelimAnswerResponse {
+  submission_id: number;
+  question_id: number;
+  choice_id: number;
+  saved: boolean;
+}
+
+export type StudentPrelimSubmissionStatus =
+  | "IN_PROGRESS"
+  | "SUBMITTED"
+  | "AUTO_SUBMITTED"
+  | "EXPIRED";
+
+export interface StudentPrelimSubmissionAnswer {
+  question_id: number;
+  choice_id: number;
+}
+
+export interface StudentPrelimQuizSubmission {
+  submission_id: number;
+  quiz_id: number;
+  status: StudentPrelimSubmissionStatus | string;
+  started_at: string;
+  expires_at: string;
+  submitted_at: string | null;
+  answers: StudentPrelimSubmissionAnswer[];
+}
+
+export interface SubmitPrelimQuizResponse {
+  submission_id: number;
+  status: "SUBMITTED" | "AUTO_SUBMITTED" | "EXPIRED";
+  submitted_at: string;
+}

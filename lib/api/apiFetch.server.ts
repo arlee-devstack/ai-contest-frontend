@@ -17,24 +17,50 @@ export async function apiFetch<T>(
 
   const headers = new Headers(init.headers);
 
-  if (!headers.has("Content-Type") && init.body) {
+  const hasBody = init.body !== undefined && init.body !== null;
+
+  if (!headers.has("Content-Type") && hasBody) {
     headers.set("Content-Type", "application/json");
   }
 
-  // ✅ 브라우저 쿠키를 FastAPI로 전달
+  // 브라우저 쿠키를 FastAPI로 전달
   const incomingCookie = (await nextHeaders()).get("cookie");
   if (incomingCookie) headers.set("cookie", incomingCookie);
 
-  // (선택) Authorization 유지
+  // Authorization 유지
   if (init.auth) {
     const cookieStore = await cookies();
     const token = cookieStore.get("access_token")?.value;
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
+  // 핵심: object body는 JSON 문자열로 변환
+  let body: BodyInit | undefined = undefined;
+
+  if (hasBody) {
+    const rawBody = init.body as unknown;
+
+    if (
+      typeof rawBody === "string" ||
+      rawBody instanceof FormData ||
+      rawBody instanceof URLSearchParams ||
+      rawBody instanceof Blob ||
+      rawBody instanceof ArrayBuffer
+    ) {
+      body = rawBody as BodyInit;
+    } else {
+      body = JSON.stringify(rawBody);
+    }
+  }
+
   let res: Response;
   try {
-    res = await fetch(url, { ...init, headers, cache: "no-store" });
+    res = await fetch(url, {
+      ...init,
+      headers,
+      body,
+      cache: "no-store",
+    });
   } catch (e) {
     return {
       ok: false,
@@ -44,11 +70,8 @@ export async function apiFetch<T>(
     };
   }
 
-  // ✅ 핵심: FastAPI가 내려준 Set-Cookie 수집
-  // Node/undici에서는 getSetCookie()가 가장 안전
   // @ts-ignore
   const setCookies: string[] = res.headers.getSetCookie?.() ?? [];
-  // fallback(환경 따라)
   if (setCookies.length === 0) {
     const sc = res.headers.get("set-cookie");
     if (sc) setCookies.push(sc);

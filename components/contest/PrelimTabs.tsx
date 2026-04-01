@@ -1,10 +1,10 @@
 "use client";
 
-import { Card, Tabs, Button, Row, Typography } from "antd";
+import { Card, Tabs } from "antd";
 import type { TabsProps } from "antd";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
-
-const { Title, Paragraph } = Typography;
+import PrelimGuidePanel from "@/components/contest/prelim/PrelimGuidePanel";
+import PrelimQuizTypeSelect from "@/components/contest/prelim/PrelimQuizTypeSelect";
 
 const TAB_KEYS = ["guide", "quiz", "labeling"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
@@ -26,35 +26,19 @@ export default function PrelimTabs() {
     {
       key: "guide",
       label: "예선 안내",
-      children: (
-        <Card variant="borderless">
-          <Title level={4} style={{ marginTop: 0 }}>예선 안내</Title>
-          <Paragraph style={{ marginBottom: 0 }}>
-            여기에 예선 규칙/기간/제출 방식 안내를 붙일 예정.
-          </Paragraph>
-        </Card>
-      ),
+      children: <PrelimGuidePanel />,
     },
     {
       key: "quiz",
       label: "퀴즈",
-      children: (
-        <Card variant="borderless">
-          <Row justify="center" align="middle" style={{ minHeight: 220 }}>
-            <Button type="primary" size="large">퀴즈 풀기</Button>
-          </Row>
-        </Card>
-      ),
+      children: <PrelimQuizTypeSelect contestId={id} />,
     },
     {
       key: "labeling",
       label: "레이블링",
       children: (
         <Card variant="borderless">
-          <Title level={4} style={{ marginTop: 0 }}>레이블링</Title>
-          <Paragraph style={{ marginBottom: 0 }}>
-            레이블링 페이지/툴 연결 영역.
-          </Paragraph>
+          레이블링 페이지/툴 연결 영역
         </Card>
       ),
     },
@@ -67,7 +51,6 @@ export default function PrelimTabs() {
         items={items}
         tabBarStyle={{ paddingLeft: 16, paddingRight: 16, marginBottom: 0 }}
         onChange={(key) => {
-          // ✅ 탭 변경 시 URL 업데이트 (새로고침해도 유지)
           router.replace(`/contests/${id}/prelim?tab=${key}`);
         }}
       />
