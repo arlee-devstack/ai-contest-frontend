@@ -1,0 +1,64 @@
+import type {
+  PrelimLeaderboardEntry,
+  PrelimLeaderboardMergedRow,
+  PrelimLeaderboardResponse,
+} from "@/lib/api/prelimLeaderboard.client";
+
+export function formatDuration(seconds?: number | null) {
+  if (seconds === null || seconds === undefined) return "-";
+
+  const total = Math.max(0, Math.floor(seconds));
+  const min = Math.floor(total / 60);
+  const sec = total % 60;
+
+  return `${min}분 ${sec.toString().padStart(2, "0")}초`;
+}
+
+export function formatSubmittedAt(value?: string | null) {
+  if (!value) return "-";
+
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  return d.toLocaleString("ko-KR");
+}
+
+function indexByTeamId(items: PrelimLeaderboardEntry[]) {
+  return new Map(items.map((item) => [item.team_id, item]));
+}
+
+export function mergePrelimLeaderboards(
+  data: PrelimLeaderboardResponse | null
+): PrelimLeaderboardMergedRow[] {
+  if (!data?.leaderboards) return [];
+
+  const aiMap = indexByTeamId(data.leaderboards.AI ?? []);
+  const spaceMap = indexByTeamId(data.leaderboards.SPACE ?? []);
+  const totalItems = data.leaderboards.TOTAL ?? [];
+
+  return totalItems.map((total) => {
+    const ai = aiMap.get(total.team_id);
+    const space = spaceMap.get(total.team_id);
+
+    return {
+      rank: total.rank,
+      team_id: total.team_id,
+      team_name: total.team_name,
+
+      ai_score: ai?.score ?? 0,
+      ai_correct_count: ai?.correct_count ?? 0,
+      ai_total_count: ai?.total_count ?? 0,
+
+      space_score: space?.score ?? 0,
+      space_correct_count: space?.correct_count ?? 0,
+      space_total_count: space?.total_count ?? 0,
+
+      total_score: total.score ?? 0,
+      total_correct_count: total.correct_count ?? 0,
+      total_total_count: total.total_count ?? 0,
+
+      duration_seconds: total.duration_seconds ?? 0,
+      submitted_at: total.submitted_at ?? null,
+    };
+  });
+}

@@ -16,7 +16,11 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useLeaderboard } from "@/lib/queries/useLeaderboard";
-import type { LeaderboardEntry, LeaderboardScope } from "@/lib/api/leaderboard.client";
+import type {
+  LeaderboardEntry,
+  LeaderboardScope,
+} from "@/lib/api/leaderboard.client";
+import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
 
 const { Title, Text } = Typography;
 
@@ -97,7 +101,7 @@ export default function ContestLeaderboardPage() {
                 리더보드
               </Title>
               <Text type="secondary">
-                예선은 추후 구현 예정이며, 현재는 본선 리더보드만 제공합니다.
+                예선 / 본선 리더보드를 확인할 수 있습니다.
               </Text>
             </div>
 
@@ -113,11 +117,7 @@ export default function ContestLeaderboardPage() {
             ]}
           />
 
-          {stage === "PRELIM" && (
-            <Card>
-              <Empty description="예선 리더보드는 준비 중입니다." />
-            </Card>
-          )}
+          {stage === "PRELIM" && <PrelimLeaderboard contestId={contestId} />}
 
           {stage === "FINAL" && (
             <Card>
@@ -138,7 +138,9 @@ export default function ContestLeaderboardPage() {
                     type="error"
                     showIcon
                     message="본선 리더보드를 불러오지 못했습니다."
-                    description={(error as Error)?.message ?? "잠시 후 다시 시도해주세요."}
+                    description={
+                      (error as Error)?.message ?? "잠시 후 다시 시도해주세요."
+                    }
                   />
                 ) : !data || data.items.length === 0 ? (
                   <Empty description="표시할 본선 리더보드가 없습니다." />

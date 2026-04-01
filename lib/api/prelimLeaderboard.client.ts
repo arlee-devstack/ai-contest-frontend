@@ -1,0 +1,84 @@
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
+
+export type PrelimLeaderboardCategory = "AI" | "SPACE" | "TOTAL";
+
+export interface PrelimLeaderboardEntry {
+  rank: number;
+  team_id: number;
+  team_name: string;
+  quiz_type: PrelimLeaderboardCategory;
+  score: number;
+  correct_count: number;
+  wrong_count: number;
+  total_count: number;
+  duration_seconds: number;
+  submitted_at: string | null;
+}
+
+export interface PrelimMyTeamEntry {
+  rank: number | null;
+  team_id: number;
+  team_name: string;
+  quiz_type: PrelimLeaderboardCategory;
+  score: number;
+  correct_count: number;
+  wrong_count: number;
+  total_count: number;
+  duration_seconds: number;
+  submitted_at: string | null;
+}
+
+export interface PrelimMyTeamLeaderboard {
+  team_id: number;
+  team_name: string;
+  AI: PrelimMyTeamEntry | null;
+  SPACE: PrelimMyTeamEntry | null;
+  TOTAL: PrelimMyTeamEntry | null;
+}
+
+export interface PrelimLeaderboardResponse {
+  contest_id: number;
+  leaderboards: {
+    AI: PrelimLeaderboardEntry[];
+    SPACE: PrelimLeaderboardEntry[];
+    TOTAL: PrelimLeaderboardEntry[];
+  };
+  my_team: PrelimMyTeamLeaderboard | null;
+}
+
+export interface PrelimLeaderboardMergedRow {
+  rank: number;
+  team_id: number;
+  team_name: string;
+
+  ai_score: number;
+  ai_correct_count: number;
+  ai_total_count: number;
+
+  space_score: number;
+  space_correct_count: number;
+  space_total_count: number;
+
+  total_score: number;
+  total_correct_count: number;
+  total_total_count: number;
+
+  duration_seconds: number;
+  submitted_at: string | null;
+}
+
+export async function getPrelimLeaderboard(contestId: number) {
+  console.log("[getPrelimLeaderboard] contestId:", contestId);
+
+  const res = await apiFetchClient<any>(
+    `/api/proxy/contests/${contestId}/prelim-leaderboard`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  console.log("[getPrelimLeaderboard] response:", res);
+
+  return res?.data ?? res;
+}
