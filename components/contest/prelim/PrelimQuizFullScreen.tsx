@@ -5,7 +5,6 @@ import {
   Card,
   Row,
   Col,
-  Button,
   Typography,
   Space,
   message,
@@ -20,7 +19,6 @@ import { useSubmitPrelimQuiz } from "@/lib/queries/useSubmitPrelimQuiz";
 import { usePrelimQuizTimer } from "@/lib/hooks/usePrelimQuizTimer";
 import type {
   QuizType,
-  StudentPrelimQuizQuestion,
   StudentPrelimQuizStartResponse,
 } from "./types";
 import PrelimQuizHeader from "./PrelimQuizHeader";
@@ -40,6 +38,17 @@ function getStorageKey(contestId: string, quizType: QuizType) {
   return `prelim-quiz:${contestId}:${quizType}`;
 }
 
+function parseServerDate(value?: string) {
+  if (!value) return null;
+
+  const hasTimezone = /[zZ]|[+\-]\d{2}:\d{2}$/.test(value);
+  const normalized = hasTimezone ? value : `${value}Z`;
+  const time = new Date(normalized).getTime();
+
+  if (Number.isNaN(time)) return null;
+  return time;
+}
+
 export default function PrelimQuizFullScreen() {
   const params = useParams<{ id: string; quizType: string }>();
   const router = useRouter();
@@ -47,7 +56,8 @@ export default function PrelimQuizFullScreen() {
   const contestId = params.id;
   const quizType = normalizeQuizType(params.quizType);
 
-  const [startData, setStartData] = useState<StudentPrelimQuizStartResponse | null>(null);
+  const [startData, setStartData] =
+    useState<StudentPrelimQuizStartResponse | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [savingQuestionId, setSavingQuestionId] = useState<number | null>(null);
 
@@ -58,56 +68,23 @@ export default function PrelimQuizFullScreen() {
   const startedRef = useRef(false);
   const submittedRef = useRef(false);
 
+  // 퀴즈 시작 / 세션 복원
   useEffect(() => {
     const key = getStorageKey(contestId, quizType);
 
-    // 이미 startData가 있으면 다시 세팅하지 않음
     if (startData) return;
-
-    const raw = sessionStorage.getItem(key);
-    if (raw) {
-      const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
-      setStartData(parsed);
-      return;
-    }
-
     if (startedRef.current) return;
+
     startedRef.current = true;
-
-    (async () => {
-      try {
-        const res = await startMutation.mutateAsync({
-          contestId,
-          quizType,
-        });
-
-        setStartData(res);
-        sessionStorage.setItem(key, JSON.stringify(res));
-      } catch {
-        router.replace(`/contests/${contestId}/prelim?tab=quiz`);
-      }
-    })();
-  }, [contestId, quizType, router, startData, startMutation.mutateAsync]);
-
-  const { secondsLeft, isExpired } = usePrelimQuizTimer(startData?.expires_at);
-
-  useEffect(() => {
-    const key = getStorageKey(contestId, quizType);
-
-    if (startData) return;
-    if (startedRef.current) return;
 
     const raw = sessionStorage.getItem(key);
 
     if (raw) {
       try {
         const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
+        const expiresTime = parseServerDate(parsed?.expires_at);
 
-        if (
-          parsed?.submission_id &&
-          parsed?.expires_at &&
-          new Date(parsed.expires_at).getTime() > Date.now()
-        ) {
+        if (parsed?.submission_id && expiresTime && expiresTime > Date.now()) {
           setStartData(parsed);
           return;
         }
@@ -117,8 +94,6 @@ export default function PrelimQuizFullScreen() {
         sessionStorage.removeItem(key);
       }
     }
-
-    startedRef.current = true;
 
     (async () => {
       try {
@@ -136,6 +111,47 @@ export default function PrelimQuizFullScreen() {
     })();
   }, [contestId, quizType, router, startData, startMutation]);
 
+  const { secondsLeft, isReady, isExpired } = usePrelimQuizTimer(
+    startData?.expires_at
+  );
+
+  // 시간 만료 자동 제출
+  useEffect(() => {
+    if (!isReady) return;
+    if (!isExpired) return;
+    if (!startData?.submission_id) return;
+    if (submittedRef.current) return;
+    if (submitMutation.isPending) return;
+
+    submittedRef.current = true;
+
+    (async () => {
+      try {
+        await submitMutation.mutateAsync({
+          submissionId: startData.submission_id,
+          autoSubmit: true,
+        });
+
+        message.warning("시간이 종료되어 자동 제출되었습니다.");
+      } catch (error) {
+        console.error("[auto submit failed]", error);
+        message.error("자동 제출 중 오류가 발생했습니다.");
+      } finally {
+        sessionStorage.removeItem(getStorageKey(contestId, quizType));
+        router.replace(`/contests/${contestId}/prelim?tab=quiz`);
+      }
+    })();
+  }, [
+    isReady,
+    isExpired,
+    startData?.submission_id,
+    submitMutation,
+    router,
+    contestId,
+    quizType,
+  ]);
+
+  // 새로고침 / 이탈 시 자동 제출
   useEffect(() => {
     if (!startData?.submission_id) return;
 
@@ -161,6 +177,8 @@ export default function PrelimQuizFullScreen() {
 
   const handleSelect = async (questionId: number, choiceId: number) => {
     if (!startData?.submission_id) return;
+    if (submittedRef.current) return;
+    if (isExpired) return;
 
     setAnswers((prev) => ({
       ...prev,
@@ -184,6 +202,7 @@ export default function PrelimQuizFullScreen() {
 
   const handleManualSubmit = async () => {
     if (!startData?.submission_id) return;
+    if (submittedRef.current) return;
 
     Modal.confirm({
       title: "제출하시겠습니까?",
@@ -192,20 +211,24 @@ export default function PrelimQuizFullScreen() {
       cancelText: "취소",
       onOk: async () => {
         try {
+          submittedRef.current = true;
+
           await submitMutation.mutateAsync({
             submissionId: startData.submission_id,
             autoSubmit: false,
           });
 
-          submittedRef.current = true;
           sessionStorage.removeItem(getStorageKey(contestId, quizType));
 
           Modal.success({
             title: "제출 완료",
             content: "예선 퀴즈 제출이 완료되었습니다.",
-            onOk: () => router.replace(`/contests/${contestId}/prelim?tab=quiz`),
+            onOk: () =>
+              router.replace(`/contests/${contestId}/prelim?tab=quiz`),
           });
-        } catch {
+        } catch (error) {
+          console.error("[manual submit failed]", error);
+          submittedRef.current = false;
           message.error("제출에 실패했습니다.");
         }
       },
@@ -214,7 +237,9 @@ export default function PrelimQuizFullScreen() {
 
   const handleGoQuestion = (questionId: number) => {
     const el = document.getElementById(`question-${questionId}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   if (!startData) {
@@ -234,7 +259,7 @@ export default function PrelimQuizFullScreen() {
             title={startData.title}
             description={startData.description}
             quizType={quizType}
-            secondsLeft={secondsLeft}
+            secondsLeft={secondsLeft ?? 0}
           />
 
           <Row gutter={16} align="top">

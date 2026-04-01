@@ -1,26 +1,37 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+
+function parseServerDate(value?: string) {
+  if (!value) return null;
+
+  const hasTimezone = /[zZ]|[+\-]\d{2}:\d{2}$/.test(value);
+  const normalized = hasTimezone ? value : `${value}Z`;
+
+  const time = new Date(normalized).getTime();
+  if (Number.isNaN(time)) return null;
+
+  return time;
+}
+
+function getSecondsLeft(expiresAt?: string) {
+  const expiresTime = parseServerDate(expiresAt);
+  if (!expiresTime) return null;
+
+  return Math.max(0, Math.floor((expiresTime - Date.now()) / 1000));
+}
 
 export function usePrelimQuizTimer(expiresAt?: string) {
-  const initial = useMemo(() => {
-    if (!expiresAt) return 0;
-    return Math.max(
-      0,
-      Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)
-    );
-  }, [expiresAt]);
-
-  const [secondsLeft, setSecondsLeft] = useState(initial);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!expiresAt) return;
+    if (!expiresAt) {
+      setSecondsLeft(null);
+      return;
+    }
 
     const tick = () => {
-      const diff = Math.floor(
-        (new Date(expiresAt).getTime() - Date.now()) / 1000
-      );
-      setSecondsLeft(Math.max(0, diff));
+      setSecondsLeft(getSecondsLeft(expiresAt));
     };
 
     tick();
@@ -31,6 +42,7 @@ export function usePrelimQuizTimer(expiresAt?: string) {
 
   return {
     secondsLeft,
-    isExpired: secondsLeft <= 0,
+    isReady: secondsLeft !== null,
+    isExpired: secondsLeft !== null && secondsLeft <= 0,
   };
 }
