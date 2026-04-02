@@ -2,6 +2,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { getMyParticipation } from "@/lib/api/participation.client";
 
 export type ParticipationMe = {
   contest_id: number;
@@ -36,5 +37,15 @@ export function useParticipation(contestId?: number) {
     queryFn: () => fetchParticipation(contestId!),
     enabled: !!contestId,
     staleTime: 30 * 1000,
+  });
+}
+
+export function useMyParticipation(contestId: number) {
+  return useQuery({
+    queryKey: ["contest-participation", contestId],
+    queryFn: () => getMyParticipation(contestId),
+    enabled: Number.isInteger(contestId) && contestId > 0,
+    staleTime: 0,
+    retry: 0,
   });
 }

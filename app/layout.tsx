@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "antd/dist/reset.css";
 import "./antd-overrides.css";
-import { ConfigProvider, theme } from "antd";
+import { ConfigProvider, theme, App as AntdApp } from "antd";
 import { Noto_Sans_KR } from "next/font/google";
 import QueryProvider from "@/providers/QueryProvider";
 import AppShell from "@/components/layout/AppShell";
 
 const noto = Noto_Sans_KR({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700"], // Light ~ Medium 대응
+  weight: ["300", "400", "500", "700"],
   display: "swap",
 });
 
@@ -27,8 +27,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             algorithm: theme.defaultAlgorithm,
             token: {
               fontFamily: noto.style.fontFamily,
-              colorPrimary: "#004190",      // KAIST Dark Blue
-              colorInfo: "#1387C8",         // KAIST light/gradient 톤
+              colorPrimary: "#004190",
+              colorInfo: "#1387C8",
               colorLink: "#004190",
               borderRadius: 12,
               colorBgLayout: "#F6F8FB",
@@ -74,9 +74,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             },
           }}
         >
-          <QueryProvider>
-            <AppShell>{children}</AppShell>
-          </QueryProvider>
+          <AntdApp>
+            <QueryProvider>
+              <AppShell>{children}</AppShell>
+            </QueryProvider>
+          </AntdApp>
         </ConfigProvider>
       </body>
     </html>

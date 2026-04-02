@@ -24,6 +24,15 @@ export async function createPrelimQuiz(
     title: string;
     description: string;
     is_active: boolean;
+    questions: {
+      question_text: string;
+      order_no: number;
+      choices: {
+        choice_text: string;
+        order_no: number;
+        is_correct: boolean;
+      }[];
+    }[];
   }
 ) {
   return apiFetchClient<ApiPrelimQuiz>(

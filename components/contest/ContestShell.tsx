@@ -20,7 +20,7 @@ import {
 } from "@ant-design/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useContest } from "@/lib/queries/useContest";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
 const { Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -35,15 +35,6 @@ function calcDday(endAt?: string) {
   return { label: "D-day", value: `D+${Math.abs(diff)}` };
 }
 
-type ParticipationMe = {
-  contest_id: number;
-  user_id: number;
-  participating: boolean;
-  team_id: number | null;
-  member_type: "LEADER" | "MEMBER";
-  role: string;
-};
-
 export default function ContestShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -55,81 +46,53 @@ export default function ContestShell({ children }: { children: React.ReactNode }
 
   const { data, isLoading } = useContest(id);
 
-  // ✅ 참여 여부 state
-  const [pLoading, setPLoading] = useState(true);
-  const [participated, setParticipated] = useState(false);
-
-  useEffect(() => {
-    if (!hasValidId) return;
-
-    let alive = true;
-    (async () => {
-      try {
-        setPLoading(true);
-        const res = await fetch(`/api/proxy/contests/${id}/me/participation`, {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-        });
-
-        if (!alive) return;
-
-        if (!res.ok) {
-          // ✅ 로그인 안 했거나(401) 아직 참여 안했거나(404) 등은 false 처리
-          setParticipated(false);
-          return;
-        }
-
-        const json: ParticipationMe = await res.json();
-        setParticipated(json.participating === true);
-      } catch {
-        if (alive) setParticipated(false);
-      } finally {
-        if (alive) setPLoading(false);
-      }
-    })();
-
-    return () => {
-      alive = false;
-    };
-  }, [id, hasValidId]);
-
-  // ✅ selectedKey: apply 포함
   const selectedKey =
-    pathname.includes("/apply") ? "apply" :
-      pathname.includes("/final") ? "final" :
-        pathname.includes("/leaderboard") ? "leaderboard" :
-          "prelim";
+    pathname.includes("/apply")
+      ? "apply"
+      : pathname.includes("/final")
+      ? "final"
+      : pathname.includes("/leaderboard")
+      ? "leaderboard"
+      : "prelim";
 
-  // ✅ 메뉴 구성: 참여 전이면 apply만
+  const isApplyPage = pathname.includes("/apply");
+  const isParticipantPage =
+    pathname.includes("/prelim") ||
+    pathname.includes("/final") ||
+    pathname.includes("/leaderboard");
+
   const menuItems: MenuProps["items"] = useMemo(() => {
-    const applyItem = { key: "apply", icon: <FormOutlined />, label: "참가 신청" };
+    const applyItem = [
+      { key: "apply", icon: <FormOutlined />, label: "참가 신청" },
+    ];
 
-    if (pLoading) return [applyItem]; 
-
-    if (!participated) return [applyItem];
-
-    return [
+    const participantItems = [
       { key: "prelim", icon: <OrderedListOutlined />, label: "예선" },
       { key: "final", icon: <TrophyOutlined />, label: "본선" },
       { key: "leaderboard", icon: <BarChartOutlined />, label: "리더보드" },
     ];
-  }, [participated, pLoading]);
+
+    if (isApplyPage) return applyItem;
+    if (isParticipantPage) return participantItems;
+
+    return applyItem;
+  }, [isApplyPage, isParticipantPage]);
 
   const dday = calcDday(data?.endAt);
 
   if (!hasValidId) {
     return (
       <Content style={{ padding: 24 }}>
-        <Card><Skeleton active /></Card>
+        <Card>
+          <Skeleton active />
+        </Card>
       </Content>
     );
   }
 
   return (
     <Content style={{ padding: 24 }}>
-      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-        {/* ✅ 상단 참가신청 버튼 제거 */}
+      <Space direction="vertical" size={16} style={{ width: "100%" }}>
         <Card>
           {isLoading ? (
             <Skeleton active title paragraph={false} />
@@ -145,7 +108,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                 {data?.bannerText ?? data?.title ?? "Banner"}
               </Title>
 
-              <div /> {/* 오른쪽 정렬 균형용 */}
+              <div />
             </Row>
           )}
         </Card>
@@ -184,8 +147,6 @@ export default function ContestShell({ children }: { children: React.ReactNode }
           </Col>
 
           <Col xs={24} md={18} lg={19}>
-            {/* ✅ 참여 안 했는데 prelim/final로 직접 들어오면 apply로 보내고 싶으면
-                여기서 pathname 체크해서 redirect 처리해도 됨(아래 참고) */}
             {children}
           </Col>
         </Row>

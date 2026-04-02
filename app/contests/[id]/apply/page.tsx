@@ -4,12 +4,12 @@ import type { UploadFile } from "antd/es/upload/interface";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  App,
   Button,
   Card,
   Divider,
   Form,
   Input,
-  message,
   Space,
   Typography,
   Upload,
@@ -50,6 +50,7 @@ const fileFromFileList = (fileList?: UploadFile[]): File | null => {
 };
 
 export default function ApplyPage() {
+  const { message } = App.useApp();
   const { id: rawId } = useParams<{ id: string }>();
   const contestId = Number.parseInt(rawId, 10);
   const router = useRouter();
