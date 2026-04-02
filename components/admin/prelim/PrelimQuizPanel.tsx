@@ -84,8 +84,8 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           description: quiz.description ?? "",
           status:
             quiz.title?.trim() &&
-            (quiz.description ?? "").trim() &&
-            questions.length > 0
+              (quiz.description ?? "").trim() &&
+              questions.length > 0
               ? "COMPLETED"
               : "DRAFT",
           updatedAt: quiz.updated_at,
@@ -124,21 +124,18 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           title: quiz.title,
           description: quiz.description,
           is_active: true,
+          questions: quiz.questions.map((question, qIdx) => ({
+            question_text: question.question_text,
+            order_no: question.order_no ?? qIdx + 1,
+            choices: question.choices.map((choice, cIdx) => ({
+              choice_text: choice.choice_text,
+              order_no: choice.order_no ?? cIdx + 1,
+              is_correct: choice.is_correct,
+            })),
+          })),
         });
 
         quizId = created.id;
-
-        for (const question of quiz.questions) {
-          await createPrelimQuestion(contestId, quizId, {
-            question_text: question.question_text,
-            order_no: question.order_no,
-            choices: question.choices.map((choice) => ({
-              choice_text: choice.choice_text,
-              order_no: choice.order_no,
-              is_correct: choice.is_correct,
-            })),
-          });
-        }
       } else {
         await updatePrelimQuiz(contestId, quizId, {
           title: quiz.title,
