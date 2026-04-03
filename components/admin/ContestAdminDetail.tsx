@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  App,
   Card,
   Segmented,
   Space,
@@ -10,7 +11,6 @@ import {
   Button,
   Table,
   Popconfirm,
-  message,
   Tag,
 } from "antd";
 import { useParams } from "next/navigation";
@@ -102,7 +102,48 @@ async function apiDemote(opts: { contestId: string; teamId: number }) {
   return payload as ParticipantRow;
 }
 
+async function downloadKubeflowBundle(opts: {
+  contestId: string;
+  gpuQuota?: number;
+  useGpu?: boolean;
+  adminOwner?: string;
+}) {
+  const sp = new URLSearchParams();
+  sp.set("contest_id", opts.contestId);
+  sp.set("gpu_quota", String(opts.gpuQuota ?? 1));
+  sp.set("use_gpu", String(opts.useGpu ?? true));
+  sp.set("admin_owner", opts.adminOwner ?? "admin@example.com");
+
+  const res = await fetch(
+    `/api/proxy/admin/kubeflow/finalists/bundle.yaml?${sp.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+    }
+  );
+
+  if (!res.ok) {
+    const ct = res.headers.get("content-type") || "";
+    const payload = ct.includes("application/json")
+      ? await res.json().catch(() => null)
+      : await res.text().catch(() => null);
+
+    throw new Error(payload?.detail || payload?.message || "다운로드 실패");
+  }
+
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `kubeflow-finalists-c${opts.contestId}.yaml`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export default function ContestAdminDetail() {
+  const { message } = App.useApp();
   const params = useParams<{ id: string }>();
   const contestId = params?.id;
 
@@ -268,6 +309,23 @@ export default function ContestAdminDetail() {
                       style={{ maxWidth: 360 }}
                     />
                     <Button onClick={() => void load({ resetPage: true })}>검색</Button>
+                    <Button
+                      onClick={async () => {
+                        try {
+                          await downloadKubeflowBundle({
+                            contestId,
+                            gpuQuota: 1,
+                            useGpu: true,
+                            adminOwner: "admin@example.com",
+                          });
+                          message.success("Kubeflow 설정파일 다운로드 완료");
+                        } catch (e: any) {
+                          message.error(e?.message || "설정파일 다운로드 실패");
+                        }
+                      }}
+                    >
+                      설정 다운로드
+                    </Button>
                   </div>
 
                   <Table

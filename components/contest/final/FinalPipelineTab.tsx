@@ -181,9 +181,9 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
                 icon={<DownloadOutlined />}
                 size="large"
                 block
-                href="/samples/student-wheat-sample.zip"
+                href="/samples/student-pipeline-sample.zip"
               >
-                Sample Pipeline ZIP 다운로드
+                Sample Pipeline 다운로드
               </Button>
 
               <Paragraph type="secondary" style={{ margin: 0 }}>
