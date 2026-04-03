@@ -18,28 +18,27 @@ export async function apiFetch<T>(
   const headers = new Headers(init.headers);
 
   const hasBody = init.body !== undefined && init.body !== null;
+  const rawBody = init.body as unknown;
 
-  if (!headers.has("Content-Type") && hasBody) {
+  const isFormData =
+    typeof FormData !== "undefined" && rawBody instanceof FormData;
+
+  if (!headers.has("Content-Type") && hasBody && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
 
-  // 브라우저 쿠키를 FastAPI로 전달
   const incomingCookie = (await nextHeaders()).get("cookie");
   if (incomingCookie) headers.set("cookie", incomingCookie);
 
-  // Authorization 유지
   if (init.auth) {
     const cookieStore = await cookies();
     const token = cookieStore.get("access_token")?.value;
     if (token) headers.set("Authorization", `Bearer ${token}`);
   }
 
-  // 핵심: object body는 JSON 문자열로 변환
   let body: BodyInit | undefined = undefined;
 
   if (hasBody) {
-    const rawBody = init.body as unknown;
-
     if (
       typeof rawBody === "string" ||
       rawBody instanceof FormData ||
