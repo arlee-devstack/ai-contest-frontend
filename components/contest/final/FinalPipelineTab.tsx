@@ -32,7 +32,7 @@ const pipelineSections = [
     key: "1",
     label: "1. 기본 설정 영역",
     children: (
-      <Space direction="vertical" size={10} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={10} style={{ width: "100%" }}>
         <Paragraph>
           파이프라인이 실행될 <Text strong>기본 환경</Text>을 정의하는 영역입니다.
         </Paragraph>
@@ -120,7 +120,7 @@ SUBMISSION_MOUNT = "/home/jovyan/submission"`}</pre>
     key: "6",
     label: "6. YAML 생성 및 Kubeflow 실행 개념",
     children: (
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <Alert
           type="warning"
           showIcon
@@ -148,11 +148,11 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
   };
 
   return (
-    <Space direction="vertical" style={{ width: "100%" }} size="large">
+    <Space orientation="vertical" style={{ width: "100%" }} size="large">
       <Card>
         <Row gutter={[24, 24]} align="middle">
           <Col xs={24} lg={16}>
-            <Space direction="vertical" size={8} style={{ width: "100%" }}>
+            <Space orientation="vertical" size={8} style={{ width: "100%" }}>
               <Title level={4} style={{ margin: 0 }}>
                 Kubeflow 파이프라인 안내
               </Title>
@@ -165,7 +165,7 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
           </Col>
 
           <Col xs={24} lg={8}>
-            <Space direction="vertical" size={12} style={{ width: "100%" }}>
+            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
               <Button
                 type="primary"
                 icon={<RocketOutlined />}
@@ -293,7 +293,7 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
               ]}
               renderItem={(item) => (
                 <List.Item>
-                  <Space direction="vertical" size={2}>
+                  <Space orientation="vertical" size={2}>
                     <Text strong>{item.title}</Text>
                     <Text type="secondary">{item.desc}</Text>
                   </Space>
@@ -312,7 +312,7 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
           </Space>
         }
       >
-        <Space direction="vertical" size="small">
+        <Space orientation="vertical" size="small">
           <Paragraph style={{ marginBottom: 0 }}>
             <Text strong>sample_pipeline.py</Text>: 파이프라인 원본 코드입니다. 직접 수정할 수 있는 파일이며,
             학습/추론 로직과 파이프라인 구조가 들어 있습니다.
@@ -338,7 +338,7 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
       </Card>
 
       <Card title="주의사항">
-        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
           <Alert
             type="warning"
             showIcon
