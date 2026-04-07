@@ -7,7 +7,7 @@ import EditorToolbar from "./EditorToolbar";
 import type { RichTextEditorProps } from "./types";
 
 export default function RichTextEditor({
-  value,
+  value = "",
   onChange,
   readOnly = false,
   minHeight = 360,
@@ -23,14 +23,14 @@ export default function RichTextEditor({
       },
     },
     onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
+      onChange?.(editor.getHTML());
     },
   });
 
   useEffect(() => {
     if (!editor) return;
     const current = editor.getHTML();
-    if (value !== current) {
+    if ((value || "") !== current) {
       editor.commands.setContent(value || "", { emitUpdate: false });
     }
   }, [editor, value]);

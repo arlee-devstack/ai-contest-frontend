@@ -266,10 +266,15 @@ export default function EditorToolbar({ editor }: Props) {
         accept="image/*"
         hidden
         onChange={async (e) => {
-          const file = e.target.files?.[0];
+          const input = e.currentTarget;
+          const file = input.files?.[0];
           if (!file) return;
-          await insertImage(file);
-          e.currentTarget.value = "";
+
+          try {
+            await insertImage(file);
+          } finally {
+            input.value = "";
+          }
         }}
       />
     </div>

@@ -4,6 +4,7 @@ import { Layout, Menu, Typography } from "antd";
 import {
   TrophyOutlined,
   NotificationOutlined,
+  MessageOutlined,
 } from "@ant-design/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,6 +22,11 @@ const items = [
     icon: <NotificationOutlined />,
     label: <Link href="/admin/notices">공지사항</Link>,
   },
+  {
+    key: "/admin/qna",
+    icon: <MessageOutlined />,
+    label: <Link href="/admin/qna">질의응답</Link>,
+  }
 ];
 
 export default function AdminShell({
