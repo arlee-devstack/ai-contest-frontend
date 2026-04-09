@@ -29,7 +29,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const selectedKey = getSelectedKey(pathname, visibleNav.map((v) => v.key));
 
   const handleLogout = () => {
-    window.location.href = "/api/auth/logout";
+    const next = encodeURIComponent(window.location.origin + "/");
+    window.location.href = `/api/proxy/auth/logout?next=${next}`;
   };
 
   const menuItems: MenuProps["items"] = [
