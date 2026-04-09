@@ -1,30 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { Layout, Menu, Button, Avatar } from "antd";
+import { Layout, Menu, Button, Avatar, Dropdown, Space, Typography } from "antd";
+import type { MenuProps } from "antd";
 import { usePathname } from "next/navigation";
 import { buildMenuItems, NAV_ITEMS, getSelectedKey } from "@/lib/nav";
 import { useAuth } from "@/lib/useAuth";
-import { UserOutlined } from '@ant-design/icons';
+import {
+  UserOutlined,
+  LogoutOutlined,
+  IdcardOutlined,
+} from "@ant-design/icons";
 
 const { Header, Content } = Layout;
+const { Text } = Typography;
+
 const HEADER_H = 72;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { role, isLoggedIn } = useAuth();
+  const { role, isLoggedIn, me } = useAuth();
 
   const items = buildMenuItems(role, (href, label) => (
     <Link href={href}>{label}</Link>
   ));
 
   const visibleNav = NAV_ITEMS.filter((it) => it.allow.includes(role));
-  const menuItems = visibleNav.map((it) => ({
-    key: it.key,
-    label: <Link href={it.href}>{it.label}</Link>,
-  }));
-
   const selectedKey = getSelectedKey(pathname, visibleNav.map((v) => v.key));
+
+  const handleLogout = () => {
+    window.location.href = "/api/auth/logout";
+  };
+
+  const menuItems: MenuProps["items"] = [
+    {
+      key: "mypage",
+      icon: <IdcardOutlined />,
+      label: <Link href="/mypage">My Page</Link>,
+    },
+    { type: "divider" },
+    {
+      key: "logout",
+      icon: <LogoutOutlined />,
+      label: "Logout",
+      onClick: handleLogout,
+    },
+  ];
+
+  const displayName =
+    me?.user?.name || me?.user?.username || me?.user?.email || "User";
 
   return (
     <Layout style={{ minHeight: "100vh", background: "var(--bg-soft)" }}>
@@ -39,12 +63,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           gap: 24,
         }}
       >
-        {/* Logo */}
-        <Link href="/" style={{ display: "flex", alignItems: "center", height: "100%" }}>
-          <img src="/brand/kaist-logo.svg" alt="KAIST" style={{ height: 32, display: "block" }} />
+        <Link
+          href="/"
+          style={{ display: "flex", alignItems: "center", height: "100%" }}
+        >
+          <img
+            src="/brand/kaist-logo.svg"
+            alt="KAIST"
+            style={{ height: 32, display: "block" }}
+          />
         </Link>
 
-        {/* Menu (role 기반) */}
         <Menu
           mode="horizontal"
           items={items}
@@ -59,9 +88,44 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           }}
         />
 
-        {/* Right */}
         {isLoggedIn ? (
-          <Avatar size={32} icon={<UserOutlined />} />
+          <Dropdown
+            trigger={["hover"]}
+            menu={{ items: menuItems }}
+            placement="bottomRight"
+            dropdownRender={(menu) => (
+              <div
+                style={{
+                  background: "#fff",
+                  borderRadius: 12,
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+                  minWidth: 220,
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    padding: "12px 16px",
+                    borderBottom: "1px solid #f0f0f0",
+                  }}
+                >
+                  <Space direction="vertical" size={0}>
+                    <Text strong>{displayName}</Text>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      {me?.user?.email}
+                    </Text>
+                  </Space>
+                </div>
+                {menu}
+              </div>
+            )}
+          >
+            <Avatar
+              size={32}
+              icon={<UserOutlined />}
+              style={{ cursor: "pointer", flexShrink: 0 }}
+            />
+          </Dropdown>
         ) : (
           <Button
             type="primary"
