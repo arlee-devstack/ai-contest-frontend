@@ -4,6 +4,7 @@ import { Card, Row, Col, Typography, Tag, Button, Space, Skeleton, Empty, messag
 import { useRouter } from "next/navigation";
 import { useContests } from "@/lib/queries/useContest";
 import type { ContestItem } from "@/lib/api/contests.client";
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -36,20 +37,14 @@ export default function ContestsPage() {
   // ✅ 여기 추가: 들어가기 핸들러
   const handleEnter = async (contestId: number) => {
     try {
-      // 참여 여부 조회 (proxy 사용)
-      const res = await fetch(`/api/proxy/contests/${contestId}/me/participation`, {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-      });
-
-      // 로그인 안 했거나(401), 아직 참여 정보 없으면(404) => 참여 안 한 걸로 처리
-      if (!res.ok) {
-        router.push(`/contests/${contestId}/apply`);
-        return;
-      }
-
-      const json: ParticipationMe = await res.json();
+      const json = await apiFetchClient<ParticipationMe>(
+        `/api/proxy/contests/${contestId}/me/participation`,
+        {
+          method: "GET",
+          cache: "no-store",
+          logoutOnUnauthorized: false,
+        }
+      );
 
       if (json.participating) {
         router.push(`/contests/${contestId}/prelim?tab=guide`); // ✅ 참가자면 guide
@@ -57,6 +52,16 @@ export default function ContestsPage() {
         router.push(`/contests/${contestId}/apply`); // ✅ 미참가면 apply
       }
     } catch (e) {
+      if (
+        typeof e === "object" &&
+        e !== null &&
+        "status" in e &&
+        ((e as { status?: number }).status === 401 ||
+          (e as { status?: number }).status === 404)
+      ) {
+        router.push(`/contests/${contestId}/apply`);
+        return;
+      }
       message.error("참여 상태 확인에 실패했습니다.");
       router.push(`/contests/${contestId}/apply`);
     }
@@ -86,7 +91,9 @@ export default function ContestsPage() {
           <Card>
             <Title level={5} style={{ marginTop: 0 }}>불러오기 실패</Title>
             <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-              {(error as any)?.message ?? "대회 목록을 불러오지 못했습니다."}
+              {error instanceof Error
+                ? error.message
+                : "대회 목록을 불러오지 못했습니다."}
             </Paragraph>
           </Card>
         )}

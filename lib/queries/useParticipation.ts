@@ -2,6 +2,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import { getMyParticipation } from "@/lib/api/participation.client";
 
 export type ParticipationMe = {
@@ -14,21 +15,27 @@ export type ParticipationMe = {
 };
 
 async function fetchParticipation(contestId: number): Promise<ParticipationMe | null> {
-  const res = await fetch(`/api/proxy/contests/${contestId}/me/participation`, {
-    method: "GET",
-    credentials: "include",
-    cache: "no-store",
-  });
-
-  if (res.status === 401 || res.status === 404) {
-    return null;
+  try {
+    return await apiFetchClient<ParticipationMe>(
+      `/api/proxy/contests/${contestId}/me/participation`,
+      {
+        method: "GET",
+        cache: "no-store",
+        logoutOnUnauthorized: false,
+      }
+    );
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      ((error as { status?: number }).status === 401 ||
+        (error as { status?: number }).status === 404)
+    ) {
+      return null;
+    }
+    throw error;
   }
-
-  if (!res.ok) {
-    throw new Error("참여 정보 조회 실패");
-  }
-
-  return res.json();
 }
 
 export function useParticipation(contestId?: number) {

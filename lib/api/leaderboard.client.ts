@@ -1,3 +1,5 @@
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
+
 export type LeaderboardScope = "PUBLIC" | "PRIVATE";
 
 export type LeaderboardEntry = {
@@ -27,19 +29,11 @@ export async function fetchLeaderboard(params: {
   const search = new URLSearchParams();
   search.set("scope", params.scope);
 
-  const res = await fetch(
+  return apiFetchClient<LeaderboardListResponse>(
     `/api/proxy/leaderboards/contests/${params.contestId}?${search.toString()}`,
     {
       method: "GET",
-      credentials: "include",
       cache: "no-store",
     }
   );
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || "리더보드를 불러오지 못했습니다.");
-  }
-
-  return res.json();
 }

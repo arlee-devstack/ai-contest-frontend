@@ -1,4 +1,5 @@
 // lib/api/submission.ts
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 export type SubmissionBackendStatus =
   | "PENDING"
@@ -34,32 +35,13 @@ export async function getSubmissionHistory(params: {
 }): Promise<SubmissionHistoryItem[]> {
   const { contestId, teamId } = params;
 
-  const res = await fetch(
+  const payload = await apiFetchClient<unknown>(
     `/api/proxy/submissions/contests/${contestId}/teams/${teamId}`,
     {
       method: "GET",
-      credentials: "include",
       cache: "no-store",
     }
   );
-
-  const contentType = res.headers.get("content-type") || "";
-  const isJson = contentType.includes("application/json");
-
-  const payload: unknown = isJson
-    ? await res.json().catch(() => [])
-    : await res.text().catch(() => null);
-
-  if (!res.ok) {
-    const errorMessage =
-      typeof payload === "string"
-        ? payload
-        : (payload as { detail?: unknown; message?: string })?.message ||
-          JSON.stringify((payload as { detail?: unknown })?.detail) ||
-          "제출 기록 조회 실패";
-
-    throw new Error(errorMessage);
-  }
 
   return Array.isArray(payload) ? (payload as SubmissionHistoryItem[]) : [];
 }
@@ -70,31 +52,10 @@ export async function createSubmission(params: {
 }): Promise<CreateSubmissionResponse> {
   const { contestId, teamId } = params;
 
-  const res = await fetch(
+  return apiFetchClient<CreateSubmissionResponse>(
     `/api/proxy/submissions/contests/${contestId}/teams/${teamId}`,
     {
       method: "POST",
-      credentials: "include",
     }
   );
-
-  const contentType = res.headers.get("content-type") || "";
-  const isJson = contentType.includes("application/json");
-
-  const payload: unknown = isJson
-    ? await res.json().catch(() => null)
-    : await res.text().catch(() => null);
-
-  if (!res.ok) {
-    const errorMessage =
-      typeof payload === "string"
-        ? payload
-        : (payload as { detail?: unknown; message?: string })?.message ||
-          JSON.stringify((payload as { detail?: unknown })?.detail) ||
-          "제출 요청 실패";
-
-    throw new Error(errorMessage);
-  }
-
-  return (payload ?? {}) as CreateSubmissionResponse;
 }

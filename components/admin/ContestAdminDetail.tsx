@@ -15,6 +15,7 @@ import {
 } from "antd";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 
 type Stage = "prelim" | "final";
@@ -49,57 +50,24 @@ async function apiGetParticipants(opts: {
   sp.set("page_size", String(opts.pageSize));
   if (opts.q) sp.set("q", opts.q);
 
-  const res = await fetch(
+  return apiFetchClient<ParticipantListOut>(
     `/api/proxy/admin/contests/${opts.contestId}/participants?${sp.toString()}`,
-    { credentials: "include" }
+    { method: "GET" }
   );
-
-  const ct = res.headers.get("content-type") || "";
-  const payload = ct.includes("application/json")
-    ? await res.json().catch(() => null)
-    : await res.text().catch(() => null);
-
-  if (!res.ok) {
-    const msg = payload?.detail || payload?.message || "Failed to fetch participants";
-    throw new Error(msg);
-  }
-  return payload as ParticipantListOut;
 }
 
 async function apiPromote(opts: { contestId: string; teamId: number }) {
-  const res = await fetch(
+  return apiFetchClient<ParticipantRow>(
     `/api/proxy/admin/contests/${opts.contestId}/teams/${opts.teamId}/promote`,
-    { method: "POST", credentials: "include" }
+    { method: "POST" }
   );
-
-  const ct = res.headers.get("content-type") || "";
-  const payload = ct.includes("application/json")
-    ? await res.json().catch(() => null)
-    : await res.text().catch(() => null);
-
-  if (!res.ok) {
-    const msg = payload?.detail || payload?.message || "Promote failed";
-    throw new Error(msg);
-  }
-  return payload as ParticipantRow;
 }
 
 async function apiDemote(opts: { contestId: string; teamId: number }) {
-  const res = await fetch(
+  return apiFetchClient<ParticipantRow>(
     `/api/proxy/admin/contests/${opts.contestId}/teams/${opts.teamId}/demote`,
-    { method: "POST", credentials: "include" }
+    { method: "POST" }
   );
-
-  const ct = res.headers.get("content-type") || "";
-  const payload = ct.includes("application/json")
-    ? await res.json().catch(() => null)
-    : await res.text().catch(() => null);
-
-  if (!res.ok) {
-    const msg = payload?.detail || payload?.message || "Demote failed";
-    throw new Error(msg);
-  }
-  return payload as ParticipantRow;
 }
 
 async function downloadKubeflowBundle(opts: {
@@ -114,11 +82,10 @@ async function downloadKubeflowBundle(opts: {
   sp.set("use_gpu", String(opts.useGpu ?? true));
   sp.set("admin_owner", opts.adminOwner ?? "admin@example.com");
 
-  const res = await fetch(
+  const res = await apiFetchRawClient(
     `/api/proxy/admin/kubeflow/finalists/bundle.yaml?${sp.toString()}`,
     {
       method: "GET",
-      credentials: "include",
     }
   );
 

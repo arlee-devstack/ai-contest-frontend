@@ -22,18 +22,8 @@ export async function checkMemberEmail(contestId: number, email: string) {
 
 // ✅ multipart submit
 export async function submitApplicationForm(contestId: number, fd: FormData) {
-  // apiFetchClient는 Content-Type을 json으로 강제하니 사용하면 안 됨
-  const res = await fetch(`/api/proxy/contests/${contestId}/applications`, {
+  return apiFetchClient(`/api/proxy/contests/${contestId}/applications`, {
     method: "POST",
     body: fd,
-    credentials: "include",
   });
-
-  const ct = res.headers.get("content-type") || "";
-  const payload = ct.includes("application/json")
-    ? await res.json().catch(() => null)
-    : await res.text().catch(() => null);
-
-  if (!res.ok) throw new Error(payload?.detail || payload?.message || `Submit failed (${res.status})`);
-  return payload;
 }

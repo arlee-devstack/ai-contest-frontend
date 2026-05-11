@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button, Select, Space, Tooltip } from "antd";
 import { useMemo, useRef } from "react";
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 type Props = {
   editor: Editor | null;
@@ -27,16 +28,10 @@ async function uploadEditorImage(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch("/api/uploads/editor-image", {
+  const data = await apiFetchClient<{ url: string }>("/api/uploads/editor-image", {
     method: "POST",
     body: formData,
   });
-
-  if (!res.ok) {
-    throw new Error("이미지 업로드에 실패했습니다.");
-  }
-
-  const data = (await res.json()) as { url: string };
   return data.url;
 }
 

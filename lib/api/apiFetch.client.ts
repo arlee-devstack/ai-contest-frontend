@@ -2,27 +2,98 @@
 
 export class ApiError extends Error {
   status: number;
-  payload: any;
+  payload: unknown;
 
-  constructor(status: number, payload: any) {
-    super(payload?.message || `API Error (${status})`);
+  constructor(status: number, payload: unknown) {
+    const errorPayload =
+      typeof payload === "object" && payload !== null
+        ? (payload as { detail?: unknown; message?: unknown })
+        : null;
+    const message =
+      typeof errorPayload?.detail === "string"
+        ? errorPayload.detail
+        : typeof errorPayload?.message === "string"
+          ? errorPayload.message
+          : `API Error (${status})`;
+
+    super(message);
     this.status = status;
     this.payload = payload;
   }
 }
 
-export async function apiFetchClient<T>(
-  input: string,
-  init: RequestInit = {}
-): Promise<T> {
+type ApiFetchClientInit = RequestInit & {
+  logoutOnUnauthorized?: boolean;
+};
+
+let isRedirectingToLogout = false;
+
+function isAuthStatusRequest(input: RequestInfo | URL) {
+  const path =
+    typeof input === "string"
+      ? input
+      : input instanceof Request
+        ? input.url
+        : input.toString();
+  return path.includes("/api/proxy/auth/me") || path.includes("/api/proxy/auth/logout");
+}
+
+export function logoutByUnauthorized() {
+  if (typeof window === "undefined" || isRedirectingToLogout) return;
+
+  isRedirectingToLogout = true;
+  const next = encodeURIComponent(window.location.origin + "/");
+  window.location.href = `/api/proxy/auth/logout?next=${next}`;
+}
+
+export function handleUnauthorizedResponse(
+  res: Response,
+  options?: { logoutOnUnauthorized?: boolean }
+) {
+  const shouldLogout = options?.logoutOnUnauthorized ?? true;
+  if (res.status === 401 && shouldLogout) {
+    logoutByUnauthorized();
+  }
+}
+
+export async function apiFetchRawClient(
+  input: RequestInfo | URL,
+  init: ApiFetchClientInit = {}
+): Promise<Response> {
+  const {
+    logoutOnUnauthorized = !isAuthStatusRequest(input),
+    headers,
+    ...fetchInit
+  } = init;
+  const requestHeaders = new Headers(headers);
+  const body = fetchInit.body;
+
+  if (
+    body != null &&
+    !(body instanceof FormData) &&
+    !requestHeaders.has("Content-Type")
+  ) {
+    requestHeaders.set("Content-Type", "application/json");
+  }
+
   const res = await fetch(input, {
-    ...init,
-    headers: {
-      ...(init.headers || {}),
-      "Content-Type": "application/json",
-    },
+    ...fetchInit,
+    headers: requestHeaders,
     credentials: "include",
   });
+
+  if (!res.ok) {
+    handleUnauthorizedResponse(res, { logoutOnUnauthorized });
+  }
+
+  return res;
+}
+
+export async function apiFetchClient<T>(
+  input: RequestInfo | URL,
+  init: ApiFetchClientInit = {}
+): Promise<T> {
+  const res = await apiFetchRawClient(input, init);
 
   const ct = res.headers.get("content-type") || "";
   const isJson = ct.includes("application/json");
@@ -37,6 +108,9 @@ export async function apiFetchClient<T>(
   return payload as T;
 }
 
-export async function apiGetClient<T>(path: string) {
-  return apiFetchClient<T>(path, { method: "GET" });
+export async function apiGetClient<T>(
+  path: RequestInfo | URL,
+  init: ApiFetchClientInit = {}
+) {
+  return apiFetchClient<T>(path, { ...init, method: "GET" });
 }
