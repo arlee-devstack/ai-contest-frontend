@@ -16,6 +16,9 @@ const noto = Noto_Sans_KR({
 export const metadata: Metadata = {
   title: "AI Contest",
   description: "AI contest platform",
+  icons: {
+    icon: "/logo.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
