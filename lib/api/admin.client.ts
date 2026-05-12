@@ -14,6 +14,7 @@ type ContestApiRow = {
   id: number;
   slug: string;
   title: string;
+  summary: string | null;
   description: string | null;
   start_at: string | null;
   end_at: string | null;
@@ -24,6 +25,7 @@ type ContestApiRow = {
 export type ContestWritePayload = {
   slug: string;
   title: string;
+  summary: string | null;
   description: string | null;
   description_format: DescriptionFormat;
   opened_at: string | null;

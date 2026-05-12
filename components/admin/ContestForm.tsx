@@ -1,6 +1,8 @@
 "use client";
 
 import dayjs, { type Dayjs } from "dayjs";
+import localeData from "dayjs/plugin/localeData";
+import weekday from "dayjs/plugin/weekday";
 import {
   Alert,
   Button,
@@ -20,12 +22,16 @@ import RichTextEditor from "@/components/editor/RichTextEditor";
 
 const { Text } = Typography;
 
+dayjs.extend(weekday);
+dayjs.extend(localeData);
+
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 type ContestFormValues = {
   title: string;
   slug: string;
   is_active: boolean;
+  summary?: string;
   description_format: DescriptionFormat;
   description?: string;
   opened_at?: Dayjs;
@@ -73,6 +79,34 @@ function disabledBefore(previous?: Dayjs) {
   };
 }
 
+function range(start: number, end: number) {
+  return Array.from({ length: end - start }, (_, index) => start + index);
+}
+
+function disabledTimeBefore(previous?: Dayjs) {
+  return (current?: Dayjs | null) => {
+    if (!previous || !current || !current.isSame(previous, "day")) {
+      return {};
+    }
+
+    const previousHour = previous.hour();
+    const previousMinute = previous.minute();
+    const previousSecond = previous.second();
+    const currentHour = current.hour();
+    const currentMinute = current.minute();
+
+    return {
+      disabledHours: () => range(0, previousHour),
+      disabledMinutes: () =>
+        currentHour === previousHour ? range(0, previousMinute) : [],
+      disabledSeconds: () =>
+        currentHour === previousHour && currentMinute === previousMinute
+          ? range(0, previousSecond)
+          : [],
+    };
+  };
+}
+
 function afterRule(
   form: ReturnType<typeof Form.useForm<ContestFormValues>>[0],
   previousName: keyof ContestFormValues,
@@ -94,6 +128,7 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     title: contest?.title ?? "",
     slug: contest?.slug ?? "",
     is_active: contest?.isActive ?? true,
+    summary: contest?.summary ?? "",
     description_format: contest?.descriptionFormat ?? "markdown",
     description: contest?.description ?? "",
     opened_at: dateValue(contest?.openedAt),
@@ -117,6 +152,7 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
   return {
     slug: values.slug.trim(),
     title: values.title.trim(),
+    summary: values.summary?.trim() || null,
     description: values.description?.trim() || null,
     description_format: values.description_format,
     opened_at: toIso(values.opened_at),
@@ -183,6 +219,15 @@ export default function ContestForm({
           <Input placeholder="천문우주 AI 경진대회" />
         </Form.Item>
 
+        <Form.Item name="summary" label="대회 한 줄 소개">
+          <Input.TextArea
+            rows={2}
+            maxLength={300}
+            showCount
+            placeholder="대회 목록과 상세 상단에 표시할 짧은 소개 문구를 입력하세요."
+          />
+        </Form.Item>
+
         <Form.Item
           name="slug"
           label="slug"
@@ -231,7 +276,11 @@ export default function ContestForm({
             dependencies={["opened_at"]}
             rules={[afterRule(form, "opened_at", "대회 오픈")]}
           >
-            <DatePicker showTime disabledDate={disabledBefore(openedAt)} />
+            <DatePicker
+              showTime
+              disabledDate={disabledBefore(openedAt)}
+              disabledTime={disabledTimeBefore(openedAt)}
+            />
           </Form.Item>
         </Space>
 
@@ -247,7 +296,11 @@ export default function ContestForm({
               dependencies={["registration_deadline_at"]}
               rules={[afterRule(form, "registration_deadline_at", "참가 신청 마감")]}
             >
-              <DatePicker showTime disabledDate={disabledBefore(registrationDeadlineAt)} />
+              <DatePicker
+                showTime
+                disabledDate={disabledBefore(registrationDeadlineAt)}
+                disabledTime={disabledTimeBefore(registrationDeadlineAt)}
+              />
             </Form.Item>
             <Form.Item
               name="preliminary_end_at"
@@ -255,7 +308,11 @@ export default function ContestForm({
               dependencies={["preliminary_start_at"]}
               rules={[afterRule(form, "preliminary_start_at", "예선 시작")]}
             >
-              <DatePicker showTime disabledDate={disabledBefore(preliminaryStartAt)} />
+              <DatePicker
+                showTime
+                disabledDate={disabledBefore(preliminaryStartAt)}
+                disabledTime={disabledTimeBefore(preliminaryStartAt)}
+              />
             </Form.Item>
             <Form.Item
               name="preliminary_result_at"
@@ -263,7 +320,11 @@ export default function ContestForm({
               dependencies={["preliminary_end_at"]}
               rules={[afterRule(form, "preliminary_end_at", "예선 마감")]}
             >
-              <DatePicker showTime disabledDate={disabledBefore(preliminaryEndAt)} />
+              <DatePicker
+                showTime
+                disabledDate={disabledBefore(preliminaryEndAt)}
+                disabledTime={disabledTimeBefore(preliminaryEndAt)}
+              />
             </Form.Item>
           </Space>
         ) : null}
@@ -288,7 +349,11 @@ export default function ContestForm({
               },
             ]}
           >
-            <DatePicker showTime disabledDate={disabledBefore(finalPrevious)} />
+            <DatePicker
+              showTime
+              disabledDate={disabledBefore(finalPrevious)}
+              disabledTime={disabledTimeBefore(finalPrevious)}
+            />
           </Form.Item>
           <Form.Item
             name="final_end_at"
@@ -296,7 +361,11 @@ export default function ContestForm({
             dependencies={["final_start_at"]}
             rules={[afterRule(form, "final_start_at", "본선 시작")]}
           >
-            <DatePicker showTime disabledDate={disabledBefore(finalStartAt)} />
+            <DatePicker
+              showTime
+              disabledDate={disabledBefore(finalStartAt)}
+              disabledTime={disabledTimeBefore(finalStartAt)}
+            />
           </Form.Item>
           <Form.Item
             name="final_result_at"
@@ -304,7 +373,11 @@ export default function ContestForm({
             dependencies={["final_end_at"]}
             rules={[afterRule(form, "final_end_at", "본선 마감")]}
           >
-            <DatePicker showTime disabledDate={disabledBefore(finalEndAt)} />
+            <DatePicker
+              showTime
+              disabledDate={disabledBefore(finalEndAt)}
+              disabledTime={disabledTimeBefore(finalEndAt)}
+            />
           </Form.Item>
         </Space>
 

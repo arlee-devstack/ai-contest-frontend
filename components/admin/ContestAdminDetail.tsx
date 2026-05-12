@@ -353,6 +353,9 @@ export default function ContestAdminDetail() {
                           {contest?.scoringImage ?? `scorer-${contest?.slug ?? "{slug}"}:latest`}
                         </Typography.Text>
                       </Typography.Text>
+                      <Typography.Text>
+                        한 줄 소개: {contest?.summary || "-"}
+                      </Typography.Text>
                     </Space>
                   </Card>
 
