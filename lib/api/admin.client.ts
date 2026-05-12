@@ -1,19 +1,46 @@
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
+import type { DescriptionFormat } from "@/lib/api/contests.client";
 
 export type AdminContestRow = {
   id: number;
+  slug: string;
   title: string;
-  host: string;     // 지금 응답에 없으니 "-" 처리
-  period: string;   // 지금 응답에 없으니 "created_at" 기반으로 임시 표시
-  prize: string;    // 지금 응답에 없으니 "-" 처리
+  period: string;
+  status: string | null;
+  is_active: boolean;
 };
 
 type ContestApiRow = {
   id: number;
   slug: string;
   title: string;
-  description: string;
-  created_at: string; // ISO
+  description: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  status: string | null;
+  is_active: boolean;
+};
+
+export type ContestWritePayload = {
+  slug: string;
+  title: string;
+  description: string | null;
+  description_format: DescriptionFormat;
+  opened_at: string | null;
+  registration_deadline_at: string | null;
+  has_preliminary: boolean;
+  preliminary_start_at: string | null;
+  preliminary_end_at: string | null;
+  preliminary_result_at: string | null;
+  final_start_at: string | null;
+  final_end_at: string | null;
+  final_result_at: string | null;
+  start_at?: string | null;
+  end_at?: string | null;
+  is_active: boolean;
+  submission_limit_count: number;
+  submission_limit_reset_time: string;
+  scoring_image: string | null;
 };
 
 export type ListAdminContestsResponse = {
@@ -24,6 +51,10 @@ export type ListAdminContestsResponse = {
 function formatDate(iso: string) {
   // "2026-02-25T14:10:41" -> "2026-02-25"
   return iso?.slice(0, 10) ?? "-";
+}
+
+function formatPeriod(start?: string | null, end?: string | null) {
+  return `${start ? formatDate(start) : "-"} ~ ${end ? formatDate(end) : "-"}`;
 }
 
 export async function listAdminContests(params: {
@@ -54,10 +85,34 @@ export async function listAdminContests(params: {
     total,
     items: paged.map((c) => ({
       id: c.id,
+      slug: c.slug,
       title: c.title,
-      host: "-",                 // 없으니 임시
-      period: formatDate(c.created_at), // 임시로 생성일 표시
-      prize: "-",                // 없으니 임시
+      period: formatPeriod(c.start_at, c.end_at),
+      status: c.status,
+      is_active: c.is_active,
     })),
   };
+}
+
+export async function createAdminContest(payload: ContestWritePayload) {
+  return apiFetchClient("/api/proxy/admin/contests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminContest(
+  contestId: number | string,
+  payload: ContestWritePayload
+) {
+  return apiFetchClient(`/api/proxy/admin/contests/${contestId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminContest(contestId: number | string) {
+  return apiFetchClient<void>(`/api/proxy/admin/contests/${contestId}`, {
+    method: "DELETE",
+  });
 }

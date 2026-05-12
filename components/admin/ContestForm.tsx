@@ -1,0 +1,340 @@
+"use client";
+
+import dayjs, { type Dayjs } from "dayjs";
+import {
+  Alert,
+  Button,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Switch,
+  TimePicker,
+  Typography,
+} from "antd";
+import type { ContestWritePayload } from "@/lib/api/admin.client";
+import type { ContestDetail, DescriptionFormat } from "@/lib/api/contests.client";
+import RichTextEditor from "@/components/editor/RichTextEditor";
+
+const { Text } = Typography;
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+type ContestFormValues = {
+  title: string;
+  slug: string;
+  is_active: boolean;
+  description_format: DescriptionFormat;
+  description?: string;
+  opened_at?: Dayjs;
+  registration_deadline_at?: Dayjs;
+  has_preliminary: boolean;
+  preliminary_start_at?: Dayjs;
+  preliminary_end_at?: Dayjs;
+  preliminary_result_at?: Dayjs;
+  final_start_at?: Dayjs;
+  final_end_at?: Dayjs;
+  final_result_at?: Dayjs;
+  submission_limit_count: number;
+  submission_limit_reset_time?: Dayjs;
+  scoring_image?: string;
+};
+
+type ContestFormProps = {
+  initialContest?: ContestDetail;
+  submitting?: boolean;
+  submitLabel: string;
+  onSubmit: (payload: ContestWritePayload) => void;
+  onCancel?: () => void;
+};
+
+function dateValue(value?: string) {
+  return value ? dayjs(value) : undefined;
+}
+
+function toIso(value?: Dayjs) {
+  return value ? value.toISOString() : null;
+}
+
+function timeValue(value?: string) {
+  return dayjs(`2000-01-01 ${value || "00:00:00"}`, "YYYY-MM-DD HH:mm:ss");
+}
+
+function isBeforePrevious(current?: Dayjs, previous?: Dayjs) {
+  return !!current && !!previous && current.isBefore(previous);
+}
+
+function disabledBefore(previous?: Dayjs) {
+  return (current: Dayjs) => {
+    if (!previous) return false;
+    return current.endOf("day").isBefore(previous.startOf("day"));
+  };
+}
+
+function afterRule(
+  form: ReturnType<typeof Form.useForm<ContestFormValues>>[0],
+  previousName: keyof ContestFormValues,
+  previousLabel: string
+) {
+  return {
+    validator(_: unknown, value?: Dayjs) {
+      const previous = form.getFieldValue(previousName) as Dayjs | undefined;
+      if (isBeforePrevious(value, previous)) {
+        return Promise.reject(new Error(`${previousLabel} 이후 시각을 선택해 주세요.`));
+      }
+      return Promise.resolve();
+    },
+  };
+}
+
+function initialValues(contest?: ContestDetail): ContestFormValues {
+  return {
+    title: contest?.title ?? "",
+    slug: contest?.slug ?? "",
+    is_active: contest?.isActive ?? true,
+    description_format: contest?.descriptionFormat ?? "markdown",
+    description: contest?.description ?? "",
+    opened_at: dateValue(contest?.openedAt),
+    registration_deadline_at: dateValue(contest?.registrationDeadlineAt),
+    has_preliminary: contest?.hasPreliminary ?? true,
+    preliminary_start_at: dateValue(contest?.preliminaryStartAt),
+    preliminary_end_at: dateValue(contest?.preliminaryEndAt),
+    preliminary_result_at: dateValue(contest?.preliminaryResultAt),
+    final_start_at: dateValue(contest?.finalStartAt),
+    final_end_at: dateValue(contest?.finalEndAt),
+    final_result_at: dateValue(contest?.finalResultAt),
+    submission_limit_count: contest?.submissionLimitCount ?? 5,
+    submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
+    scoring_image: contest?.scoringImage ?? "",
+  };
+}
+
+function toPayload(values: ContestFormValues): ContestWritePayload {
+  const hasPreliminary = values.has_preliminary;
+
+  return {
+    slug: values.slug.trim(),
+    title: values.title.trim(),
+    description: values.description?.trim() || null,
+    description_format: values.description_format,
+    opened_at: toIso(values.opened_at),
+    registration_deadline_at: toIso(values.registration_deadline_at),
+    has_preliminary: hasPreliminary,
+    preliminary_start_at: hasPreliminary ? toIso(values.preliminary_start_at) : null,
+    preliminary_end_at: hasPreliminary ? toIso(values.preliminary_end_at) : null,
+    preliminary_result_at: hasPreliminary ? toIso(values.preliminary_result_at) : null,
+    final_start_at: toIso(values.final_start_at),
+    final_end_at: toIso(values.final_end_at),
+    final_result_at: toIso(values.final_result_at),
+    is_active: values.is_active,
+    submission_limit_count: values.submission_limit_count ?? 5,
+    submission_limit_reset_time:
+      values.submission_limit_reset_time?.format("HH:mm:ss") ?? "00:00:00",
+    scoring_image: values.scoring_image?.trim() || null,
+  };
+}
+
+export default function ContestForm({
+  initialContest,
+  submitting,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: ContestFormProps) {
+  const [form] = Form.useForm<ContestFormValues>();
+  const slug = Form.useWatch("slug", form) ?? initialContest?.slug ?? "";
+  const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
+  const hasPreliminary =
+    Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
+  const openedAt = Form.useWatch("opened_at", form);
+  const registrationDeadlineAt = Form.useWatch("registration_deadline_at", form);
+  const preliminaryStartAt = Form.useWatch("preliminary_start_at", form);
+  const preliminaryEndAt = Form.useWatch("preliminary_end_at", form);
+  const preliminaryResultAt = Form.useWatch("preliminary_result_at", form);
+  const finalStartAt = Form.useWatch("final_start_at", form);
+  const finalEndAt = Form.useWatch("final_end_at", form);
+  const finalPrevious = hasPreliminary ? preliminaryResultAt : registrationDeadlineAt;
+  const defaultScoringImage = SLUG_PATTERN.test(slug)
+    ? `scorer-${slug}:latest`
+    : "scorer-{slug}:latest";
+
+  return (
+    <Form<ContestFormValues>
+      form={form}
+      layout="vertical"
+      initialValues={initialValues(initialContest)}
+      onFinish={(values) => onSubmit(toPayload(values))}
+    >
+      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Alert
+          type="info"
+          showIcon
+          message="slug는 URL, API, 채점 이미지 이름에 사용됩니다."
+          description="소문자 영문, 숫자, 하이픈만 사용할 수 있습니다. 예: astronomy-ai-2026, space-data-2026, satellite-imaging-2026"
+        />
+
+        <Form.Item
+          name="title"
+          label="대회명"
+          rules={[{ required: true, message: "대회명을 입력해 주세요." }]}
+        >
+          <Input placeholder="천문우주 AI 경진대회" />
+        </Form.Item>
+
+        <Form.Item
+          name="slug"
+          label="slug"
+          rules={[
+            { required: true, message: "slug를 입력해 주세요." },
+            {
+              pattern: SLUG_PATTERN,
+              message: "소문자 영문, 숫자, 하이픈만 사용할 수 있습니다.",
+            },
+          ]}
+        >
+          <Input placeholder="astronomy-ai-2026" />
+        </Form.Item>
+
+        <Form.Item name="is_active" label="활성화" valuePropName="checked">
+          <Switch />
+        </Form.Item>
+
+        <Form.Item name="description_format" label="설명 형식">
+          <Select
+            disabled
+            options={[
+              { label: "HTML", value: "html" },
+            ]}
+          />
+        </Form.Item>
+
+        <Form.Item name="description" label="대회 설명 / 규칙 / 안내문">
+          <RichTextEditor
+            value={description}
+            onChange={(value) => {
+              form.setFieldValue("description", value);
+              form.setFieldValue("description_format", "html");
+            }}
+            minHeight={420}
+          />
+        </Form.Item>
+
+        <Space wrap size={12} style={{ width: "100%" }}>
+          <Form.Item name="opened_at" label="대회 오픈">
+            <DatePicker showTime />
+          </Form.Item>
+          <Form.Item
+            name="registration_deadline_at"
+            label="참가 신청 마감"
+            dependencies={["opened_at"]}
+            rules={[afterRule(form, "opened_at", "대회 오픈")]}
+          >
+            <DatePicker showTime disabledDate={disabledBefore(openedAt)} />
+          </Form.Item>
+        </Space>
+
+        <Form.Item name="has_preliminary" label="예선 진행" valuePropName="checked">
+          <Switch />
+        </Form.Item>
+
+        {hasPreliminary ? (
+          <Space wrap size={12} style={{ width: "100%" }}>
+            <Form.Item
+              name="preliminary_start_at"
+              label="예선 시작"
+              dependencies={["registration_deadline_at"]}
+              rules={[afterRule(form, "registration_deadline_at", "참가 신청 마감")]}
+            >
+              <DatePicker showTime disabledDate={disabledBefore(registrationDeadlineAt)} />
+            </Form.Item>
+            <Form.Item
+              name="preliminary_end_at"
+              label="예선 마감"
+              dependencies={["preliminary_start_at"]}
+              rules={[afterRule(form, "preliminary_start_at", "예선 시작")]}
+            >
+              <DatePicker showTime disabledDate={disabledBefore(preliminaryStartAt)} />
+            </Form.Item>
+            <Form.Item
+              name="preliminary_result_at"
+              label="예선 결과 발표"
+              dependencies={["preliminary_end_at"]}
+              rules={[afterRule(form, "preliminary_end_at", "예선 마감")]}
+            >
+              <DatePicker showTime disabledDate={disabledBefore(preliminaryEndAt)} />
+            </Form.Item>
+          </Space>
+        ) : null}
+
+        <Space wrap size={12} style={{ width: "100%" }}>
+          <Form.Item
+            name="final_start_at"
+            label="본선 시작"
+            dependencies={["registration_deadline_at", "preliminary_result_at"]}
+            rules={[
+              {
+                validator(_: unknown, value?: Dayjs) {
+                  if (isBeforePrevious(value, finalPrevious)) {
+                    return Promise.reject(
+                      new Error(
+                        `${hasPreliminary ? "예선 결과 발표" : "참가 신청 마감"} 이후 시각을 선택해 주세요.`
+                      )
+                    );
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+          >
+            <DatePicker showTime disabledDate={disabledBefore(finalPrevious)} />
+          </Form.Item>
+          <Form.Item
+            name="final_end_at"
+            label="본선 마감"
+            dependencies={["final_start_at"]}
+            rules={[afterRule(form, "final_start_at", "본선 시작")]}
+          >
+            <DatePicker showTime disabledDate={disabledBefore(finalStartAt)} />
+          </Form.Item>
+          <Form.Item
+            name="final_result_at"
+            label="본선 결과 발표"
+            dependencies={["final_end_at"]}
+            rules={[afterRule(form, "final_end_at", "본선 마감")]}
+          >
+            <DatePicker showTime disabledDate={disabledBefore(finalEndAt)} />
+          </Form.Item>
+        </Space>
+
+        <Space wrap size={12} style={{ width: "100%" }}>
+          <Form.Item
+            name="submission_limit_count"
+            label="제출 제한 횟수"
+            rules={[{ required: true, message: "제출 제한 횟수를 입력해 주세요." }]}
+          >
+            <InputNumber min={1} max={100} />
+          </Form.Item>
+          <Form.Item name="submission_limit_reset_time" label="초기화 시각">
+            <TimePicker format="HH:mm:ss" />
+          </Form.Item>
+        </Space>
+
+        <Form.Item name="scoring_image" label="채점 이미지">
+          <Input placeholder={defaultScoringImage} />
+        </Form.Item>
+        <Text type="secondary">
+          비워두면 기본값 <Text code>{defaultScoringImage}</Text> 이 사용됩니다.
+        </Text>
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+          {onCancel ? <Button onClick={onCancel}>취소</Button> : null}
+          <Button type="primary" htmlType="submit" loading={submitting}>
+            {submitLabel}
+          </Button>
+        </div>
+      </Space>
+    </Form>
+  );
+}

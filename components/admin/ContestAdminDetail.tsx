@@ -12,13 +12,33 @@ import {
   Table,
   Popconfirm,
   Tag,
+  Modal,
 } from "antd";
-import { useParams } from "next/navigation";
+import type { ColumnsType } from "antd/es/table";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
+import ContestForm from "@/components/admin/ContestForm";
+import { deleteAdminContest, updateAdminContest, type ContestWritePayload } from "@/lib/api/admin.client";
+import { useContest } from "@/lib/queries/useContest";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 type Stage = "prelim" | "final";
+type AdminContestTab = "overview" | "participants" | "prelim" | "final";
+
+const ADMIN_CONTEST_TABS: AdminContestTab[] = [
+  "overview",
+  "participants",
+  "prelim",
+  "final",
+];
+
+function getTab(value: string | null): AdminContestTab {
+  return ADMIN_CONTEST_TABS.includes(value as AdminContestTab)
+    ? (value as AdminContestTab)
+    : "overview";
+}
 
 type ParticipantRow = {
   team_id: number;
@@ -36,6 +56,10 @@ type ParticipantListOut = {
   page: number;
   page_size: number;
 };
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
 
 async function apiGetParticipants(opts: {
   contestId: string;
@@ -112,16 +136,19 @@ async function downloadKubeflowBundle(opts: {
 export default function ContestAdminDetail() {
   const { message } = App.useApp();
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const contestId = params?.id;
+  const numericContestId = Number(contestId);
+  const hasValidContestId = Number.isInteger(numericContestId) && numericContestId > 0;
+  const { data: contest, isLoading: contestLoading } = useContest(numericContestId);
 
-  // ✅ 방어
-  if (!contestId || contestId === "undefined") {
-    return <div>Missing contest id</div>;
-  }
-
-  const [activeTab, setActiveTab] = useState<"overview" | "participants" | "prelim" | "final">(
-    "participants"
-  );
+  const activeTab = getTab(searchParams.get("tab"));
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteSlug, setDeleteSlug] = useState("");
 
   const [stage, setStage] = useState<Stage>("prelim");
   const [q, setQ] = useState("");
@@ -132,8 +159,39 @@ export default function ContestAdminDetail() {
   const [rows, setRows] = useState<ParticipantRow[]>([]);
   const [total, setTotal] = useState(0);
 
+  const handleTabChange = (tab: AdminContestTab) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", tab);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: ContestWritePayload) =>
+      updateAdminContest(numericContestId, payload),
+    onSuccess: () => {
+      message.success("경진대회를 수정했습니다.");
+      setEditOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["contest", numericContestId] });
+    },
+    onError: (error) => {
+      message.error(error instanceof Error ? error.message : "경진대회 수정에 실패했습니다.");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteAdminContest(numericContestId),
+    onSuccess: () => {
+      message.success("경진대회를 삭제했습니다.");
+      router.push("/admin/contests");
+    },
+    onError: (error) => {
+      message.error(error instanceof Error ? error.message : "경진대회 삭제에 실패했습니다.");
+    },
+  });
+
   const load = async (opts?: { resetPage?: boolean }) => {
     const nextPage = opts?.resetPage ? 1 : page;
+    if (!contestId || contestId === "undefined") return;
 
     setLoading(true);
     try {
@@ -147,8 +205,8 @@ export default function ContestAdminDetail() {
       setRows(data.items);
       setTotal(data.total);
       if (opts?.resetPage) setPage(1);
-    } catch (e: any) {
-      message.error(e?.message || "목록 로드 실패");
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, "목록 로드 실패"));
     } finally {
       setLoading(false);
     }
@@ -166,13 +224,14 @@ export default function ContestAdminDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize]);
 
-  const columns = useMemo(
+  const columns: ColumnsType<ParticipantRow> = useMemo(
     () => [
       { title: "팀 명", dataIndex: "team_name", key: "team_name" },
       {
         title: "팀장 명",
         key: "leader",
-        render: (_: any, r: ParticipantRow) => r.leader_display_name || r.leader_name || "-",
+        render: (_value: unknown, r: ParticipantRow) =>
+          r.leader_display_name || r.leader_name || "-",
       },
       { title: "팀장 전화번호", dataIndex: "leader_phone", key: "leader_phone" },
       { title: "팀장 이메일", dataIndex: "leader_email", key: "leader_email" },
@@ -180,7 +239,7 @@ export default function ContestAdminDetail() {
         title: "액션",
         key: "action",
         width: 160,
-        render: (_: any, row: ParticipantRow) => {
+        render: (_value: unknown, row: ParticipantRow) => {
           if (stage === "prelim") {
             return (
               <Popconfirm
@@ -193,8 +252,8 @@ export default function ContestAdminDetail() {
                     message.success("승격 완료");
                     // ✅ 승격 후 자동 refresh: 현재 탭(예선) 새로고침
                     await load();
-                  } catch (e: any) {
-                    message.error(e?.message || "승격 실패");
+                  } catch (error: unknown) {
+                    message.error(getErrorMessage(error, "승격 실패"));
                   }
                 }}
               >
@@ -214,8 +273,8 @@ export default function ContestAdminDetail() {
                   await apiDemote({ contestId, teamId: row.team_id });
                   message.success("강등 완료");
                   await load();
-                } catch (e: any) {
-                  message.error(e?.message || "강등 실패");
+                } catch (error: unknown) {
+                  message.error(getErrorMessage(error, "강등 실패"));
                 }
               }}
             >
@@ -228,29 +287,100 @@ export default function ContestAdminDetail() {
     [contestId, stage, page, pageSize, q] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  if (!hasValidContestId) {
+    return <div>Missing contest id</div>;
+  }
+
+  const scheduleRows = contest
+    ? [
+        ["대회 오픈", contest.openedAt],
+        ["참가 신청 마감", contest.registrationDeadlineAt],
+        ...(contest.hasPreliminary
+          ? [
+              ["예선 시작", contest.preliminaryStartAt],
+              ["예선 마감", contest.preliminaryEndAt],
+              ["예선 결과 발표", contest.preliminaryResultAt],
+            ]
+          : []),
+        ["본선 시작", contest.finalStartAt],
+        ["본선 마감", contest.finalEndAt],
+        ["본선 결과 발표", contest.finalResultAt],
+      ]
+    : [];
+
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
         <Typography.Title level={3} style={{ margin: 0 }}>
-          〈경진대회 제목〉
+          {contest?.title ?? "경진대회"}
         </Typography.Title>
         <Tag color="default">ID: {contestId}</Tag>
+        {contest?.slug ? <Tag color="blue">{contest.slug}</Tag> : null}
       </div>
 
       <Card style={{ borderRadius: 12 }} bodyStyle={{ padding: 16 }}>
         <Tabs
           activeKey={activeTab}
-          onChange={(k) => setActiveTab(k as any)}
+          onChange={(k) => handleTabChange(k as AdminContestTab)}
           items={[
             {
               key: "overview",
               label: "개요",
               children: (
-                <Card style={{ borderRadius: 12 }}>
-                  <Typography.Text type="secondary">
-                    (TODO) 대회 상세 API 연결해서 slug/title/description/기간 표시
-                  </Typography.Text>
-                </Card>
+                <Space direction="vertical" size={16} style={{ width: "100%" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                    <Button onClick={() => setEditOpen(true)} disabled={contestLoading || !contest}>
+                      수정
+                    </Button>
+                    <Button danger onClick={() => setDeleteOpen(true)} disabled={!contest}>
+                      삭제
+                    </Button>
+                  </div>
+                  <Card style={{ borderRadius: 12 }} loading={contestLoading}>
+                    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+                      <Typography.Text>
+                        상태: <Tag>{contest?.status ?? "-"}</Tag>
+                        {contest?.isActive ? <Tag color="green">활성</Tag> : <Tag>비활성</Tag>}
+                        {contest?.hasPreliminary ? <Tag color="blue">예선 있음</Tag> : <Tag>예선 없음</Tag>}
+                      </Typography.Text>
+                      <Typography.Text>
+                        제출 제한: 하루 {contest?.submissionLimitCount ?? 5}회, 초기화 시각{" "}
+                        {contest?.submissionLimitResetTime ?? "00:00:00"}
+                      </Typography.Text>
+                      <Typography.Text>
+                        채점 이미지:{" "}
+                        <Typography.Text code>
+                          {contest?.scoringImage ?? `scorer-${contest?.slug ?? "{slug}"}:latest`}
+                        </Typography.Text>
+                      </Typography.Text>
+                    </Space>
+                  </Card>
+
+                  <Card title="일정" style={{ borderRadius: 12 }}>
+                    <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                      {scheduleRows.map(([label, value]) => (
+                        <div key={label} style={{ display: "flex", gap: 16 }}>
+                          <Typography.Text strong style={{ width: 140 }}>
+                            {label}
+                          </Typography.Text>
+                          <Typography.Text type={value ? undefined : "secondary"}>
+                            {value ? new Date(value).toLocaleString() : "-"}
+                          </Typography.Text>
+                        </div>
+                      ))}
+                    </Space>
+                  </Card>
+
+                  <Card title="설명" style={{ borderRadius: 12 }}>
+                    {contest?.descriptionFormat === "html" ? (
+                      <div dangerouslySetInnerHTML={{ __html: contest.description ?? "" }} />
+                    ) : (
+                      <Typography.Paragraph style={{ whiteSpace: "pre-wrap" }}>
+                        {contest?.description || "설명이 없습니다."}
+                      </Typography.Paragraph>
+                    )}
+                  </Card>
+                </Space>
               ),
             },
             {
@@ -286,8 +416,8 @@ export default function ContestAdminDetail() {
                             adminOwner: "admin@example.com",
                           });
                           message.success("Kubeflow 설정파일 다운로드 완료");
-                        } catch (e: any) {
-                          message.error(e?.message || "설정파일 다운로드 실패");
+                        } catch (error: unknown) {
+                          message.error(getErrorMessage(error, "설정파일 다운로드 실패"));
                         }
                       }}
                     >
@@ -298,7 +428,7 @@ export default function ContestAdminDetail() {
                   <Table
                     rowKey="team_id"
                     loading={loading}
-                    columns={columns as any}
+                    columns={columns}
                     dataSource={rows}
                     pagination={{
                       current: page,
@@ -323,6 +453,52 @@ export default function ContestAdminDetail() {
           ]}
         />
       </Card>
+
+      <Modal
+        title="경진대회 수정"
+        open={editOpen}
+        onCancel={() => setEditOpen(false)}
+        footer={null}
+        width={900}
+        destroyOnHidden
+      >
+        {contest ? (
+          <ContestForm
+            initialContest={contest}
+            submitLabel="수정 저장"
+            submitting={updateMutation.isPending}
+            onSubmit={(payload) => updateMutation.mutate(payload)}
+            onCancel={() => setEditOpen(false)}
+          />
+        ) : null}
+      </Modal>
+
+      <Modal
+        title="경진대회 삭제"
+        open={deleteOpen}
+        onCancel={() => {
+          setDeleteOpen(false);
+          setDeleteSlug("");
+        }}
+        okText="삭제"
+        okButtonProps={{
+          danger: true,
+          disabled: deleteSlug !== contest?.slug,
+          loading: deleteMutation.isPending,
+        }}
+        onOk={() => deleteMutation.mutate()}
+      >
+        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+          <Typography.Text>
+            대회 <Typography.Text strong>{contest?.title}</Typography.Text> (
+            <Typography.Text code>{contest?.slug}</Typography.Text>) 를 삭제합니다.
+          </Typography.Text>
+          <Typography.Text type="danger">
+            하위 리소스가 함께 삭제될 수 있습니다. 삭제하려면 slug를 입력하세요.
+          </Typography.Text>
+          <Input value={deleteSlug} onChange={(e) => setDeleteSlug(e.target.value)} />
+        </Space>
+      </Modal>
     </Space>
   );
 }
