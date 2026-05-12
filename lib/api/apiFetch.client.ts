@@ -26,7 +26,7 @@ type ApiFetchClientInit = RequestInit & {
   logoutOnUnauthorized?: boolean;
 };
 
-let isRedirectingToLogout = false;
+let isRedirectingToLoginRequired = false;
 
 function isAuthStatusRequest(input: RequestInfo | URL) {
   const path =
@@ -38,13 +38,18 @@ function isAuthStatusRequest(input: RequestInfo | URL) {
   return path.includes("/api/proxy/auth/me") || path.includes("/api/proxy/auth/logout");
 }
 
-export function logoutByUnauthorized() {
-  if (typeof window === "undefined" || isRedirectingToLogout) return;
+export function redirectToLoginRequiredByUnauthorized() {
+  if (typeof window === "undefined" || isRedirectingToLoginRequired) return;
 
-  isRedirectingToLogout = true;
-  const next = encodeURIComponent(window.location.origin + "/");
-  window.location.href = `/api/proxy/auth/logout?next=${next}`;
+  const { pathname, search } = window.location;
+  if (pathname === "/login-required") return;
+
+  isRedirectingToLoginRequired = true;
+  const next = encodeURIComponent(`${pathname}${search}`);
+  window.location.href = `/login-required?next=${next}`;
 }
+
+export const logoutByUnauthorized = redirectToLoginRequiredByUnauthorized;
 
 export function handleUnauthorizedResponse(
   res: Response,
@@ -52,7 +57,7 @@ export function handleUnauthorizedResponse(
 ) {
   const shouldLogout = options?.logoutOnUnauthorized ?? true;
   if (res.status === 401 && shouldLogout) {
-    logoutByUnauthorized();
+    redirectToLoginRequiredByUnauthorized();
   }
 }
 

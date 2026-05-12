@@ -8,7 +8,8 @@ import { useContest } from "@/lib/queries/useContest";
 
 export default function ContestQnaPage() {
   const router = useRouter();
-  const params = useParams<{ slug: string }>();
+  const params = useParams<{ id: string }>();
+  const contestIdParam = Number.parseInt(params.id, 10);
   const { message } = App.useApp();
 
   const {
@@ -16,7 +17,7 @@ export default function ContestQnaPage() {
     isLoading: contestLoading,
     isError: contestError,
     error: contestErrorObj,
-  } = useContest(params.id);
+  } = useContest(contestIdParam);
 
   const contestId = contest?.id ?? null;
 
@@ -57,8 +58,8 @@ export default function ContestQnaPage() {
       description={`${contest.title}와 관련된 질문을 남길 수 있습니다.`}
       items={qnaItems ?? []}
       loading={qnaLoading}
-      onCreate={() => router.push(`/contests/${params.slug}/qna/new`)}
-      onClickRow={(item) => router.push(`/contests/${params.slug}/qna/${item.id}`)}
+      onCreate={() => router.push("/qna/new")}
+      onClickRow={(item) => router.push(`/qna/${item.id}`)}
     />
   );
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(req: NextRequest) {
   const base = process.env.BACKEND_BASE_URL!;
   const code = req.nextUrl.searchParams.get("code");
+  const next = req.cookies.get("login_next")?.value ?? "/";
 
   if (!code) {
     return NextResponse.json({ message: "Missing code" }, { status: 400 });
@@ -26,7 +27,8 @@ export async function GET(req: NextRequest) {
   }
 
   // 🔥 2. Next 도메인에 httpOnly 쿠키 저장
-  const res = NextResponse.redirect(new URL("/", req.url));
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const res = NextResponse.redirect(new URL(safeNext, req.url));
 
   res.cookies.set("access_token", access_token, {
     httpOnly: true,
@@ -34,6 +36,7 @@ export async function GET(req: NextRequest) {
     sameSite: "lax",
     path: "/",
   });
+  res.cookies.delete("login_next");
 
   return res;
 }

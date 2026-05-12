@@ -19,6 +19,8 @@ import {
   FormOutlined,
 } from "@ant-design/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { ContestRouteGuard } from "@/components/auth/RouteGuards";
+import ErrorState from "@/components/errors/ErrorState";
 import { useContest } from "@/lib/queries/useContest";
 import { useMemo } from "react";
 
@@ -38,13 +40,12 @@ function calcDday(endAt?: string) {
 export default function ContestShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const params = useParams();
+  const params = useParams<{ id: string }>();
 
-  const rawId = (params as any)?.id;
-  const id = Number.parseInt(Array.isArray(rawId) ? rawId[0] : (rawId ?? ""), 10);
+  const id = Number.parseInt(params.id ?? "", 10);
   const hasValidId = Number.isFinite(id);
 
-  const { data, isLoading } = useContest(id);
+  const { data, isLoading, isError, error } = useContest(id);
 
   const selectedKey =
     pathname.includes("/apply")
@@ -83,9 +84,33 @@ export default function ContestShell({ children }: { children: React.ReactNode }
   if (!hasValidId) {
     return (
       <Content style={{ padding: 24 }}>
-        <Card>
-          <Skeleton active />
-        </Card>
+        <ErrorState
+          status="404"
+          title="대회를 찾을 수 없습니다"
+          description="요청하신 대회 주소가 올바르지 않아요."
+          primaryHref="/contests"
+          primaryLabel="대회 목록"
+        />
+      </Content>
+    );
+  }
+
+  if (isError) {
+    const status = (error as { status?: number })?.status;
+
+    return (
+      <Content style={{ padding: 24 }}>
+        <ErrorState
+          status={status === 404 ? "404" : "403"}
+          title={status === 404 ? "대회를 찾을 수 없습니다" : "대회 정보를 불러올 수 없습니다"}
+          description={
+            status === 404
+              ? "요청하신 대회가 존재하지 않거나 삭제되었어요."
+              : "현재 권한으로 이 대회 정보를 확인할 수 없어요."
+          }
+          primaryHref="/contests"
+          primaryLabel="대회 목록"
+        />
       </Content>
     );
   }
@@ -147,7 +172,9 @@ export default function ContestShell({ children }: { children: React.ReactNode }
           </Col>
 
           <Col xs={24} md={18} lg={19}>
-            {children}
+            <ContestRouteGuard contestId={id} pathname={pathname}>
+              {children}
+            </ContestRouteGuard>
           </Col>
         </Row>
       </Space>

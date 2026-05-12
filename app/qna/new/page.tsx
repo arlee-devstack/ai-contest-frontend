@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Card, Space, Typography, message } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useRouter } from "next/navigation";
+import { LoginRequired } from "@/components/auth/RouteGuards";
 import QnaForm from "@/components/qna/QnaForm";
 import { createQna } from "@/lib/api/qna.client";
 
@@ -40,30 +41,32 @@ export default function QnaCreatePage() {
   };
 
   return (
-    <div style={{ maxWidth: 960, margin: "0 auto" }}>
-      <Space direction="vertical" size={16} style={{ width: "100%", marginBottom: 16 }}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          onClick={() => router.back()}
-          style={{ paddingInline: 0, alignSelf: "flex-start" }}
-        >
-          뒤로가기
-        </Button>
+    <LoginRequired>
+      <div style={{ maxWidth: 960, margin: "0 auto" }}>
+        <Space direction="vertical" size={16} style={{ width: "100%", marginBottom: 16 }}>
+          <Button
+            type="text"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => router.back()}
+            style={{ paddingInline: 0, alignSelf: "flex-start" }}
+          >
+            뒤로가기
+          </Button>
 
-        <div>
-          <Title level={3} style={{ marginBottom: 6 }}>
-            질문 작성
-          </Title>
-          <Text type="secondary">
-            궁금한 내용을 작성해주세요. 관리자가 확인 후 답변드립니다.
-          </Text>
-        </div>
-      </Space>
+          <div>
+            <Title level={3} style={{ marginBottom: 6 }}>
+              질문 작성
+            </Title>
+            <Text type="secondary">
+              궁금한 내용을 작성해주세요. 관리자가 확인 후 답변드립니다.
+            </Text>
+          </div>
+        </Space>
 
-      <Card>
-        <QnaForm onSubmit={handleSubmit} loading={submitting} />
-      </Card>
-    </div>
+        <Card>
+          <QnaForm onSubmit={handleSubmit} loading={submitting} />
+        </Card>
+      </div>
+    </LoginRequired>
   );
 }

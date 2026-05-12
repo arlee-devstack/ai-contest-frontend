@@ -1,6 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
-export async function GET() {
+function getSafeNext(next: string | null) {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  return next;
+}
+
+export async function GET(req: NextRequest) {
   const base = process.env.BACKEND_BASE_URL;
   if (!base) {
     return NextResponse.json(
@@ -10,5 +15,14 @@ export async function GET() {
   }
 
   const target = `${base}/api/v1/auth/login`;
-  return NextResponse.redirect(target);
+  const res = NextResponse.redirect(target);
+  res.cookies.set("login_next", getSafeNext(req.nextUrl.searchParams.get("next")), {
+    httpOnly: true,
+    secure: false,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 10,
+  });
+
+  return res;
 }
