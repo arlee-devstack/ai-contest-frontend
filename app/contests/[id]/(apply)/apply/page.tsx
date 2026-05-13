@@ -149,7 +149,7 @@ function ApplyPageContent() {
     mutationFn: (payload: FormData) => submitApplicationForm(contestId, payload),
     onSuccess: () => {
       message.success("참가 신청이 제출되었습니다.");
-      router.push(`/contests/${contestId}/prelim?tab=guide`);
+      router.push(`/contests/${contestId}`);
     },
     onError: (err: unknown) => {
       showApiError(message, err, "제출에 실패했습니다.");
