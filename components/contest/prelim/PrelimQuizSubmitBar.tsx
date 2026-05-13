@@ -8,11 +8,13 @@ export default function PrelimQuizSubmitBar({
   answeredCount,
   totalCount,
   submitting,
+  disabled,
   onSubmit,
 }: {
   answeredCount: number;
   totalCount: number;
   submitting?: boolean;
+  disabled?: boolean;
   onSubmit: () => void;
 }) {
   return (
@@ -26,7 +28,13 @@ export default function PrelimQuizSubmitBar({
           </Col>
 
           <Col>
-            <Button type="primary" size="large" loading={submitting} onClick={onSubmit}>
+            <Button
+              type="primary"
+              size="large"
+              loading={submitting}
+              disabled={disabled}
+              onClick={onSubmit}
+            >
               제출하기
             </Button>
           </Col>

@@ -9,10 +9,18 @@ import type { FinalParticipation } from "./types";
 type Props = {
   contestId: number;
   participation?: FinalParticipation | null;
+  disabled?: boolean;
+  disabledMessage?: string;
 };
 
-export default function FinalNotebookTab({ contestId, participation }: Props) {
+export default function FinalNotebookTab({
+  contestId,
+  participation,
+  disabled,
+  disabledMessage,
+}: Props) {
   const canOpenNotebook =
+    !disabled &&
     !!participation?.participating &&
     !!participation?.team_id &&
     participation?.role === "FINALIST";
@@ -36,6 +44,10 @@ export default function FinalNotebookTab({ contestId, participation }: Props) {
       {!participation?.participating && (
         <Alert type="warning" showIcon message="참가 중인 팀 정보가 없습니다." />
       )}
+
+      {disabled && disabledMessage ? (
+        <Alert type="warning" showIcon message={disabledMessage} />
+      ) : null}
 
       {participation?.participating && participation?.role !== "FINALIST" && (
         <Alert

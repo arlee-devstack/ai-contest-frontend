@@ -15,6 +15,7 @@ import {
   Upload,
   Steps,
   Checkbox,
+  Skeleton,
 } from "antd";
 import type { UploadProps } from "antd";
 import { useMutation } from "@tanstack/react-query";
@@ -22,7 +23,10 @@ import { useMutation } from "@tanstack/react-query";
 import { checkTeamName, checkMemberEmail, submitApplicationForm } from "@/lib/api/apply.client";
 import { ApiError } from "@/lib/api/apiFetch.client";
 import { useMe } from "@/lib/queries/useMe";
+import { useContest } from "@/lib/queries/useContest";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { LoginRequired } from "@/components/auth/RouteGuards";
+import ErrorState from "@/components/errors/ErrorState";
 
 type Member = {
   name: string;
@@ -76,6 +80,9 @@ function ApplyPageContent() {
   const [step, setStep] = useState(0);
 
   const { data: me, isLoading: meLoading } = useMe();
+  const { data: contest, isLoading: contestLoading } = useContest(contestId);
+  const phases = useContestPhases(contest);
+  const isAdmin = me?.role === "ADMIN";
 
   // ✅ leader 객체 강제 생성 + 이메일 주입
   useEffect(() => {
@@ -177,6 +184,8 @@ function ApplyPageContent() {
   });
 
   const nextDisabled =
+    contestLoading ||
+    (!isAdmin && !phases.canApply) ||
     meLoading ||
     !leaderEmailOk ||
     !teamNameVerified ||
@@ -186,7 +195,12 @@ function ApplyPageContent() {
     teamNameMut.isPending ||
     memberVerifyMut.isPending;
 
-  const submitDisabled = meLoading || !agreement || submitMut.isPending;
+  const submitDisabled =
+    contestLoading ||
+    (!isAdmin && !phases.canApply) ||
+    meLoading ||
+    !agreement ||
+    submitMut.isPending;
 
   const uploadProps: UploadProps = {
     beforeUpload: () => false,
@@ -233,6 +247,10 @@ function ApplyPageContent() {
 
   // ✅ 핵심: onFinish(values)에 기대지 말고, 제출 순간 폼에서 다시 읽기
   const onFinish = async () => {
+    if (!isAdmin && !phases.canApply) {
+      return message.error("참가 신청 기간이 종료되었습니다.");
+    }
+
     const values = form.getFieldsValue(true) as ApplyForm;
 
     // 디버그용(원하면 지워도 됨)
@@ -269,6 +287,10 @@ function ApplyPageContent() {
   };
 
   const goNext = async () => {
+    if (!isAdmin && !phases.canApply) {
+      return message.error("참가 신청 기간이 종료되었습니다.");
+    }
+
     try {
       await form.validateFields([
         ["teamName"],
@@ -290,6 +312,28 @@ function ApplyPageContent() {
     setStep(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  if (contestLoading) {
+    return (
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>
+        <Card>
+          <Skeleton active paragraph={{ rows: 6 }} />
+        </Card>
+      </div>
+    );
+  }
+
+  if (contest && !isAdmin && !phases.canApply) {
+    return (
+      <ErrorState
+        status="403"
+        title="참가 신청 기간이 아닙니다"
+        description="참가 신청 기한이 마감되어 신청서를 제출할 수 없습니다."
+        primaryHref={`/contests/${contestId}`}
+        primaryLabel="대회 개요"
+      />
+    );
+  }
 
   return (
     <div style={{ maxWidth: 900, margin: "0 auto", padding: 24 }}>

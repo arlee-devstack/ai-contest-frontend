@@ -31,6 +31,8 @@ type Props = {
   activeSubmissionExists: boolean;
   dailyLimit: number;
   resetTime: string;
+  disabled?: boolean;
+  disabledMessage?: string;
 };
 
 export default function FinalSubmitTab({
@@ -44,6 +46,8 @@ export default function FinalSubmitTab({
   activeSubmissionExists,
   dailyLimit,
   resetTime,
+  disabled,
+  disabledMessage,
 }: Props) {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -52,6 +56,11 @@ export default function FinalSubmitTab({
   const submissions: SubmissionRow[] = mapSubmissionRows(submissionHistory);
 
   const onSubmit = async (): Promise<void> => {
+    if (disabled) {
+      message.warning(disabledMessage ?? "현재 제출할 수 없습니다.");
+      return;
+    }
+
     if (!participation?.participating || !participation?.team_id) {
       message.error("참가 팀 정보가 없습니다.");
       return;
@@ -168,6 +177,10 @@ export default function FinalSubmitTab({
           />
         )}
 
+        {disabled && disabledMessage ? (
+          <Alert type="warning" showIcon message={disabledMessage} />
+        ) : null}
+
         <Card size="small" title="제출">
           <Space direction="vertical" style={{ width: "100%" }} size="middle">
             <Descriptions bordered size="small" column={1}>
@@ -198,6 +211,7 @@ export default function FinalSubmitTab({
               disabled={
                 !participation?.participating ||
                 !participation?.team_id ||
+                disabled ||
                 todayCount >= dailyLimit ||
                 activeSubmissionExists
               }

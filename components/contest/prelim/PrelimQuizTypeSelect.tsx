@@ -9,6 +9,8 @@ const { Title, Paragraph, Text } = Typography;
 
 interface Props {
   contestId: string;
+  disabled?: boolean;
+  disabledMessage?: string;
 }
 
 const reasonTextMap: Record<string, string> = {
@@ -22,11 +24,15 @@ function QuizTypeCard({
   type,
   access,
   loading,
+  disabled,
+  disabledMessage,
   onClick,
 }: {
   type: QuizType;
   access?: StudentPrelimQuizAccess;
   loading: boolean;
+  disabled?: boolean;
+  disabledMessage?: string;
   onClick: (type: QuizType) => void;
 }) {
   return (
@@ -43,18 +49,20 @@ function QuizTypeCard({
           {access?.description || `${type} 관련 예선 문제를 풉니다.`}
         </Paragraph>
 
-        {access?.can_access === false && (
+        {disabled && disabledMessage ? (
+          <Text type="danger">{disabledMessage}</Text>
+        ) : access?.can_access === false ? (
           <Text type="danger">
             {access.reason ? reasonTextMap[access.reason] ?? access.reason : "접근 불가"}
           </Text>
-        )}
+        ) : null}
 
         <Button
           type="primary"
           size="large"
           block
           loading={loading}
-          disabled={!access?.can_access}
+          disabled={disabled || !access?.can_access}
           onClick={() => onClick(type)}
         >
           {type} 문제 풀기
@@ -64,7 +72,11 @@ function QuizTypeCard({
   );
 }
 
-export default function PrelimQuizTypeSelect({ contestId }: Props) {
+export default function PrelimQuizTypeSelect({
+  contestId,
+  disabled,
+  disabledMessage,
+}: Props) {
   const router = useRouter();
 
   const aiAccess = usePrelimQuizAccess(contestId, "AI");
@@ -95,6 +107,8 @@ export default function PrelimQuizTypeSelect({ contestId }: Props) {
               type="AI"
               access={aiAccess.data}
               loading={aiAccess.isLoading}
+              disabled={disabled}
+              disabledMessage={disabledMessage}
               onClick={handleMove}
             />
           </Col>
@@ -104,6 +118,8 @@ export default function PrelimQuizTypeSelect({ contestId }: Props) {
               type="SPACE"
               access={spaceAccess.data}
               loading={spaceAccess.isLoading}
+              disabled={disabled}
+              disabledMessage={disabledMessage}
               onClick={handleMove}
             />
           </Col>

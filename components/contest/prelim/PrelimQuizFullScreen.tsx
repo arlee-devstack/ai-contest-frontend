@@ -17,6 +17,9 @@ import { useStartPrelimQuiz } from "@/lib/queries/useStartPrelimQuiz";
 import { useSavePrelimAnswer } from "@/lib/queries/useSavePrelimAnswer";
 import { useSubmitPrelimQuiz } from "@/lib/queries/useSubmitPrelimQuiz";
 import { usePrelimQuizTimer } from "@/lib/hooks/usePrelimQuizTimer";
+import { useContest } from "@/lib/queries/useContest";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
+import { useAuth } from "@/lib/useAuth";
 import type {
   QuizType,
   StudentPrelimQuizStartResponse,
@@ -54,7 +57,12 @@ export default function PrelimQuizFullScreen() {
   const router = useRouter();
 
   const contestId = params.id;
+  const numericContestId = Number(contestId);
   const quizType = normalizeQuizType(params.quizType);
+  const { data: contest } = useContest(numericContestId);
+  const phases = useContestPhases(contest);
+  const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
 
   const [startData, setStartData] =
     useState<StudentPrelimQuizStartResponse | null>(null);
@@ -177,6 +185,10 @@ export default function PrelimQuizFullScreen() {
 
   const handleSelect = async (questionId: number, choiceId: number) => {
     if (!startData?.submission_id) return;
+    if (!isAdmin && !phases.canSubmitPrelimQuiz) {
+      message.warning("예선 제출 기간이 종료되었습니다.");
+      return;
+    }
     if (submittedRef.current) return;
     if (isExpired) return;
 
@@ -202,6 +214,10 @@ export default function PrelimQuizFullScreen() {
 
   const handleManualSubmit = async () => {
     if (!startData?.submission_id) return;
+    if (!isAdmin && !phases.canSubmitPrelimQuiz) {
+      message.warning("예선 제출 기간이 종료되었습니다.");
+      return;
+    }
     if (submittedRef.current) return;
 
     Modal.confirm({
@@ -297,6 +313,7 @@ export default function PrelimQuizFullScreen() {
             answeredCount={answeredCount}
             totalCount={questions.length}
             submitting={submitMutation.isPending}
+            disabled={!isAdmin && !phases.canSubmitPrelimQuiz}
             onSubmit={handleManualSubmit}
           />
         </Space>

@@ -14,6 +14,8 @@ import {
   countTodaySubmissions,
   hasActiveSubmission,
 } from "@/components/contest/final/utils";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
+import { useAuth } from "@/lib/useAuth";
 
 const KUBEFLOW_BASE_URL = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL ?? "";
 
@@ -21,6 +23,9 @@ export default function FinalPage() {
   const params = useParams<{ id: string }>();
   const contestId = Number(params?.id);
   const { data: contest } = useContest(contestId);
+  const phases = useContestPhases(contest);
+  const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
   const dailyLimit = contest?.submissionLimitCount ?? 5;
   const resetTime = contest?.submissionLimitResetTime ?? "00:00:00";
 
@@ -70,7 +75,11 @@ export default function FinalPage() {
               key: "pipeline",
               label: "파이프라인",
               children: (
-                <FinalPipelineTab kubeflowBaseUrl={KUBEFLOW_BASE_URL} />
+                <FinalPipelineTab
+                  kubeflowBaseUrl={KUBEFLOW_BASE_URL}
+                  disabled={!isAdmin && !phases.canUseFinalWorkspace}
+                  disabledMessage="본선 제출 기간이 종료되었습니다."
+                />
               ),
             },
             {
@@ -80,6 +89,8 @@ export default function FinalPage() {
                 <FinalNotebookTab
                   contestId={contestId}
                   participation={participation}
+                  disabled={!isAdmin && !phases.canUseFinalWorkspace}
+                  disabledMessage="본선 제출 기간이 종료되었습니다."
                 />
               ),
             },
@@ -98,6 +109,8 @@ export default function FinalPage() {
                   activeSubmissionExists={activeSubmissionExists}
                   dailyLimit={dailyLimit}
                   resetTime={resetTime}
+                  disabled={!isAdmin && !phases.canUseFinalWorkspace}
+                  disabledMessage="본선 제출 기간이 종료되었습니다."
                 />
               ),
             },

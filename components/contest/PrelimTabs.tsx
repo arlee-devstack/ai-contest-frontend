@@ -1,10 +1,14 @@
 "use client";
 
-import { Card, Tabs } from "antd";
+import { Alert, Card, Tabs } from "antd";
 import type { TabsProps } from "antd";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
 import PrelimGuidePanel from "@/components/contest/prelim/PrelimGuidePanel";
 import PrelimQuizTypeSelect from "@/components/contest/prelim/PrelimQuizTypeSelect";
+import { useContest } from "@/lib/queries/useContest";
+import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
+import { useAuth } from "@/lib/useAuth";
 
 const TAB_KEYS = ["guide", "quiz", "labeling"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
@@ -19,6 +23,11 @@ export default function PrelimTabs() {
   const sp = useSearchParams();
   const params = useParams<{ id: string }>();
   const id = params.id;
+  const contestId = Number(id);
+  const { data: contest } = useContest(contestId);
+  const phases = useContestPhases(contest);
+  const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
 
   const activeKey = getTab(sp);
 
@@ -31,7 +40,17 @@ export default function PrelimTabs() {
     {
       key: "quiz",
       label: "퀴즈",
-      children: <PrelimQuizTypeSelect contestId={id} />,
+      children: (
+        <PrelimQuizTypeSelect
+          contestId={id}
+          disabled={!isAdmin && !phases.canSubmitPrelimQuiz}
+          disabledMessage={
+            phases.prelimEnded
+              ? "예선 제출 기간이 종료되었습니다."
+              : PERIOD_UNAVAILABLE_MESSAGE
+          }
+        />
+      ),
     },
     {
       key: "labeling",
@@ -46,6 +65,14 @@ export default function PrelimTabs() {
 
   return (
     <Card style={{ height: "100%" }} styles={{ body: { padding: 0 } }}>
+      {!isAdmin && phases.prelimEnded && (
+        <Alert
+          type="warning"
+          showIcon
+          message="예선 제출 기간이 종료되었습니다."
+          style={{ margin: 16, marginBottom: 0 }}
+        />
+      )}
       <Tabs
         activeKey={activeKey}
         items={items}

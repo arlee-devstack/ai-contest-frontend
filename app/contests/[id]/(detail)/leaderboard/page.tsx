@@ -21,6 +21,10 @@ import type {
   LeaderboardScope,
 } from "@/lib/api/leaderboard.client";
 import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
+import { useContest } from "@/lib/queries/useContest";
+import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
+import { useAuth } from "@/lib/useAuth";
 
 const { Title, Text } = Typography;
 
@@ -44,13 +48,27 @@ export default function ContestLeaderboardPage() {
 
   const [stage, setStage] = useState<StageTab>("PRELIM");
   const [scope, setScope] = useState<LeaderboardScope>("PUBLIC");
+  const { data: contest } = useContest(contestId);
+  const phases = useContestPhases(contest);
+  const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
+  const activeStage: StageTab =
+    contest?.hasPreliminary === false && stage === "PRELIM" ? "FINAL" : stage;
+  const activeScope: LeaderboardScope =
+    scope === "PRIVATE" && !isAdmin && !phases.canViewFinalPrivateLeaderboard
+      ? "PUBLIC"
+      : scope;
 
-  const isFinal = stage === "FINAL";
+  const isFinal = activeStage === "FINAL";
+  const canFetchFinalLeaderboard =
+    isFinal &&
+    (isAdmin || phases.canViewFinalPublicLeaderboard) &&
+    (activeScope === "PUBLIC" || isAdmin || phases.canViewFinalPrivateLeaderboard);
 
   const { data, isLoading, isError, error, refetch } = useLeaderboard({
     contestId,
-    scope,
-    enabled: isFinal,
+    scope: activeScope,
+    enabled: canFetchFinalLeaderboard,
   });
 
   const columns: ColumnsType<LeaderboardEntry> = [
@@ -109,25 +127,46 @@ export default function ContestLeaderboardPage() {
           </div>
 
           <Tabs
-            activeKey={stage}
+            activeKey={activeStage}
             onChange={(key) => setStage(key as StageTab)}
             items={[
-              { key: "PRELIM", label: "예선" },
-              { key: "FINAL", label: "본선" },
+              {
+                key: "PRELIM",
+                label: "예선",
+                disabled: contest?.hasPreliminary === false,
+              },
+              {
+                key: "FINAL",
+                label: "본선",
+                disabled: !isAdmin && !phases.canViewFinalPublicLeaderboard,
+              },
             ]}
           />
 
-          {stage === "PRELIM" && <PrelimLeaderboard contestId={contestId} />}
+          {activeStage === "PRELIM" && <PrelimLeaderboard contestId={contestId} />}
 
-          {stage === "FINAL" && (
+          {activeStage === "FINAL" && !isAdmin && !phases.canViewFinalPublicLeaderboard && (
+            <Alert
+              type="warning"
+              showIcon
+              message={PERIOD_UNAVAILABLE_MESSAGE}
+              description="본선 리더보드는 본선 시작 이후 공개됩니다."
+            />
+          )}
+
+          {activeStage === "FINAL" && (isAdmin || phases.canViewFinalPublicLeaderboard) && (
             <Card>
               <Space direction="vertical" size={16} style={{ width: "100%" }}>
                 <Segmented
-                  value={scope}
+                  value={activeScope}
                   onChange={(value) => setScope(value as LeaderboardScope)}
                   options={[
                     { label: "Public", value: "PUBLIC" },
-                    { label: "Private", value: "PRIVATE" },
+                    {
+                      label: "Final",
+                      value: "PRIVATE",
+                      disabled: !isAdmin && !phases.canViewFinalPrivateLeaderboard,
+                    },
                   ]}
                 />
 

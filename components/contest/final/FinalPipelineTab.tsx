@@ -25,6 +25,8 @@ const { Paragraph, Text, Title } = Typography;
 
 type Props = {
   kubeflowBaseUrl?: string;
+  disabled?: boolean;
+  disabledMessage?: string;
 };
 
 const pipelineSections = [
@@ -141,15 +143,27 @@ SUBMISSION_MOUNT = "/home/jovyan/submission"`}</pre>
   },
 ];
 
-export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
+export default function FinalPipelineTab({
+  kubeflowBaseUrl,
+  disabled,
+  disabledMessage,
+}: Props) {
   const onOpenKubeflow = () => {
-    if (!kubeflowBaseUrl) return;
+    if (disabled || !kubeflowBaseUrl) return;
     window.open(kubeflowBaseUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
     <Space orientation="vertical" style={{ width: "100%" }} size="large">
       <Card>
+        {disabled && disabledMessage ? (
+          <Alert
+            type="warning"
+            showIcon
+            message={disabledMessage}
+            style={{ marginBottom: 16 }}
+          />
+        ) : null}
         <Row gutter={[24, 24]} align="middle">
           <Col xs={24} lg={16}>
             <Space orientation="vertical" size={8} style={{ width: "100%" }}>
@@ -172,7 +186,7 @@ export default function FinalPipelineTab({ kubeflowBaseUrl }: Props) {
                 size="large"
                 block
                 onClick={onOpenKubeflow}
-                disabled={!kubeflowBaseUrl}
+                disabled={disabled || !kubeflowBaseUrl}
               >
                 Kubeflow 바로가기
               </Button>

@@ -10,6 +10,7 @@ import {
   Menu,
   Skeleton,
   Button,
+  Tooltip,
 } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -19,6 +20,7 @@ import {
   NotificationOutlined,
   MessageOutlined,
   InfoCircleOutlined,
+  BarChartOutlined,
 } from "@ant-design/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { ContestRouteGuard } from "@/components/auth/RouteGuards";
@@ -26,7 +28,9 @@ import ErrorState from "@/components/errors/ErrorState";
 import { useContest } from "@/lib/queries/useContest";
 import { useParticipation } from "@/lib/queries/useParticipation";
 import { useAuth } from "@/lib/useAuth";
-import { useMemo, useState } from "react";
+import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
+import { useContestPhases } from "@/lib/hooks/useContestPhases";
+import { useCallback, useMemo, useState } from "react";
 
 const { Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -59,9 +63,10 @@ export default function ContestShell({ children }: { children: React.ReactNode }
   const hasValidId = Number.isFinite(id);
 
   const { data, isLoading, isError, error } = useContest(id);
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, role } = useAuth();
   const { data: participation } = useParticipation(isLoggedIn ? id : undefined);
   const [now] = useState(() => Date.now());
+  const isAdmin = role === "ADMIN";
 
   const selectedKey =
     pathname.includes("/notices")
@@ -70,26 +75,65 @@ export default function ContestShell({ children }: { children: React.ReactNode }
       ? "qna"
       : pathname.includes("/final")
       ? "final"
+      : pathname.includes("/leaderboard")
+      ? "leaderboard"
       : pathname.includes("/prelim")
       ? "prelim"
       : "overview";
+
+  const phases = useContestPhases(data);
+
+  const disabledLabel = useCallback(
+    (label: string, disabled: boolean) =>
+      disabled ? (
+        <Tooltip title={PERIOD_UNAVAILABLE_MESSAGE} placement="right">
+          <span>{label}</span>
+        </Tooltip>
+      ) : (
+        label
+      ),
+    []
+  );
 
   const menuItems: MenuProps["items"] = useMemo(() => {
     return [
       { key: "overview", icon: <InfoCircleOutlined />, label: "개요" },
       ...(data?.hasPreliminary
-        ? [{ key: "prelim", icon: <OrderedListOutlined />, label: "예선" }]
+        ? [
+            {
+              key: "prelim",
+              icon: <OrderedListOutlined />,
+              label: disabledLabel("예선", !isAdmin && !phases.canAccessPrelimPage),
+              disabled: !isAdmin && !phases.canAccessPrelimPage,
+            },
+          ]
         : []),
-      { key: "final", icon: <TrophyOutlined />, label: "본선" },
+      {
+        key: "final",
+        icon: <TrophyOutlined />,
+        label: disabledLabel("본선", !isAdmin && !phases.canAccessFinalPage),
+        disabled: !isAdmin && !phases.canAccessFinalPage,
+      },
+      {
+        key: "leaderboard",
+        icon: <BarChartOutlined />,
+        label: disabledLabel("리더보드", !isAdmin && !phases.canAccessLeaderboardPage),
+        disabled: !isAdmin && !phases.canAccessLeaderboardPage,
+      },
       { key: "notices", icon: <NotificationOutlined />, label: "공지사항" },
       { key: "qna", icon: <MessageOutlined />, label: "QnA" },
     ];
-  }, [data?.hasPreliminary]);
+  }, [
+    data?.hasPreliminary,
+    disabledLabel,
+    isAdmin,
+    phases.canAccessFinalPage,
+    phases.canAccessLeaderboardPage,
+    phases.canAccessPrelimPage,
+  ]);
 
   const dday = calcDday(data?.endAt, now);
-  const isRegistrationClosed = data?.registrationDeadlineAt
-    ? (now ?? 0) > new Date(data.registrationDeadlineAt).getTime()
-    : false;
+  const isRegistrationClosed = !isAdmin && phases.registrationEnded;
   const isAlreadyParticipating = participation?.participating === true;
   const applyDisabled = isAlreadyParticipating || isRegistrationClosed;
   const applyLabel = isAlreadyParticipating
@@ -141,6 +185,66 @@ export default function ContestShell({ children }: { children: React.ReactNode }
           description="이 대회는 예선 단계를 운영하지 않습니다."
           primaryHref={`/contests/${id}/final`}
           primaryLabel="본선으로 이동"
+        />
+      </Content>
+    );
+  }
+
+  if (
+    !isAdmin &&
+    !isLoading &&
+    data &&
+    pathname.includes("/prelim") &&
+    !phases.canAccessPrelimPage
+  ) {
+    return (
+      <Content style={{ padding: 24 }}>
+        <ErrorState
+          status="403"
+          title="예선 기간이 아닙니다"
+          description={PERIOD_UNAVAILABLE_MESSAGE}
+          primaryHref={`/contests/${id}`}
+          primaryLabel="대회 개요"
+        />
+      </Content>
+    );
+  }
+
+  if (
+    !isAdmin &&
+    !isLoading &&
+    data &&
+    pathname.includes("/final") &&
+    !phases.canAccessFinalPage
+  ) {
+    return (
+      <Content style={{ padding: 24 }}>
+        <ErrorState
+          status="403"
+          title="본선 기간이 아닙니다"
+          description={PERIOD_UNAVAILABLE_MESSAGE}
+          primaryHref={`/contests/${id}`}
+          primaryLabel="대회 개요"
+        />
+      </Content>
+    );
+  }
+
+  if (
+    !isAdmin &&
+    !isLoading &&
+    data &&
+    pathname.includes("/leaderboard") &&
+    !phases.canAccessLeaderboardPage
+  ) {
+    return (
+      <Content style={{ padding: 24 }}>
+        <ErrorState
+          status="403"
+          title="리더보드 공개 기간이 아닙니다"
+          description={PERIOD_UNAVAILABLE_MESSAGE}
+          primaryHref={`/contests/${id}`}
+          primaryLabel="대회 개요"
         />
       </Content>
     );
@@ -266,6 +370,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                   if (key === "qna") router.push(`/contests/${id}/qna`);
                   if (key === "prelim") router.push(`/contests/${id}/prelim?tab=quiz`);
                   if (key === "final") router.push(`/contests/${id}/final`);
+                  if (key === "leaderboard") router.push(`/contests/${id}/leaderboard`);
                 }}
               />
             </Card>
