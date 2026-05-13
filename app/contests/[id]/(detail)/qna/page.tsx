@@ -58,8 +58,8 @@ export default function ContestQnaPage() {
       description={`${contest.title}와 관련된 질문을 남길 수 있습니다.`}
       items={qnaItems ?? []}
       loading={qnaLoading}
-      onCreate={() => router.push("/qna/new")}
-      onClickRow={(item) => router.push(`/qna/${item.id}`)}
+      onCreate={() => router.push(`/contests/${contestIdParam}/qna/new`)}
+      onClickRow={(item) => router.push(`/contests/${contestIdParam}/qna/${item.id}`)}
     />
   );
 }

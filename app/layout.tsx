@@ -23,8 +23,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={noto.className}>
-      <body>
+    <html lang="ko" className={noto.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.removeAttribute('data-hwp-extension');document.documentElement.removeAttribute('data-hwp-extension-version');",
+          }}
+        />
         <ConfigProvider
           theme={{
             algorithm: theme.defaultAlgorithm,

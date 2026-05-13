@@ -1,17 +1,31 @@
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 export type ContestStatus = "UPCOMING" | "ONGOING" | "ENDED" | "INACTIVE";
+export type DescriptionFormat = "markdown" | "html";
 
 type ContestDetailApi = {
   id: number;
   slug: string;
   title: string;
+  summary: string | null;
   description: string | null;
-  rules: string | null;
+  description_format: DescriptionFormat;
+  opened_at: string | null;
+  registration_deadline_at: string | null;
+  has_preliminary: boolean;
+  preliminary_start_at: string | null;
+  preliminary_end_at: string | null;
+  preliminary_result_at: string | null;
+  final_start_at: string | null;
+  final_end_at: string | null;
+  final_result_at: string | null;
   start_at: string | null;
   end_at: string | null;
   is_active: boolean;
-  status: ContestStatus;
+  submission_limit_count: number;
+  submission_limit_reset_time: string;
+  scoring_image: string | null;
+  status: ContestStatus | null;
   created_at: string;
 };
 
@@ -19,12 +33,25 @@ type ContestItemApi = {
   id: number;
   slug: string;
   title: string;
+  summary: string | null;
   description: string | null;
-  rules: string | null;
+  description_format: DescriptionFormat;
+  opened_at: string | null;
+  registration_deadline_at: string | null;
+  has_preliminary: boolean;
+  preliminary_start_at: string | null;
+  preliminary_end_at: string | null;
+  preliminary_result_at: string | null;
+  final_start_at: string | null;
+  final_end_at: string | null;
+  final_result_at: string | null;
   start_at: string | null;
   end_at: string | null;
   is_active: boolean;
-  status: ContestStatus;
+  submission_limit_count: number;
+  submission_limit_reset_time: string;
+  scoring_image: string | null;
+  status: ContestStatus | null;
   created_at: string;
 };
 
@@ -32,15 +59,26 @@ export type ContestDetail = {
   id: number;
   slug: string;
   title: string;
+  summary?: string;
   description?: string;
-  rules?: string;
+  descriptionFormat: DescriptionFormat;
+  openedAt?: string;
+  registrationDeadlineAt?: string;
+  hasPreliminary: boolean;
+  preliminaryStartAt?: string;
+  preliminaryEndAt?: string;
+  preliminaryResultAt?: string;
+  finalStartAt?: string;
+  finalEndAt?: string;
+  finalResultAt?: string;
   startAt?: string;
   endAt?: string;
   isActive: boolean;
-  status: ContestStatus;
+  submissionLimitCount: number;
+  submissionLimitResetTime: string;
+  scoringImage?: string;
+  status?: ContestStatus | null;
   createdAt: string;
-
-  // 기존 UI 호환용으로 남겨도 됨
   bannerText?: string;
 };
 
@@ -48,15 +86,26 @@ export type ContestItem = {
   id: number;
   slug: string;
   title: string;
+  summary?: string;
   description?: string;
-  rules?: string;
+  descriptionFormat: DescriptionFormat;
+  openedAt?: string;
+  registrationDeadlineAt?: string;
+  hasPreliminary: boolean;
+  preliminaryStartAt?: string;
+  preliminaryEndAt?: string;
+  preliminaryResultAt?: string;
+  finalStartAt?: string;
+  finalEndAt?: string;
+  finalResultAt?: string;
   startAt?: string;
   endAt?: string;
   isActive: boolean;
-  status: ContestStatus;
+  submissionLimitCount: number;
+  submissionLimitResetTime: string;
+  scoringImage?: string;
+  status?: ContestStatus | null;
   createdAt: string;
-
-  // 기존 UI 호환용
   shortDescription?: string;
 };
 
@@ -65,11 +114,24 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     id: api.id,
     slug: api.slug,
     title: api.title,
+    summary: api.summary ?? undefined,
     description: api.description ?? undefined,
-    rules: api.rules ?? undefined,
+    descriptionFormat: api.description_format ?? "markdown",
+    openedAt: api.opened_at ?? undefined,
+    registrationDeadlineAt: api.registration_deadline_at ?? undefined,
+    hasPreliminary: api.has_preliminary,
+    preliminaryStartAt: api.preliminary_start_at ?? undefined,
+    preliminaryEndAt: api.preliminary_end_at ?? undefined,
+    preliminaryResultAt: api.preliminary_result_at ?? undefined,
+    finalStartAt: api.final_start_at ?? undefined,
+    finalEndAt: api.final_end_at ?? undefined,
+    finalResultAt: api.final_result_at ?? undefined,
     startAt: api.start_at ?? undefined,
     endAt: api.end_at ?? undefined,
     isActive: api.is_active,
+    submissionLimitCount: api.submission_limit_count,
+    submissionLimitResetTime: api.submission_limit_reset_time,
+    scoringImage: api.scoring_image ?? undefined,
     status: api.status,
     createdAt: api.created_at,
     bannerText: api.title,
@@ -81,14 +143,27 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     id: api.id,
     slug: api.slug,
     title: api.title,
+    summary: api.summary ?? undefined,
     description: api.description ?? undefined,
-    rules: api.rules ?? undefined,
+    descriptionFormat: api.description_format ?? "markdown",
+    openedAt: api.opened_at ?? undefined,
+    registrationDeadlineAt: api.registration_deadline_at ?? undefined,
+    hasPreliminary: api.has_preliminary,
+    preliminaryStartAt: api.preliminary_start_at ?? undefined,
+    preliminaryEndAt: api.preliminary_end_at ?? undefined,
+    preliminaryResultAt: api.preliminary_result_at ?? undefined,
+    finalStartAt: api.final_start_at ?? undefined,
+    finalEndAt: api.final_end_at ?? undefined,
+    finalResultAt: api.final_result_at ?? undefined,
     startAt: api.start_at ?? undefined,
     endAt: api.end_at ?? undefined,
     isActive: api.is_active,
+    submissionLimitCount: api.submission_limit_count,
+    submissionLimitResetTime: api.submission_limit_reset_time,
+    scoringImage: api.scoring_image ?? undefined,
     status: api.status,
     createdAt: api.created_at,
-    shortDescription: api.description ?? undefined,
+    shortDescription: api.summary ?? api.description ?? undefined,
   };
 }
 

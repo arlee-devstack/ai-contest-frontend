@@ -10,5 +10,6 @@ export function usePublicNoticeList(params: FetchPublicNoticesParams) {
   return useQuery({
     queryKey: ["public-notices", params],
     queryFn: () => fetchPublicNotices(params),
+    enabled: Number.isInteger(params.contestId) && params.contestId > 0,
   });
 }

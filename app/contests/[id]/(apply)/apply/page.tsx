@@ -22,6 +22,7 @@ import { useMutation } from "@tanstack/react-query";
 import { checkTeamName, checkMemberEmail, submitApplicationForm } from "@/lib/api/apply.client";
 import { ApiError } from "@/lib/api/apiFetch.client";
 import { useMe } from "@/lib/queries/useMe";
+import { LoginRequired } from "@/components/auth/RouteGuards";
 
 type Member = {
   name: string;
@@ -39,9 +40,25 @@ type ApplyForm = {
   agreement?: boolean;
 };
 
-const normFileList = (e: any): UploadFile[] => {
-  if (Array.isArray(e)) return e;
-  return e?.fileList ?? [];
+type UploadEvent = {
+  fileList?: UploadFile[];
+};
+
+function getErrorMessage(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function getPayloadMessage(payload: unknown) {
+  if (typeof payload === "object" && payload !== null && "message" in payload) {
+    const message = (payload as { message?: unknown }).message;
+    return typeof message === "string" ? message : undefined;
+  }
+  return undefined;
+}
+
+const normFileList = (event: UploadFile[] | UploadEvent): UploadFile[] => {
+  if (Array.isArray(event)) return event;
+  return event.fileList ?? [];
 };
 
 const fileFromFileList = (fileList?: UploadFile[]): File | null => {
@@ -49,7 +66,7 @@ const fileFromFileList = (fileList?: UploadFile[]): File | null => {
   return f instanceof File ? f : null;
 };
 
-export default function ApplyPage() {
+function ApplyPageContent() {
   const { message } = App.useApp();
   const { id: rawId } = useParams<{ id: string }>();
   const contestId = Number.parseInt(rawId, 10);
@@ -103,7 +120,8 @@ export default function ApplyPage() {
       setTeamNameAvailable(true);
       message.success("사용 가능한 팀 이름입니다.");
     },
-    onError: (err: any) => message.error(err?.message || "팀 이름 확인에 실패했습니다."),
+    onError: (error: unknown) =>
+      message.error(getErrorMessage(error, "팀 이름 확인에 실패했습니다.")),
   });
 
   const memberVerifyMut = useMutation({
@@ -136,7 +154,7 @@ export default function ApplyPage() {
     },
     onError: (err: unknown) => {
       if (err instanceof ApiError) {
-        message.error(err.payload?.message || err.message);
+        message.error(getPayloadMessage(err.payload) || err.message);
         return;
       }
       message.error("제출에 실패했습니다.");
@@ -151,10 +169,10 @@ export default function ApplyPage() {
   const leaderFile = useMemo(() => fileFromFileList(leaderFileList), [leaderFileList]);
   const leaderEmailOk = !!leaderEmail?.trim();
 
-  const memberAllOk = members.every((m: any) => {
-    if (!m?.email?.trim()) return false;
-    if (m.verified !== true) return false;
-    if (!fileFromFileList(m.certificate_files)) return false;
+  const memberAllOk = members.every((member) => {
+    if (!member?.email?.trim()) return false;
+    if (member.verified !== true) return false;
+    if (!fileFromFileList(member.certificate_files)) return false;
     return true;
   });
 
@@ -231,10 +249,12 @@ export default function ApplyPage() {
     }
 
     if ((values.members?.length || 0) > 0) {
-      const bad = values.members!.find((m: any) => m.verified !== true);
+      const bad = values.members!.find((member) => member.verified !== true);
       if (bad) return message.error("팀원 이메일 가입 확인을 완료해 주세요.");
 
-      const missing = values.members!.find((m: any) => !fileFromFileList(m.certificate_files));
+      const missing = values.members!.find(
+        (member) => !fileFromFileList(member.certificate_files)
+      );
       if (missing) return message.error("팀원 재학/휴학 증명서를 업로드해 주세요.");
     }
 
@@ -243,8 +263,8 @@ export default function ApplyPage() {
     try {
       const fd = buildFormData(values);
       submitMut.mutate(fd);
-    } catch (e: any) {
-      message.error(e?.message || "제출 데이터 생성 실패");
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, "제출 데이터 생성 실패"));
     }
   };
 
@@ -481,7 +501,7 @@ export default function ApplyPage() {
                       onClick={() => {
                         const current = form.getFieldValue("members") || [];
                         if (current.length >= 2) return message.warning("팀원은 최대 2명까지 추가할 수 있습니다.");
-                        add({ verified: false, certificate_files: [] } as any);
+                        add({ verified: false, certificate_files: [] });
                       }}
                     >
                       팀원 추가
@@ -557,5 +577,13 @@ export default function ApplyPage() {
         </Form>
       </Card>
     </div>
+  );
+}
+
+export default function ApplyPage() {
+  return (
+    <LoginRequired>
+      <ApplyPageContent />
+    </LoginRequired>
   );
 }

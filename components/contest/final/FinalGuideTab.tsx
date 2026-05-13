@@ -5,9 +5,10 @@ import { Descriptions, Space } from "antd";
 
 type Props = {
   dailyLimit: number;
+  resetTime: string;
 };
 
-export default function FinalGuideTab({ dailyLimit }: Props) {
+export default function FinalGuideTab({ dailyLimit, resetTime }: Props) {
   return (
     <Space direction="vertical" style={{ width: "100%" }} size="large">
       <Descriptions bordered size="small" column={1}>
@@ -21,7 +22,7 @@ export default function FinalGuideTab({ dailyLimit }: Props) {
 
         <Descriptions.Item label="주의사항">
           <ul style={{ margin: 0, paddingLeft: 18 }}>
-            <li>제출 제한(하루 {dailyLimit}회)</li>
+            <li>대회별 하루 제출 제한: {dailyLimit}회, 초기화 시각 {resetTime}</li>
             <li>제출 파일 예시: submission.csv / model.pth</li>
             <li>Kubeflow 접근은 로그인/권한 기반으로 제어</li>
           </ul>

@@ -30,3 +30,10 @@ body {
   margin: 0 auto;
   padding: 24px;
 }
+
+.contest-hero-disabled-button:disabled,
+.contest-hero-disabled-button.ant-btn-disabled {
+  border-color: rgba(255, 255, 255, 0.48) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}

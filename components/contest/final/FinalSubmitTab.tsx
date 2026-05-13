@@ -30,6 +30,7 @@ type Props = {
   latestScore: number | null;
   activeSubmissionExists: boolean;
   dailyLimit: number;
+  resetTime: string;
 };
 
 export default function FinalSubmitTab({
@@ -42,6 +43,7 @@ export default function FinalSubmitTab({
   latestScore,
   activeSubmissionExists,
   dailyLimit,
+  resetTime,
 }: Props) {
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -141,6 +143,7 @@ export default function FinalSubmitTab({
           <Card size="small" title="제출 규칙">
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               <li>하루 최대 {dailyLimit}회 제출 가능</li>
+              <li>초기화 시각: {resetTime}</li>
               <li>업로드가 아니라 팀 노트북 작업 경로 기준 제출</li>
               <li>제출 후 평가 완료까지 시간이 걸릴 수 있음</li>
             </ul>

@@ -86,9 +86,8 @@ export function ContestRouteGuard({
   const isPrelimPage = pathname.includes("/prelim");
   const isPrelimQuizPage = pathname.includes("/prelim/quiz");
   const isFinalPage = pathname.includes("/final");
-  const isLeaderboardPage = pathname.includes("/leaderboard");
-  const needsLogin = isApplyPage || isPrelimPage || isFinalPage || isLeaderboardPage;
-  const needsParticipation = isPrelimPage || isFinalPage || isLeaderboardPage;
+  const needsLogin = isApplyPage || isPrelimPage || isFinalPage;
+  const needsParticipation = isPrelimPage || isFinalPage;
 
   const {
     data: participation,

@@ -12,7 +12,6 @@ import {
 } from "antd";
 import {
   TrophyOutlined,
-  NotificationOutlined,
   FormOutlined,
   BarChartOutlined,
   ArrowRightOutlined,
@@ -44,45 +43,12 @@ const contestData = [
   },
 ];
 
-const noticeData = [
-  {
-    id: 1,
-    title: "[공지] 2026 항공우주 AI 경진대회 일정 안내",
-    date: "2026-04-01",
-    important: true,
-  },
-  {
-    id: 2,
-    title: "[안내] 예선 퀴즈 응시 방법",
-    date: "2026-04-02",
-    important: false,
-  },
-  {
-    id: 3,
-    title: "[공지] 제출 파일 형식 안내",
-    date: "2026-04-03",
-    important: false,
-  },
-  {
-    id: 4,
-    title: "[점검] 시스템 점검 일정 안내",
-    date: "2026-04-04",
-    important: true,
-  },
-];
-
 const quickMenus = [
   {
     key: "contest",
     title: "경진대회",
     description: "현재 진행중인 대회와 상세 정보를 확인합니다.",
     icon: <TrophyOutlined style={{ fontSize: 24 }} />,
-  },
-  {
-    key: "notice",
-    title: "공지사항",
-    description: "중요 공지와 운영 안내를 빠르게 확인합니다.",
-    icon: <NotificationOutlined style={{ fontSize: 24 }} />,
   },
   {
     key: "apply",
@@ -144,7 +110,6 @@ export default function HomePage() {
                 <Button type="primary" size="large">
                   진행중인 대회 보기
                 </Button>
-                <Button size="large">공지사항 보기</Button>
               </Space>
             </Space>
           </Col>
@@ -161,7 +126,7 @@ export default function HomePage() {
                 <Text strong>현재 진행 현황</Text>
                 <Text>진행중인 대회: 2</Text>
                 <Text>예정된 대회: 1</Text>
-                <Text>중요 공지: 2</Text>
+                <Text>공지와 QnA는 대회별로 확인</Text>
               </Space>
             </Card>
           </Col>
@@ -256,33 +221,16 @@ export default function HomePage() {
 
         <Col xs={24} lg={12}>
           <Card
-            title="공지사항"
-            extra={<Link href="/notices">전체보기</Link>}
+            title="대회별 운영"
             style={{ borderRadius: 16 }}
           >
-            <List
-              dataSource={noticeData}
-              renderItem={(item) => (
-                <List.Item key={item.id}>
-                  <Row
-                    justify="space-between"
-                    align="middle"
-                    style={{ width: "100%" }}
-                    gutter={12}
-                  >
-                    <Col flex="auto">
-                      <Space wrap>
-                        {item.important && <Tag color="red">중요</Tag>}
-                        <Text>{item.title}</Text>
-                      </Space>
-                    </Col>
-                    <Col>
-                      <Text type="secondary">{item.date}</Text>
-                    </Col>
-                  </Row>
-                </List.Item>
-              )}
-            />
+            <Space direction="vertical" size={12}>
+              <Text>공지사항과 QnA는 각 경진대회 상세 화면에서 확인할 수 있습니다.</Text>
+              <Text type="secondary">
+                대회마다 일정, 안내문, 제출 제한, 채점 환경이 독립적으로 관리됩니다.
+              </Text>
+              <Link href="/contests">경진대회 목록으로 이동</Link>
+            </Space>
           </Card>
         </Col>
       </Row>

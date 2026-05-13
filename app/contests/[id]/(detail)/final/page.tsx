@@ -4,9 +4,9 @@ import React from "react";
 import { useParams } from "next/navigation";
 import { Card, Space, Spin, Tabs } from "antd";
 import { useParticipation } from "@/lib/queries/useParticipation";
+import { useContest } from "@/lib/queries/useContest";
 import { useSubmissionHistory } from "@/lib/queries/useSubmissionHistory";
 import FinalHeaderCard from "@/components/contest/final/FinalHeaderCard";
-import FinalGuideTab from "@/components/contest/final/FinalGuideTab";
 import FinalPipelineTab from "@/components/contest/final/FinalPipelineTab";
 import FinalNotebookTab from "@/components/contest/final/FinalNotebookTab";
 import FinalSubmitTab from "@/components/contest/final/FinalSubmitTab";
@@ -18,9 +18,11 @@ import {
 const KUBEFLOW_BASE_URL = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL ?? "";
 
 export default function FinalPage() {
-  const dailyLimit = 5;
   const params = useParams<{ id: string }>();
   const contestId = Number(params?.id);
+  const { data: contest } = useContest(contestId);
+  const dailyLimit = contest?.submissionLimitCount ?? 5;
+  const resetTime = contest?.submissionLimitResetTime ?? "00:00:00";
 
   const { data: participation, isLoading: participationLoading } =
     useParticipation(contestId);
@@ -62,13 +64,8 @@ export default function FinalPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="guide"
+          defaultActiveKey="pipeline"
           items={[
-            {
-              key: "guide",
-              label: "본선 안내",
-              children: <FinalGuideTab dailyLimit={dailyLimit} />,
-            },
             {
               key: "pipeline",
               label: "파이프라인",
@@ -100,6 +97,7 @@ export default function FinalPage() {
                   latestScore={latestScore}
                   activeSubmissionExists={activeSubmissionExists}
                   dailyLimit={dailyLimit}
+                  resetTime={resetTime}
                 />
               ),
             },

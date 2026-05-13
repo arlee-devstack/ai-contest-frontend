@@ -7,8 +7,14 @@ export async function GET(req: NextRequest) {
   const page = searchParams.get("page") ?? "1";
   const pageSize = searchParams.get("page_size") ?? "10";
   const search = searchParams.get("search") ?? "";
+  const contestId = searchParams.get("contest_id");
+
+  if (!contestId) {
+    return NextResponse.json({ detail: "contest_id is required" }, { status: 400 });
+  }
 
   const query = new URLSearchParams({
+    contest_id: contestId,
     page,
     page_size: pageSize,
   });

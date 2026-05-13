@@ -9,28 +9,41 @@ import {
   Space,
   Menu,
   Skeleton,
+  Button,
 } from "antd";
 import type { MenuProps } from "antd";
 import {
   ClockCircleOutlined,
   TrophyOutlined,
   OrderedListOutlined,
-  BarChartOutlined,
-  FormOutlined,
+  NotificationOutlined,
+  MessageOutlined,
+  InfoCircleOutlined,
 } from "@ant-design/icons";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { ContestRouteGuard } from "@/components/auth/RouteGuards";
 import ErrorState from "@/components/errors/ErrorState";
 import { useContest } from "@/lib/queries/useContest";
-import { useMemo } from "react";
+import { useParticipation } from "@/lib/queries/useParticipation";
+import { useAuth } from "@/lib/useAuth";
+import { useMemo, useState } from "react";
 
 const { Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 
-function calcDday(endAt?: string) {
+const spaceBackground = `
+  radial-gradient(circle at 14% 18%, rgba(198, 163, 0, 0.9) 0 2px, transparent 3px),
+  radial-gradient(circle at 78% 24%, rgba(95, 189, 235, 0.75) 0 2px, transparent 3px),
+  radial-gradient(circle at 88% 72%, rgba(198, 163, 0, 0.7) 0 2px, transparent 3px),
+  radial-gradient(circle at 28% 76%, rgba(19, 135, 200, 0.65) 0 2px, transparent 3px),
+  radial-gradient(circle at 70% 66%, rgba(255, 255, 255, 0.6) 0 1px, transparent 2px),
+  radial-gradient(ellipse at 72% 18%, rgba(95, 189, 235, 0.22), transparent 34%),
+  linear-gradient(135deg, #071225 0%, #004190 48%, #08111f 100%)
+`;
+
+function calcDday(endAt: string | undefined, now: number) {
   if (!endAt) return { label: "D-day", value: "-" };
   const end = new Date(endAt).getTime();
-  const now = Date.now();
   const diff = Math.ceil((end - now) / (1000 * 60 * 60 * 24));
   if (diff > 0) return { label: "D-day", value: `D-${diff}` };
   if (diff === 0) return { label: "D-day", value: "D-0" };
@@ -46,40 +59,44 @@ export default function ContestShell({ children }: { children: React.ReactNode }
   const hasValidId = Number.isFinite(id);
 
   const { data, isLoading, isError, error } = useContest(id);
+  const { isLoggedIn } = useAuth();
+  const { data: participation } = useParticipation(isLoggedIn ? id : undefined);
+  const [now] = useState(() => Date.now());
 
   const selectedKey =
-    pathname.includes("/apply")
-      ? "apply"
+    pathname.includes("/notices")
+      ? "notices"
+      : pathname.includes("/qna")
+      ? "qna"
       : pathname.includes("/final")
       ? "final"
-      : pathname.includes("/leaderboard")
-      ? "leaderboard"
-      : "prelim";
-
-  const isApplyPage = pathname.includes("/apply");
-  const isParticipantPage =
-    pathname.includes("/prelim") ||
-    pathname.includes("/final") ||
-    pathname.includes("/leaderboard");
+      : pathname.includes("/prelim")
+      ? "prelim"
+      : "overview";
 
   const menuItems: MenuProps["items"] = useMemo(() => {
-    const applyItem = [
-      { key: "apply", icon: <FormOutlined />, label: "참가 신청" },
-    ];
-
-    const participantItems = [
-      { key: "prelim", icon: <OrderedListOutlined />, label: "예선" },
+    return [
+      { key: "overview", icon: <InfoCircleOutlined />, label: "개요" },
+      ...(data?.hasPreliminary
+        ? [{ key: "prelim", icon: <OrderedListOutlined />, label: "예선" }]
+        : []),
       { key: "final", icon: <TrophyOutlined />, label: "본선" },
-      { key: "leaderboard", icon: <BarChartOutlined />, label: "리더보드" },
+      { key: "notices", icon: <NotificationOutlined />, label: "공지사항" },
+      { key: "qna", icon: <MessageOutlined />, label: "QnA" },
     ];
+  }, [data?.hasPreliminary]);
 
-    if (isApplyPage) return applyItem;
-    if (isParticipantPage) return participantItems;
-
-    return applyItem;
-  }, [isApplyPage, isParticipantPage]);
-
-  const dday = calcDday(data?.endAt);
+  const dday = calcDday(data?.endAt, now);
+  const isRegistrationClosed = data?.registrationDeadlineAt
+    ? (now ?? 0) > new Date(data.registrationDeadlineAt).getTime()
+    : false;
+  const isAlreadyParticipating = participation?.participating === true;
+  const applyDisabled = isAlreadyParticipating || isRegistrationClosed;
+  const applyLabel = isAlreadyParticipating
+    ? "신청 완료"
+    : isRegistrationClosed
+    ? "신청 마감"
+    : "참가 신청";
 
   if (!hasValidId) {
     return (
@@ -115,41 +132,122 @@ export default function ContestShell({ children }: { children: React.ReactNode }
     );
   }
 
+  if (!isLoading && data && !data.hasPreliminary && pathname.includes("/prelim")) {
+    return (
+      <Content style={{ padding: 24 }}>
+        <ErrorState
+          status="404"
+          title="예선이 없는 대회입니다"
+          description="이 대회는 예선 단계를 운영하지 않습니다."
+          primaryHref={`/contests/${id}/final`}
+          primaryLabel="본선으로 이동"
+        />
+      </Content>
+    );
+  }
+
   return (
     <Content style={{ padding: 24 }}>
       <Space direction="vertical" size={16} style={{ width: "100%" }}>
-        <Card>
+        <Card
+          style={{
+            position: "relative",
+            overflow: "hidden",
+            border: "1px solid rgba(95, 189, 235, 0.28)",
+            background: spaceBackground,
+            boxShadow: "0 18px 44px rgba(15, 23, 42, 0.08)",
+          }}
+          styles={{ body: { padding: 28 } }}
+        >
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(90deg, rgba(7, 18, 37, 0.12), rgba(7, 18, 37, 0.02) 52%, rgba(7, 18, 37, 0.32))",
+            }}
+          />
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              right: -70,
+              bottom: -110,
+              width: 280,
+              height: 280,
+              border: "1px solid rgba(95, 189, 235, 0.26)",
+              borderRadius: "50%",
+              boxShadow: "0 0 60px rgba(95, 189, 235, 0.18)",
+            }}
+          />
           {isLoading ? (
             <Skeleton active title paragraph={false} />
           ) : (
-            <Row justify="space-between" align="middle">
-              <Space>
-                <ClockCircleOutlined />
-                <Text strong>{dday.label}</Text>
-                <Text type="secondary">{dday.value}</Text>
+            <Row
+              justify="space-between"
+              align="middle"
+              gutter={[24, 24]}
+              style={{ position: "relative" }}
+            >
+              <Space direction="vertical" size={10}>
+                <Space
+                  style={{
+                    width: "fit-content",
+                    border: "1px solid rgba(255, 255, 255, 0.18)",
+                    borderRadius: 999,
+                    padding: "5px 12px",
+                    background: "rgba(255, 255, 255, 0.1)",
+                    color: "#ffffff",
+                  }}
+                >
+                  <ClockCircleOutlined />
+                  <Text strong style={{ color: "#ffffff" }}>
+                    {dday.label}
+                  </Text>
+                  <Text style={{ color: "rgba(255, 255, 255, 0.72)" }}>{dday.value}</Text>
+                </Space>
+
+                <Title level={2} style={{ margin: 0, color: "#ffffff" }}>
+                  {data?.bannerText ?? data?.title ?? "Banner"}
+                </Title>
+
+                <Paragraph
+                  style={{
+                    marginBottom: 0,
+                    maxWidth: 760,
+                    color: "rgba(255, 255, 255, 0.76)",
+                  }}
+                >
+                  {data?.summary ?? "대회 소개 문구를 준비 중입니다."}
+                </Paragraph>
               </Space>
 
-              <Title level={3} style={{ margin: 0 }}>
-                {data?.bannerText ?? data?.title ?? "Banner"}
-              </Title>
-
-              <div />
+              <Button
+                type={applyDisabled ? "default" : "primary"}
+                size="large"
+                disabled={applyDisabled}
+                className={applyDisabled ? "contest-hero-disabled-button" : undefined}
+                style={{
+                  minWidth: 140,
+                  borderRadius: 999,
+                  fontWeight: 700,
+                  borderColor: applyDisabled
+                    ? "rgba(255, 255, 255, 0.48)"
+                    : undefined,
+                  background: applyDisabled
+                    ? "rgba(255, 255, 255, 0.22)"
+                    : undefined,
+                  color: applyDisabled ? "rgba(255, 255, 255, 0.82)" : undefined,
+                  boxShadow: applyDisabled
+                    ? "none"
+                    : "0 10px 24px rgba(0, 65, 144, 0.22)",
+                }}
+                onClick={() => router.push(`/contests/${id}/apply`)}
+              >
+                {applyLabel}
+              </Button>
             </Row>
-          )}
-        </Card>
-
-        <Card>
-          {isLoading ? (
-            <Skeleton active title={false} paragraph={{ rows: 2 }} />
-          ) : (
-            <>
-              <Title level={4} style={{ marginTop: 0, marginBottom: 8 }}>
-                설명
-              </Title>
-              <Paragraph style={{ marginBottom: 0 }} type="secondary">
-                {data?.description ?? "여기에 대회/예선 소개 텍스트가 들어갑니다."}
-              </Paragraph>
-            </>
           )}
         </Card>
 
@@ -160,12 +258,14 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                 mode="inline"
                 selectedKeys={[selectedKey]}
                 items={menuItems}
+                style={{ borderInlineEnd: "none" }}
                 onClick={(e) => {
                   const key = e.key;
-                  if (key === "apply") router.push(`/contests/${id}/apply`);
+                  if (key === "overview") router.push(`/contests/${id}`);
+                  if (key === "notices") router.push(`/contests/${id}/notices`);
+                  if (key === "qna") router.push(`/contests/${id}/qna`);
                   if (key === "prelim") router.push(`/contests/${id}/prelim?tab=quiz`);
                   if (key === "final") router.push(`/contests/${id}/final`);
-                  if (key === "leaderboard") router.push(`/contests/${id}/leaderboard`);
                 }}
               />
             </Card>

@@ -5,13 +5,17 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const contestId = searchParams.get("contest_id");
 
-  const qs = new URLSearchParams();
-  if (contestId) qs.set("contest_id", contestId);
+  if (!contestId) {
+    return NextResponse.json({ detail: "contest_id is required" }, { status: 400 });
+  }
 
-  const path = qs.toString() ? `/qna?${qs.toString()}` : "/qna";
+  const qs = new URLSearchParams();
+  qs.set("contest_id", contestId);
+
+  const path = `/qna?${qs.toString()}`;
   const result = await apiFetch(path, {
     method: "GET",
-    auth: true,
+    auth: false,
   });
 
   if (!result.ok) {

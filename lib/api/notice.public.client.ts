@@ -2,6 +2,7 @@ import { apiFetchClient } from "./apiFetch.client";
 
 export type NoticeListItem = {
   id: number;
+  contest_id: number;
   title: string;
   is_published: boolean;
   created_at: string;
@@ -17,6 +18,7 @@ export type NoticeListResponse = {
 
 export type NoticeDetail = {
   id: number;
+  contest_id: number;
   title: string;
   content_html: string;
   is_published: boolean;
@@ -25,16 +27,18 @@ export type NoticeDetail = {
 };
 
 export type FetchPublicNoticesParams = {
+  contestId: number;
   page?: number;
   page_size?: number;
   search?: string;
 };
 
 export async function fetchPublicNotices(
-  params: FetchPublicNoticesParams = {}
+  params: FetchPublicNoticesParams
 ) {
   const query = new URLSearchParams();
 
+  query.set("contest_id", String(params.contestId));
   query.set("page", String(params.page ?? 1));
   query.set("page_size", String(params.page_size ?? 10));
 

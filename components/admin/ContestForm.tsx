@@ -73,8 +73,8 @@ function isBeforePrevious(current?: Dayjs, previous?: Dayjs) {
 }
 
 function disabledBefore(previous?: Dayjs) {
-  return (current: Dayjs) => {
-    if (!previous) return false;
+  return (current: unknown) => {
+    if (!previous || !dayjs.isDayjs(current)) return false;
     return current.endOf("day").isBefore(previous.startOf("day"));
   };
 }
@@ -84,8 +84,8 @@ function range(start: number, end: number) {
 }
 
 function disabledTimeBefore(previous?: Dayjs) {
-  return (current?: Dayjs | null) => {
-    if (!previous || !current || !current.isSame(previous, "day")) {
+  return (current?: unknown) => {
+    if (!previous || !dayjs.isDayjs(current) || !current.isSame(previous, "day")) {
       return {};
     }
 

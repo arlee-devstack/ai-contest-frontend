@@ -107,19 +107,19 @@ export type QnaQuestionDetail = {
 };
 
 export type CreateQnaPayload = {
-  contest_id?: number | null;
+  contest_id: number;
   title: string;
   content: string;
   is_private: boolean;
 };
 
 export async function getQnaList(
-  contestId?: number | null
+  contestId: number
 ): Promise<QnaQuestionListItem[]> {
   const qs = new URLSearchParams();
-  if (contestId != null) qs.set("contest_id", String(contestId));
+  qs.set("contest_id", String(contestId));
 
-  const url = qs.toString() ? `/api/proxy/qna?${qs.toString()}` : `/api/proxy/qna`;
+  const url = `/api/proxy/qna?${qs.toString()}`;
 
   return apiFetchClient<QnaQuestionListItem[]>(url, {
     method: "GET",

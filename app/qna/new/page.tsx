@@ -1,72 +1,13 @@
-"use client";
-
-import { useState } from "react";
-import { Button, Card, Space, Typography, message } from "antd";
-import { ArrowLeftOutlined } from "@ant-design/icons";
-import { useRouter } from "next/navigation";
-import { LoginRequired } from "@/components/auth/RouteGuards";
-import QnaForm from "@/components/qna/QnaForm";
-import { createQna } from "@/lib/api/qna.client";
-
-const { Title, Text } = Typography;
+import ErrorState from "@/components/errors/ErrorState";
 
 export default function QnaCreatePage() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleSubmit = async (values: {
-    title: string;
-    content: string;
-    is_private: boolean;
-  }) => {
-    try {
-      setSubmitting(true);
-
-      const created = await createQna({
-        title: values.title,
-        content: values.content,
-        is_private: values.is_private,
-        contest_id: null, // 전역 QnA
-      });
-
-      message.success("질문이 등록되었습니다.");
-      router.push(`/qna/${created.id}`);
-    } catch (error) {
-      message.error(
-        error instanceof Error ? error.message : "질문 등록에 실패했습니다."
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <LoginRequired>
-      <div style={{ maxWidth: 960, margin: "0 auto" }}>
-        <Space direction="vertical" size={16} style={{ width: "100%", marginBottom: 16 }}>
-          <Button
-            type="text"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => router.back()}
-            style={{ paddingInline: 0, alignSelf: "flex-start" }}
-          >
-            뒤로가기
-          </Button>
-
-          <div>
-            <Title level={3} style={{ marginBottom: 6 }}>
-              질문 작성
-            </Title>
-            <Text type="secondary">
-              궁금한 내용을 작성해주세요. 관리자가 확인 후 답변드립니다.
-            </Text>
-          </div>
-        </Space>
-
-        <Card>
-          <QnaForm onSubmit={handleSubmit} loading={submitting} />
-        </Card>
-      </div>
-    </LoginRequired>
+    <ErrorState
+      status="404"
+      title="대회별 QnA를 이용해 주세요"
+      description="QnA는 이제 각 경진대회 안에서만 작성할 수 있습니다."
+      primaryHref="/contests"
+      primaryLabel="대회 목록"
+    />
   );
 }
