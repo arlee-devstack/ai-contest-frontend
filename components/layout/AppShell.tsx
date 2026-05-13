@@ -1,7 +1,19 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { Layout, Menu, Button, Avatar, Dropdown, Space, Typography } from "antd";
+import {
+  Layout,
+  Menu,
+  Button,
+  Avatar,
+  Dropdown,
+  Space,
+  Typography,
+  Row,
+  Col,
+  Divider,
+} from "antd";
 import type { MenuProps } from "antd";
 import { usePathname } from "next/navigation";
 import { buildMenuItems, NAV_ITEMS, getSelectedKey } from "@/lib/nav";
@@ -12,7 +24,7 @@ import {
   IdcardOutlined,
 } from "@ant-design/icons";
 
-const { Header, Content } = Layout;
+const { Header, Content, Footer } = Layout;
 const { Text } = Typography;
 
 const HEADER_H = 72;
@@ -68,10 +80,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           href="/"
           style={{ display: "flex", alignItems: "center", height: "100%" }}
         >
-          <img
+          <Image
             src="/brand/kaist-logo.svg"
             alt="KAIST"
-            style={{ height: 32, display: "block" }}
+            width={156}
+            height={32}
+            style={{ width: "auto", height: 32, display: "block" }}
           />
         </Link>
 
@@ -143,6 +157,88 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Content style={{ padding: 24 }}>
         <div className="page">{children}</div>
       </Content>
+
+      <Footer
+        style={{
+          marginTop: "auto",
+          padding: 0,
+          background: "#eef2f6",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1200,
+            margin: "0 auto",
+            padding: "34px 24px",
+          }}
+        >
+          <Row gutter={[24, 24]} justify="space-between">
+            <Col xs={24} lg={11}>
+              <Space direction="vertical" size={14}>
+                <Space wrap size={[18, 12]} align="center">
+                  <Image
+                    src="/brand/kaist-logo.svg"
+                    alt="KAIST"
+                    width={132}
+                    height={27}
+                    style={{ width: 132, height: "auto" }}
+                  />
+                  <Image
+                    src="/brand/kasi-logo.png"
+                    alt="한국천문연구원"
+                    width={148}
+                    height={59}
+                    style={{ width: 148, height: "auto" }}
+                  />
+                </Space>
+                <Text
+                  strong
+                  style={{
+                    borderLeft: "3px solid var(--kaist-blue-600)",
+                    paddingLeft: 10,
+                    color: "#1f2937",
+                  }}
+                >
+                  AI Contest Platform
+                </Text>
+                <Text style={{ color: "#64748b" }}>
+                  경진대회 운영과 참가를 위한 통합 플랫폼입니다.
+                </Text>
+              </Space>
+            </Col>
+
+            <Col xs={24} sm={12} lg={6}>
+              <Text
+                strong
+                style={{ display: "block", marginBottom: 12, color: "#1f2937" }}
+              >
+                바로가기
+              </Text>
+              <Link href="/contests" style={{ color: "#334155" }}>
+                경진대회
+              </Link>
+            </Col>
+
+            <Col xs={24} sm={12} lg={6}>
+              <Text
+                strong
+                style={{ display: "block", marginBottom: 12, color: "#1f2937" }}
+              >
+                운영 안내
+              </Text>
+              <Text style={{ color: "#64748b" }}>
+                참가 신청, 예선, 제출 현황은 대회 상세 화면에서 확인할 수
+                있습니다.
+              </Text>
+            </Col>
+          </Row>
+
+          <Divider style={{ borderColor: "#d8dee6" }} />
+          <Text style={{ color: "#64748b" }}>
+            © 2026 DevStack. All rights reserved.
+          </Text>
+        </div>
+      </Footer>
     </Layout>
   );
 }

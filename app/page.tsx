@@ -1,239 +1,445 @@
 "use client";
 
+import Link from "next/link";
+import {
+  ArrowRightOutlined,
+  CalendarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  FileDoneOutlined,
+  RightOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
 import {
   Button,
   Card,
   Col,
-  List,
+  Empty,
   Row,
+  Skeleton,
   Space,
   Tag,
   Typography,
 } from "antd";
-import {
-  TrophyOutlined,
-  FormOutlined,
-  BarChartOutlined,
-  ArrowRightOutlined,
-} from "@ant-design/icons";
+import { useRouter } from "next/navigation";
+import { useContests } from "@/lib/queries/useContest";
+import type { ContestItem } from "@/lib/api/contests.client";
 
-const { Title, Paragraph, Text, Link } = Typography;
+const { Title, Paragraph, Text } = Typography;
 
-const contestData = [
-  {
-    id: 1,
-    title: "항공우주 AI 경진대회",
-    status: "진행중",
-    period: "2026.04.01 ~ 2026.05.10",
-    dday: "D-12",
-  },
-  {
-    id: 2,
-    title: "위성 영상 분석 챌린지",
-    status: "접수중",
-    period: "2026.04.05 ~ 2026.05.20",
-    dday: "D-22",
-  },
-  {
-    id: 3,
-    title: "우주 데이터 예측 대회",
-    status: "예정",
-    period: "2026.05.01 ~ 2026.06.15",
-    dday: "OPEN SOON",
-  },
-];
+const heroBackground = `
+  linear-gradient(120deg, rgba(0, 65, 144, 0.96) 0%, rgba(5, 30, 67, 0.98) 56%, rgba(8, 17, 31, 1) 100%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 80px),
+  repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 80px)
+`;
 
-const quickMenus = [
-  {
-    key: "contest",
-    title: "경진대회",
-    description: "현재 진행중인 대회와 상세 정보를 확인합니다.",
-    icon: <TrophyOutlined style={{ fontSize: 24 }} />,
-  },
-  {
-    key: "apply",
-    title: "참가 신청",
-    description: "관심 있는 대회에 참가 신청을 진행합니다.",
-    icon: <FormOutlined style={{ fontSize: 24 }} />,
-  },
-  {
-    key: "leaderboard",
-    title: "리더보드",
-    description: "대회별 순위와 제출 결과를 확인합니다.",
-    icon: <BarChartOutlined style={{ fontSize: 24 }} />,
-  },
-];
+function statusMeta(status?: ContestItem["status"] | null) {
+  if (status === "ONGOING") return { label: "진행중", color: "green" };
+  if (status === "UPCOMING") return { label: "예정", color: "blue" };
+  if (status === "ENDED") return { label: "종료", color: "default" };
+  return { label: "미정", color: "default" };
+}
 
-export default function HomePage() {
+function stripHtml(value?: string) {
+  return value?.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function formatRange(startAt?: string, endAt?: string) {
+  const format = (value?: string) =>
+    value
+      ? new Date(value).toLocaleDateString("ko-KR", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        })
+      : "-";
+
+  return `${format(startAt)} - ${format(endAt)}`;
+}
+
+function deadlineText(endAt?: string, status?: ContestItem["status"] | null) {
+  if (!endAt) return "일정 미정";
+  if (status === "ENDED") return "마감";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const end = new Date(endAt);
+  end.setHours(0, 0, 0, 0);
+
+  const diff = Math.ceil((end.getTime() - today.getTime()) / 86400000);
+  if (diff < 0) return "마감";
+  if (diff === 0) return "오늘 마감";
+  return `D-${diff}`;
+}
+
+function phaseText(contest: ContestItem) {
+  return contest.hasPreliminary ? "예선 + 본선" : "본선";
+}
+
+function pickOngoingContests(contests: ContestItem[]) {
+  return contests
+    .filter((contest) => contest.status === "ONGOING")
+    .sort((a, b) => {
+      const aTime = a.endAt
+        ? new Date(a.endAt).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      const bTime = b.endAt
+        ? new Date(b.endAt).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
+    })
+    .slice(0, 4);
+}
+
+function ContestCard({ contest }: { contest: ContestItem }) {
+  const router = useRouter();
+  const summary =
+    contest.summary ??
+    stripHtml(contest.description) ??
+    "대회 소개 문구를 준비 중입니다.";
+  const status = statusMeta(contest.status);
+
   return (
-    <div
+    <Card
+      hoverable
       style={{
-        maxWidth: 1200,
-        margin: "0 auto",
-        padding: "32px 24px 64px",
+        height: "100%",
+        borderRadius: 8,
+        borderColor: "#dfe5ee",
+        boxShadow: "0 10px 26px rgba(15, 23, 42, 0.06)",
       }}
+      styles={{ body: { height: "100%", padding: 0 } }}
+      onClick={() => router.push(`/contests/${contest.id}`)}
     >
-      {/* Hero Banner */}
-      <Card
-        variant="borderless"
+      <div
         style={{
-          marginBottom: 24,
-          borderRadius: 20,
-          background: "linear-gradient(135deg, #f0f5ff 0%, #ffffff 100%)",
-          boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
+          display: "flex",
+          minHeight: 256,
+          height: "100%",
+          flexDirection: "column",
         }}
       >
-        <Row gutter={[24, 24]} align="middle" justify="space-between">
-          <Col xs={24} md={16}>
-            <Space direction="vertical" size={12}>
-              <Tag color="blue" style={{ width: "fit-content" }}>
-                KAIST AI Competition Platform
-              </Tag>
+        <div
+          style={{
+            borderBottom: "1px solid #eef2f7",
+            padding: "18px 20px 16px",
+            background:
+              "linear-gradient(135deg, rgba(0, 65, 144, 0.08), rgba(19, 135, 200, 0.07))",
+          }}
+        >
+          <Space wrap size={[8, 8]}>
+            <Tag
+              color={status.color}
+              style={{ borderRadius: 999, marginInlineEnd: 0 }}
+            >
+              {status.label}
+            </Tag>
+            <Tag
+              style={{
+                borderRadius: 999,
+                marginInlineEnd: 0,
+                borderColor: "rgba(0, 65, 144, 0.18)",
+                color: "#004190",
+              }}
+            >
+              {deadlineText(contest.endAt, contest.status)}
+            </Tag>
+          </Space>
+          <Title level={4} style={{ margin: "14px 0 0", lineHeight: 1.35 }}>
+            {contest.title}
+          </Title>
+        </div>
 
-              <Title level={2} style={{ margin: 0 }}>
-                AI 경진대회 플랫폼
-              </Title>
+        <div
+          style={{
+            display: "flex",
+            flex: 1,
+            flexDirection: "column",
+            padding: 20,
+          }}
+        >
+          <Paragraph
+            ellipsis={{ rows: 2 }}
+            style={{ minHeight: 44, margin: "0 0 18px", color: "#475569" }}
+          >
+            {summary}
+          </Paragraph>
 
-              <Paragraph
-                style={{
-                  margin: 0,
-                  fontSize: 16,
-                  color: "#555",
-                  maxWidth: 720,
-                }}
-              >
-                참가 신청, 공지 확인, 예선 진행, 제출 및 리더보드 확인까지
-                한 곳에서 관리할 수 있는 경진대회 플랫폼입니다.
-              </Paragraph>
-
-              <Space wrap>
-                <Button type="primary" size="large">
-                  진행중인 대회 보기
-                </Button>
-              </Space>
+          <Space direction="vertical" size={10} style={{ width: "100%", flex: 1 }}>
+            <Space align="start">
+              <CalendarOutlined style={{ color: "#004190", marginTop: 3 }} />
+              <Text>{formatRange(contest.startAt, contest.endAt)}</Text>
             </Space>
-          </Col>
+            <Space align="start">
+              <TrophyOutlined style={{ color: "#004190", marginTop: 3 }} />
+              <Text>{phaseText(contest)}</Text>
+            </Space>
+            <Space align="start">
+              <FileDoneOutlined style={{ color: "#004190", marginTop: 3 }} />
+              <Text>하루 {contest.submissionLimitCount}회 제출</Text>
+            </Space>
+          </Space>
 
-          <Col xs={24} md={8}>
-            <Card
-              size="small"
-              style={{
-                borderRadius: 16,
-                background: "#fff",
-              }}
-            >
-              <Space direction="vertical" size={8} style={{ width: "100%" }}>
-                <Text strong>현재 진행 현황</Text>
-                <Text>진행중인 대회: 2</Text>
-                <Text>예정된 대회: 1</Text>
-                <Text>공지와 QnA는 대회별로 확인</Text>
-              </Space>
-            </Card>
-          </Col>
-        </Row>
-      </Card>
+          <Button
+            type="link"
+            icon={<RightOutlined />}
+            iconPosition="end"
+            style={{
+              alignSelf: "flex-start",
+              marginTop: 16,
+              padding: 0,
+              fontWeight: 700,
+            }}
+            onClick={(event) => {
+              event.stopPropagation();
+              router.push(`/contests/${contest.id}`);
+            }}
+          >
+            개요 보기
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
 
-      {/* Quick Menu */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        {quickMenus.map((menu) => (
-          <Col xs={24} sm={12} lg={6} key={menu.key}>
-            <Card
-              hoverable
-              style={{
-                height: "100%",
-                borderRadius: 16,
-              }}
-              bodyStyle={{
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-              }}
-            >
-              <Space direction="vertical" size={12}>
-                <div>{menu.icon}</div>
-                <Title level={5} style={{ margin: 0 }}>
-                  {menu.title}
-                </Title>
-                <Paragraph
+function ContestSkeletons() {
+  return (
+    <Row gutter={[18, 18]}>
+      {Array.from({ length: 4 }).map((_, index) => (
+        <Col key={index} xs={24} md={12} xl={6}>
+          <Card style={{ borderRadius: 8 }}>
+            <Skeleton active paragraph={{ rows: 5 }} />
+          </Card>
+        </Col>
+      ))}
+    </Row>
+  );
+}
+
+export default function HomePage() {
+  const { data, isLoading, isError } = useContests();
+  const contests = data ?? [];
+  const ongoingContests = pickOngoingContests(contests);
+  const ongoingCount = contests.filter(
+    (contest) => contest.status === "ONGOING",
+  ).length;
+  const upcomingCount = contests.filter(
+    (contest) => contest.status === "UPCOMING",
+  ).length;
+  const endedCount = contests.filter(
+    (contest) => contest.status === "ENDED",
+  ).length;
+
+  return (
+    <div style={{ padding: "4px 0 40px" }}>
+      <Space direction="vertical" size={34} style={{ width: "100%" }}>
+        <section
+          style={{
+            position: "relative",
+            minHeight: 360,
+            borderRadius: 8,
+            overflow: "hidden",
+            background: heroBackground,
+            color: "#ffffff",
+            boxShadow: "0 18px 42px rgba(15, 23, 42, 0.1)",
+          }}
+        >
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 84px), linear-gradient(0deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 84px)",
+              opacity: 0.42,
+            }}
+          />
+          <Row
+            gutter={[24, 24]}
+            align="middle"
+            style={{
+              position: "relative",
+              minHeight: 360,
+              padding: "42px 36px",
+            }}
+          >
+            <Col xs={24} lg={16}>
+              <Space
+                direction="vertical"
+                size={18}
+                style={{ justifyContent: "center", width: "100%" }}
+              >
+                <Tag
                   style={{
-                    margin: 0,
-                    color: "#666",
-                    minHeight: 44,
+                    width: "fit-content",
+                    borderRadius: 999,
+                    borderColor: "rgba(255,255,255,0.28)",
+                    background: "rgba(255,255,255,0.12)",
+                    color: "#ffffff",
+                    fontWeight: 700,
                   }}
                 >
-                  {menu.description}
-                </Paragraph>
-              </Space>
-
-              <Button type="link" style={{ padding: 0 }}>
-                바로가기 <ArrowRightOutlined />
-              </Button>
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
-      {/* Bottom Sections */}
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
-          <Card
-            title="진행중인 경진대회"
-            extra={<Link href="/contests">전체보기</Link>}
-            style={{ borderRadius: 16 }}
-          >
-            <List
-              itemLayout="vertical"
-              dataSource={contestData}
-              renderItem={(item) => (
-                <List.Item key={item.id}>
-                  <Space
-                    direction="vertical"
-                    size={6}
-                    style={{ width: "100%" }}
+                  AI Competition Platform
+                </Tag>
+                <div>
+                  <Title
+                    style={{
+                      maxWidth: 760,
+                      margin: 0,
+                      color: "#ffffff",
+                      fontSize: 46,
+                      lineHeight: 1.18,
+                      letterSpacing: 0,
+                    }}
                   >
-                    <Space wrap>
-                      <Text strong style={{ fontSize: 16 }}>
-                        {item.title}
-                      </Text>
-                      <Tag color={item.status === "진행중" ? "green" : item.status === "접수중" ? "blue" : "default"}>
-                        {item.status}
-                      </Tag>
-                    </Space>
+                    우주 규모의 데이터, 당신의 모델로 풀어보세요
+                  </Title>
+                  <Paragraph
+                    style={{
+                      maxWidth: 680,
+                      margin: "16px 0 0",
+                      color: "rgba(255,255,255,0.78)",
+                      fontSize: 17,
+                      lineHeight: 1.72,
+                    }}
+                  >
+                    별, 은하, 그리고 데이터 — AI가 닿을 수 있는 가장 먼 곳
+                  </Paragraph>
+                </div>
+                <Space wrap size={12}>
+                  <Link href="/contests">
+                    <Button
+                      type="primary"
+                      size="large"
+                      icon={<ArrowRightOutlined />}
+                      iconPosition="end"
+                    >
+                      경진대회 보기
+                    </Button>
+                  </Link>
+                </Space>
+              </Space>
+            </Col>
 
-                    <Text type="secondary">{item.period}</Text>
+            <Col xs={24} lg={8}>
+              <div
+                style={{
+                  border: "1px solid rgba(255,255,255,0.18)",
+                  borderRadius: 8,
+                  padding: 22,
+                  background: "rgba(255,255,255,0.1)",
+                  backdropFilter: "blur(8px)",
+                }}
+              >
+                <Row gutter={[12, 12]}>
+                  {[
+                    { label: "등록 대회", value: contests.length, icon: <TrophyOutlined /> },
+                    { label: "진행중", value: ongoingCount, icon: <ClockCircleOutlined /> },
+                    { label: "예정", value: upcomingCount, icon: <CalendarOutlined /> },
+                    { label: "완료", value: endedCount, icon: <CheckCircleOutlined /> },
+                  ].map((item) => (
+                    <Col key={item.label} xs={12} sm={6} lg={12}>
+                      <div
+                        style={{
+                          minHeight: 92,
+                          borderTop: "2px solid rgba(95, 189, 235, 0.58)",
+                          padding: "12px 4px 0",
+                        }}
+                      >
+                        <div style={{ color: "#5fbdeb", fontSize: 20 }}>
+                          {item.icon}
+                        </div>
+                        <Text
+                          strong
+                          style={{
+                            display: "block",
+                            color: "#ffffff",
+                            fontSize: 28,
+                            lineHeight: 1.15,
+                          }}
+                        >
+                          {item.value}
+                        </Text>
+                        <Text
+                          style={{
+                            color: "rgba(255,255,255,0.68)",
+                            fontSize: 13,
+                          }}
+                        >
+                          {item.label}
+                        </Text>
+                      </div>
+                    </Col>
+                  ))}
+                </Row>
+              </div>
+            </Col>
+          </Row>
+        </section>
 
-                    <Text>
-                      남은 기간: <Text strong>{item.dday}</Text>
-                    </Text>
-
-                    <div>
-                      <Button type="link" style={{ padding: 0 }}>
-                        상세보기
-                      </Button>
-                    </div>
-                  </Space>
-                </List.Item>
-              )}
-            />
-          </Card>
-        </Col>
-
-        <Col xs={24} lg={12}>
-          <Card
-            title="대회별 운영"
-            style={{ borderRadius: 16 }}
+        <section>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "end",
+              justifyContent: "space-between",
+              gap: 16,
+              marginBottom: 18,
+            }}
           >
-            <Space direction="vertical" size={12}>
-              <Text>공지사항과 QnA는 각 경진대회 상세 화면에서 확인할 수 있습니다.</Text>
-              <Text type="secondary">
-                대회마다 일정, 안내문, 제출 제한, 채점 환경이 독립적으로 관리됩니다.
+            <div>
+              <Text strong style={{ color: "#004190" }}>
+                Active Competitions
               </Text>
-              <Link href="/contests">경진대회 목록으로 이동</Link>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+              <Title level={3} style={{ margin: "4px 0 0", letterSpacing: 0 }}>
+                진행중인 경진대회
+              </Title>
+            </div>
+            <Link href="/contests">
+              <Button
+                type="link"
+                icon={<ArrowRightOutlined />}
+                iconPosition="end"
+                style={{ fontWeight: 700 }}
+              >
+                전체보기
+              </Button>
+            </Link>
+          </div>
+
+          {isLoading && <ContestSkeletons />}
+
+          {!isLoading && isError && (
+            <Card style={{ borderRadius: 8 }}>
+              <Title level={5} style={{ marginTop: 0 }}>
+                대회 목록을 불러오지 못했습니다
+              </Title>
+              <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                잠시 후 다시 시도해주세요.
+              </Paragraph>
+            </Card>
+          )}
+
+          {!isLoading && !isError && ongoingContests.length === 0 && (
+            <Card style={{ borderRadius: 8 }}>
+              <Empty description="진행중인 경진대회가 없습니다." />
+            </Card>
+          )}
+
+          {!isLoading && !isError && ongoingContests.length > 0 && (
+            <Row gutter={[18, 18]}>
+              {ongoingContests.map((contest) => (
+                <Col key={contest.id} xs={24} md={12} xl={6}>
+                  <ContestCard contest={contest} />
+                </Col>
+              ))}
+            </Row>
+          )}
+        </section>
+
+      </Space>
     </div>
   );
 }
