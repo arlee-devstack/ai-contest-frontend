@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { getSetCookies, withSetCookies } from "@/lib/api/apiFetch.server";
 
 const BASE_URL =
   process.env.BACKEND_BASE_URL || process.env.NEXT_PUBLIC_BACKEND_BASE_URL!;
@@ -27,6 +28,7 @@ export async function POST(
     headers: {
       ...(cookieHeader ? { cookie: cookieHeader } : {}),
     },
+    credentials: "include",
   });
 
   const ct = res.headers.get("content-type") || "";
@@ -34,6 +36,13 @@ export async function POST(
     ? await res.json().catch(() => null)
     : await res.text().catch(() => null);
 
-  if (!res.ok) return NextResponse.json(payload, { status: res.status });
-  return NextResponse.json(payload, { status: 200 });
+  const setCookies = getSetCookies(res.headers);
+
+  if (!res.ok) {
+    return withSetCookies(
+      NextResponse.json(payload, { status: res.status }),
+      setCookies
+    );
+  }
+  return withSetCookies(NextResponse.json(payload, { status: 200 }), setCookies);
 }

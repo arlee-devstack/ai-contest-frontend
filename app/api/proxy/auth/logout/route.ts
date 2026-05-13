@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers as nextHeaders } from "next/headers";
+import { getSetCookies, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
     },
     redirect: "manual",
     cache: "no-store",
+    credentials: "include",
   });
 
   const location = backendRes.headers.get("location");
@@ -50,6 +52,7 @@ export async function GET(req: NextRequest) {
   }
 
   const response = NextResponse.redirect(location, 302);
+  const setCookies = getSetCookies(backendRes.headers);
 
   response.cookies.set("access_token", "", {
     path: "/",
@@ -83,5 +86,5 @@ export async function GET(req: NextRequest) {
     secure: process.env.NODE_ENV === "production",
   });
 
-  return response;
+  return withSetCookies(response, setCookies);
 }

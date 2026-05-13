@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiFetch } from "@/lib/api/apiFetch.server";
+import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export const runtime = "nodejs";
 
@@ -7,7 +7,10 @@ export async function GET() {
   const result = await apiFetch(`/auth/me`, { method: "GET" });
 
   if (!result.ok) {
-    return NextResponse.json(result.error, { status: result.status || 500 });
+    return withSetCookies(
+      NextResponse.json(result.error, { status: result.status || 500 }),
+      result.setCookies
+    );
   }
-  return NextResponse.json(result.data);
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
 }

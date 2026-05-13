@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiFetch } from "@/lib/api/apiFetch.server";
+import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 type Ctx = {
   params: Promise<{ id: string }>;
@@ -16,10 +16,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   });
 
   if (!result.ok) {
-    return NextResponse.json(result.error, { status: result.status || 500 });
+    return withSetCookies(
+      NextResponse.json(result.error, { status: result.status || 500 }),
+      result.setCookies
+    );
   }
 
-  return NextResponse.json(result.data);
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
 }
 
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
@@ -31,8 +34,11 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   });
 
   if (!result.ok) {
-    return NextResponse.json(result.error, { status: result.status || 500 });
+    return withSetCookies(
+      NextResponse.json(result.error, { status: result.status || 500 }),
+      result.setCookies
+    );
   }
 
-  return new NextResponse(null, { status: 204 });
+  return withSetCookies(new NextResponse(null, { status: 204 }), result.setCookies);
 }

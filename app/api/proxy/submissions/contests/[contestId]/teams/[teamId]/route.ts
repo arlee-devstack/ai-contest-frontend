@@ -1,6 +1,7 @@
 // app/api/proxy/submissions/contests/[contestId]/teams/[teamId]/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { getSetCookies, withSetCookies } from "@/lib/api/apiFetch.server";
 
 type Params = Promise<{
   contestId: string;
@@ -28,6 +29,7 @@ export async function GET(
         cookie: req.headers.get("cookie") ?? "",
       },
       cache: "no-store",
+      credentials: "include",
     });
 
     const contentType = res.headers.get("content-type") || "";
@@ -35,7 +37,9 @@ export async function GET(
       ? await res.json().catch(() => null)
       : await res.text().catch(() => null);
 
-    return NextResponse.json(data, { status: res.status });
+    const setCookies = getSetCookies(res.headers);
+
+    return withSetCookies(NextResponse.json(data, { status: res.status }), setCookies);
   } catch (error: unknown) {
     return NextResponse.json(
       {
@@ -62,6 +66,7 @@ export async function POST(
         cookie: req.headers.get("cookie") ?? "",
       },
       cache: "no-store",
+      credentials: "include",
     });
 
     const contentType = res.headers.get("content-type") || "";
@@ -69,7 +74,9 @@ export async function POST(
       ? await res.json().catch(() => null)
       : await res.text().catch(() => null);
 
-    return NextResponse.json(data, { status: res.status });
+    const setCookies = getSetCookies(res.headers);
+
+    return withSetCookies(NextResponse.json(data, { status: res.status }), setCookies);
   } catch (error: unknown) {
     return NextResponse.json(
       {

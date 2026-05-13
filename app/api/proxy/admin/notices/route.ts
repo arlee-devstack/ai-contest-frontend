@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiFetch } from "@/lib/api/apiFetch.server";
+import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export async function GET() {
   const result = await apiFetch("/notices/admin/all", {
@@ -8,13 +8,16 @@ export async function GET() {
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      result.error ?? { message: "공지사항 목록 조회에 실패했습니다." },
-      { status: result.status || 500 }
+    return withSetCookies(
+      NextResponse.json(
+        result.error ?? { message: "공지사항 목록 조회에 실패했습니다." },
+        { status: result.status || 500 }
+      ),
+      result.setCookies
     );
   }
 
-  return NextResponse.json(result.data);
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
 }
 
 export async function POST(req: NextRequest) {
@@ -27,11 +30,17 @@ export async function POST(req: NextRequest) {
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      result.error ?? { message: "공지사항 생성에 실패했습니다." },
-      { status: result.status || 500 }
+    return withSetCookies(
+      NextResponse.json(
+        result.error ?? { message: "공지사항 생성에 실패했습니다." },
+        { status: result.status || 500 }
+      ),
+      result.setCookies
     );
   }
 
-  return NextResponse.json(result.data, { status: 201 });
+  return withSetCookies(
+    NextResponse.json(result.data, { status: 201 }),
+    result.setCookies
+  );
 }

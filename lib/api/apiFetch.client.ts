@@ -42,11 +42,10 @@ export function redirectToLoginRequiredByUnauthorized() {
   if (typeof window === "undefined" || isRedirectingToLoginRequired) return;
 
   const { pathname, search } = window.location;
-  if (pathname === "/login-required") return;
 
   isRedirectingToLoginRequired = true;
   const next = encodeURIComponent(`${pathname}${search}`);
-  window.location.href = `/login-required?next=${next}`;
+  window.location.href = `/api/auth/login?next=${next}`;
 }
 
 export const logoutByUnauthorized = redirectToLoginRequiredByUnauthorized;

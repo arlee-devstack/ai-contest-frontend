@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiFetch } from "@/lib/api/apiFetch.server";
+import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export async function GET(
   _req: NextRequest,
@@ -13,13 +13,16 @@ export async function GET(
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      result.error ?? { message: "공지사항 상세 조회에 실패했습니다." },
-      { status: result.status || 500 }
+    return withSetCookies(
+      NextResponse.json(
+        result.error ?? { message: "공지사항 상세 조회에 실패했습니다." },
+        { status: result.status || 500 }
+      ),
+      result.setCookies
     );
   }
 
-  return NextResponse.json(result.data);
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
 }
 
 export async function PATCH(
@@ -36,13 +39,16 @@ export async function PATCH(
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      result.error ?? { message: "공지사항 수정에 실패했습니다." },
-      { status: result.status || 500 }
+    return withSetCookies(
+      NextResponse.json(
+        result.error ?? { message: "공지사항 수정에 실패했습니다." },
+        { status: result.status || 500 }
+      ),
+      result.setCookies
     );
   }
 
-  return NextResponse.json(result.data);
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
 }
 
 export async function DELETE(
@@ -57,11 +63,14 @@ export async function DELETE(
   });
 
   if (!result.ok) {
-    return NextResponse.json(
-      result.error ?? { message: "공지사항 삭제에 실패했습니다." },
-      { status: result.status || 500 }
+    return withSetCookies(
+      NextResponse.json(
+        result.error ?? { message: "공지사항 삭제에 실패했습니다." },
+        { status: result.status || 500 }
+      ),
+      result.setCookies
     );
   }
 
-  return new NextResponse(null, { status: 204 });
+  return withSetCookies(new NextResponse(null, { status: 204 }), result.setCookies);
 }
