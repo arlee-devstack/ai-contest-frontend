@@ -25,6 +25,8 @@ import { useContest } from "@/lib/queries/useContest";
 import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { useAuth } from "@/lib/useAuth";
+import { isPeriodError } from "@/lib/api/errors";
+import PeriodBlockedState from "@/components/errors/PeriodBlockedState";
 
 const { Title, Text } = Typography;
 
@@ -154,7 +156,18 @@ export default function ContestLeaderboardPage() {
             />
           )}
 
-          {activeStage === "FINAL" && (isAdmin || phases.canViewFinalPublicLeaderboard) && (
+          {activeStage === "FINAL" &&
+            isError &&
+            isPeriodError(error) && (
+              <PeriodBlockedState
+                error={error}
+                primaryHref={`/contests/${contestId}`}
+              />
+            )}
+
+          {activeStage === "FINAL" &&
+            (isAdmin || phases.canViewFinalPublicLeaderboard) &&
+            !(isError && isPeriodError(error)) && (
             <Card>
               <Space direction="vertical" size={16} style={{ width: "100%" }}>
                 <Segmented

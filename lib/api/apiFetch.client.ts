@@ -3,11 +3,13 @@
 export class ApiError extends Error {
   status: number;
   payload: unknown;
+  code?: string;
+  detail?: string;
 
   constructor(status: number, payload: unknown) {
     const errorPayload =
       typeof payload === "object" && payload !== null
-        ? (payload as { detail?: unknown; message?: unknown })
+        ? (payload as { detail?: unknown; message?: unknown; code?: unknown })
         : null;
     const message =
       typeof errorPayload?.detail === "string"
@@ -19,6 +21,9 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
     this.payload = payload;
+    this.detail = message;
+    this.code =
+      typeof errorPayload?.code === "string" ? errorPayload.code : undefined;
   }
 }
 

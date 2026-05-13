@@ -3,6 +3,7 @@
 import { Card, Col, Row, Button, Typography, Space, Tag, message } from "antd";
 import { useRouter } from "next/navigation";
 import { usePrelimQuizAccess } from "@/lib/queries/usePrelimQuizAccess";
+import { getApiErrorMessage, isPeriodError } from "@/lib/api/errors";
 import type { QuizType, StudentPrelimQuizAccess } from "./types";
 
 const { Title, Paragraph, Text } = Typography;
@@ -23,6 +24,7 @@ const reasonTextMap: Record<string, string> = {
 function QuizTypeCard({
   type,
   access,
+  error,
   loading,
   disabled,
   disabledMessage,
@@ -30,6 +32,7 @@ function QuizTypeCard({
 }: {
   type: QuizType;
   access?: StudentPrelimQuizAccess;
+  error?: unknown;
   loading: boolean;
   disabled?: boolean;
   disabledMessage?: string;
@@ -49,7 +52,11 @@ function QuizTypeCard({
           {access?.description || `${type} 관련 예선 문제를 풉니다.`}
         </Paragraph>
 
-        {disabled && disabledMessage ? (
+        {error && isPeriodError(error) ? (
+          <Text type="danger">
+            {getApiErrorMessage(error, "현재 예선 퀴즈 접근 기간이 아닙니다.")}
+          </Text>
+        ) : disabled && disabledMessage ? (
           <Text type="danger">{disabledMessage}</Text>
         ) : access?.can_access === false ? (
           <Text type="danger">
@@ -62,7 +69,7 @@ function QuizTypeCard({
           size="large"
           block
           loading={loading}
-          disabled={disabled || !access?.can_access}
+          disabled={!!error || disabled || !access?.can_access}
           onClick={() => onClick(type)}
         >
           {type} 문제 풀기
@@ -106,6 +113,7 @@ export default function PrelimQuizTypeSelect({
             <QuizTypeCard
               type="AI"
               access={aiAccess.data}
+              error={aiAccess.error}
               loading={aiAccess.isLoading}
               disabled={disabled}
               disabledMessage={disabledMessage}
@@ -117,6 +125,7 @@ export default function PrelimQuizTypeSelect({
             <QuizTypeCard
               type="SPACE"
               access={spaceAccess.data}
+              error={spaceAccess.error}
               loading={spaceAccess.isLoading}
               disabled={disabled}
               disabledMessage={disabledMessage}

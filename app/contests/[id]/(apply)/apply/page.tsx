@@ -21,7 +21,7 @@ import type { UploadProps } from "antd";
 import { useMutation } from "@tanstack/react-query";
 
 import { checkTeamName, checkMemberEmail, submitApplicationForm } from "@/lib/api/apply.client";
-import { ApiError } from "@/lib/api/apiFetch.client";
+import { showApiError } from "@/lib/api/errors";
 import { useMe } from "@/lib/queries/useMe";
 import { useContest } from "@/lib/queries/useContest";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
@@ -50,14 +50,6 @@ type UploadEvent = {
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
-}
-
-function getPayloadMessage(payload: unknown) {
-  if (typeof payload === "object" && payload !== null && "message" in payload) {
-    const message = (payload as { message?: unknown }).message;
-    return typeof message === "string" ? message : undefined;
-  }
-  return undefined;
 }
 
 const normFileList = (event: UploadFile[] | UploadEvent): UploadFile[] => {
@@ -160,11 +152,7 @@ function ApplyPageContent() {
       router.push(`/contests/${contestId}/prelim?tab=guide`);
     },
     onError: (err: unknown) => {
-      if (err instanceof ApiError) {
-        message.error(getPayloadMessage(err.payload) || err.message);
-        return;
-      }
-      message.error("제출에 실패했습니다.");
+      showApiError(message, err, "제출에 실패했습니다.");
     },
   });
 

@@ -15,6 +15,7 @@ import {
 } from "antd";
 import { createSubmission } from "@/lib/api/submission";
 import type { SubmissionHistoryItem } from "@/lib/api/submission";
+import { showApiError } from "@/lib/api/errors";
 import type { FinalParticipation, SubmissionRow } from "./types";
 import { mapSubmissionRows } from "./utils";
 
@@ -96,13 +97,10 @@ export default function FinalSubmitTab({
 
       await refetchSubmissionHistory();
     } catch (error: unknown) {
-      const errorMsg =
-        error instanceof Error ? error.message : "제출에 실패했습니다.";
-
       setSubmitSuccess(false);
-      setSubmitMessage(errorMsg);
+      setSubmitMessage(error instanceof Error ? error.message : "제출에 실패했습니다.");
 
-      message.error(errorMsg);
+      showApiError(message, error, "제출에 실패했습니다.");
     } finally {
       setSubmitLoading(false);
     }

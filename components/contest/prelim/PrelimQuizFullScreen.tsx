@@ -20,6 +20,7 @@ import { usePrelimQuizTimer } from "@/lib/hooks/usePrelimQuizTimer";
 import { useContest } from "@/lib/queries/useContest";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { useAuth } from "@/lib/useAuth";
+import { showApiError } from "@/lib/api/errors";
 import type {
   QuizType,
   StudentPrelimQuizStartResponse,
@@ -114,6 +115,7 @@ export default function PrelimQuizFullScreen() {
         sessionStorage.setItem(key, JSON.stringify(res));
       } catch (error) {
         console.error("[start failed]", error);
+        showApiError(message, error, "퀴즈를 시작할 수 없습니다.");
         router.replace(`/contests/${contestId}/prelim?tab=quiz`);
       }
     })();
@@ -143,7 +145,7 @@ export default function PrelimQuizFullScreen() {
         message.warning("시간이 종료되어 자동 제출되었습니다.");
       } catch (error) {
         console.error("[auto submit failed]", error);
-        message.error("자동 제출 중 오류가 발생했습니다.");
+        showApiError(message, error, "자동 제출 중 오류가 발생했습니다.");
       } finally {
         sessionStorage.removeItem(getStorageKey(contestId, quizType));
         router.replace(`/contests/${contestId}/prelim?tab=quiz`);
@@ -205,8 +207,8 @@ export default function PrelimQuizFullScreen() {
         questionId,
         choiceId,
       });
-    } catch {
-      message.error("답안 저장에 실패했습니다.");
+    } catch (error) {
+      showApiError(message, error, "답안 저장에 실패했습니다.");
     } finally {
       setSavingQuestionId(null);
     }
@@ -245,7 +247,7 @@ export default function PrelimQuizFullScreen() {
         } catch (error) {
           console.error("[manual submit failed]", error);
           submittedRef.current = false;
-          message.error("제출에 실패했습니다.");
+          showApiError(message, error, "제출에 실패했습니다.");
         }
       },
     });
