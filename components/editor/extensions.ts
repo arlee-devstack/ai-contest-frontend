@@ -1,6 +1,7 @@
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 
 export const editorExtensions = [
@@ -15,6 +16,15 @@ export const editorExtensions = [
     allowBase64: false,
     HTMLAttributes: {
       class: "editor-image",
+    },
+  }),
+  Link.configure({
+    openOnClick: false,
+    autolink: true,
+    linkOnPaste: true,
+    HTMLAttributes: {
+      target: "_blank",
+      rel: "noopener noreferrer",
     },
   }),
   Placeholder.configure({

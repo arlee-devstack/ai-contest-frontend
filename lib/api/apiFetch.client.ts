@@ -7,15 +7,31 @@ export class ApiError extends Error {
   detail?: string;
 
   constructor(status: number, payload: unknown) {
+    const serverErrorMessage = "서버 오류가 발생했습니다. 관리자에게 문의하세요.";
     const errorPayload =
       typeof payload === "object" && payload !== null
         ? (payload as { detail?: unknown; message?: unknown; code?: unknown })
         : null;
-    const message =
-      typeof errorPayload?.detail === "string"
+    const detailMessage = Array.isArray(errorPayload?.detail)
+      ? errorPayload.detail
+          .map((item) =>
+            typeof item === "object" && item !== null
+              ? JSON.stringify(item)
+              : String(item)
+          )
+          .join("\n")
+      : typeof errorPayload?.detail === "string"
         ? errorPayload.detail
+        : undefined;
+    const message =
+      status >= 500
+        ? serverErrorMessage
+        : detailMessage
+        ? detailMessage
         : typeof errorPayload?.message === "string"
           ? errorPayload.message
+          : typeof payload === "string" && payload.trim()
+            ? payload
           : `API Error (${status})`;
 
     super(message);

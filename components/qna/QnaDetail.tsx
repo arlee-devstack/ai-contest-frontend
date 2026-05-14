@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Card, Divider, Space, Tag, Typography, Alert } from "antd";
-import { ArrowLeftOutlined, LockOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, LockOutlined, PaperClipOutlined } from "@ant-design/icons";
 import { useRouter } from "next/navigation";
 import RichTextEditor from "@/components/editor/RichTextEditor";
 import type { QnaQuestionDetail, QnaStatus } from "@/lib/api/qna.client";
@@ -11,6 +11,7 @@ const { Title, Text } = Typography;
 type Props = {
   qna: QnaQuestionDetail;
   backHref?: string;
+  showAnswer?: boolean;
 };
 
 function getStatusTag(status: QnaStatus) {
@@ -30,7 +31,7 @@ function formatDate(value: string) {
   return new Date(value).toLocaleString("ko-KR");
 }
 
-export default function QnaDetail({ qna, backHref }: Props) {
+export default function QnaDetail({ qna, backHref, showAnswer = true }: Props) {
   const router = useRouter();
 
   return (
@@ -94,27 +95,49 @@ export default function QnaDetail({ qna, backHref }: Props) {
             />
           </div>
 
-          <Divider style={{ margin: "8px 0" }} />
+          {qna.attachments_json?.length ? (
+            <div>
+              <Title level={5}>첨부파일</Title>
+              <Space direction="vertical" size={8}>
+                {qna.attachments_json.map((attachment) => (
+                  <a
+                    key={attachment.key}
+                    href={attachment.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <PaperClipOutlined /> {attachment.filename}
+                  </a>
+                ))}
+              </Space>
+            </div>
+          ) : null}
 
-          <div>
-            <Title level={5} style={{ marginBottom: 12 }}>
-              답변
-            </Title>
+          {showAnswer ? (
+            <>
+              <Divider style={{ margin: "8px 0" }} />
 
-            {qna.answer ? (
-              <RichTextEditor
-                value={qna.answer.content || "<p></p>"}
-                onChange={() => {}}
-                readOnly
-              />
-            ) : (
-              <Alert
-                type="warning"
-                showIcon
-                message="아직 답변이 등록되지 않았습니다."
-              />
-            )}
-          </div>
+              <div>
+                <Title level={5} style={{ marginBottom: 12 }}>
+                  답변
+                </Title>
+
+                {qna.answer ? (
+                  <RichTextEditor
+                    value={qna.answer.content || "<p></p>"}
+                    onChange={() => {}}
+                    readOnly
+                  />
+                ) : (
+                  <Alert
+                    type="warning"
+                    showIcon
+                    message="아직 답변이 등록되지 않았습니다."
+                  />
+                )}
+              </div>
+            </>
+          ) : null}
         </Space>
       </Card>
     </Space>

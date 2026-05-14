@@ -16,6 +16,14 @@ export type NoticeListResponse = {
   page_size: number;
 };
 
+export type AttachmentItem = {
+  key: string;
+  url: string;
+  filename: string;
+  content_type: string;
+  size: number;
+};
+
 export type NoticeDetail = {
   id: number;
   contest_id: number;
@@ -24,6 +32,7 @@ export type NoticeDetail = {
   is_published: boolean;
   created_at: string;
   updated_at: string;
+  attachments_json?: AttachmentItem[];
 };
 
 export type FetchPublicNoticesParams = {

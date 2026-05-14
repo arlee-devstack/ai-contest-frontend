@@ -20,6 +20,7 @@ export default function ContestQnaCreatePage() {
     title: string;
     content: string;
     is_private: boolean;
+    files?: File[];
   }) => {
     try {
       setSubmitting(true);
@@ -28,6 +29,7 @@ export default function ContestQnaCreatePage() {
         title: values.title,
         content: values.content,
         is_private: values.is_private,
+        files: values.files,
       });
 
       message.success("질문이 등록되었습니다.");

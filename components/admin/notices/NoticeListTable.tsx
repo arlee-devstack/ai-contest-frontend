@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Button,
   Card,
@@ -20,6 +20,8 @@ const { Search } = Input;
 
 export type NoticeItem = {
   id: string;
+  contest_id: number | null;
+  contest_title?: string | null;
   title: string;
   is_published: boolean;
   created_at: string;
@@ -32,6 +34,14 @@ type Props = {
   onCreate?: () => void;
   onEdit?: (notice: NoticeItem) => void;
   onDelete?: (notice: NoticeItem) => void;
+  keyword?: string;
+  statusFilter?: "all" | "published" | "draft";
+  total?: number;
+  currentPage?: number;
+  pageSize?: number;
+  onKeywordChange?: (keyword: string) => void;
+  onStatusFilterChange?: (status: "all" | "published" | "draft") => void;
+  onPageChange?: (page: number) => void;
 };
 
 export default function NoticeListTable({
@@ -40,26 +50,16 @@ export default function NoticeListTable({
   onCreate,
   onEdit,
   onDelete,
+  keyword = "",
+  statusFilter = "all",
+  total = notices.length,
+  currentPage = 1,
+  pageSize = 10,
+  onKeywordChange,
+  onStatusFilterChange,
+  onPageChange,
 }: Props) {
-  const [keyword, setKeyword] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
-
-  const filteredNotices = useMemo(() => {
-    return notices.filter((notice) => {
-      const matchesKeyword = keyword.trim()
-        ? notice.title.toLowerCase().includes(keyword.trim().toLowerCase())
-        : true;
-
-      const matchesStatus =
-        statusFilter === "all"
-          ? true
-          : statusFilter === "published"
-            ? notice.is_published
-            : !notice.is_published;
-
-      return matchesKeyword && matchesStatus;
-    });
-  }, [notices, keyword, statusFilter]);
+  const [searchValue, setSearchValue] = useState(keyword);
 
   const columns: ColumnsType<NoticeItem> = [
     {
@@ -79,6 +79,21 @@ export default function NoticeListTable({
           {value}
         </Text>
       ),
+    },
+    {
+      title: "경진대회",
+      dataIndex: "contest_title",
+      key: "contest",
+      width: 180,
+      ellipsis: true,
+      render: (value: string | null | undefined, record) =>
+        record.contest_id == null ? (
+          <Tag color="blue">전역</Tag>
+        ) : (
+          <Text ellipsis={{ tooltip: value ?? `#${record.contest_id}` }}>
+            {value ?? `#${record.contest_id}`}
+          </Text>
+        ),
     },
     {
       title: "상태",
@@ -171,12 +186,20 @@ export default function NoticeListTable({
           <Search
             placeholder="공지 제목 검색"
             allowClear
-            onSearch={(value) => setKeyword(value)}
+            value={searchValue}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearchValue(value);
+              if (!value) {
+                onKeywordChange?.("");
+              }
+            }}
+            onSearch={(value) => onKeywordChange?.(value)}
             style={{ width: 260 }}
           />
           <Select
             value={statusFilter}
-            onChange={setStatusFilter}
+            onChange={onStatusFilterChange}
             style={{ width: 140 }}
             options={[
               { label: "전체", value: "all" },
@@ -186,15 +209,23 @@ export default function NoticeListTable({
           />
         </Space>
 
-        <Text type="secondary">총 {filteredNotices.length}건</Text>
+        <Text type="secondary">총 {total}건</Text>
       </Space>
 
       <Table
         rowKey="id"
         loading={loading}
         columns={columns}
-        dataSource={filteredNotices}
-        pagination={{ pageSize: 10, showSizeChanger: false }}
+        dataSource={notices}
+        pagination={{
+          current: currentPage,
+          pageSize,
+          total,
+          showSizeChanger: false,
+        }}
+        onChange={(pagination) => {
+          onPageChange?.(pagination.current ?? 1);
+        }}
         tableLayout="fixed"
       />
     </Card>

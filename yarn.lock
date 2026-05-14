@@ -1866,7 +1866,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-link@npm:^3.22.1":
+"@tiptap/extension-link@npm:3.22.1, @tiptap/extension-link@npm:^3.22.1":
   version: 3.22.1
   resolution: "@tiptap/extension-link@npm:3.22.1"
   dependencies:
@@ -2438,6 +2438,7 @@ __metadata:
     "@tanstack/react-query": "npm:^5.90.21"
     "@tanstack/react-query-devtools": "npm:^5.91.3"
     "@tiptap/extension-image": "npm:^3.22.1"
+    "@tiptap/extension-link": "npm:3.22.1"
     "@tiptap/extension-placeholder": "npm:^3.22.1"
     "@tiptap/extension-underline": "npm:^3.22.1"
     "@tiptap/pm": "npm:^3.22.1"

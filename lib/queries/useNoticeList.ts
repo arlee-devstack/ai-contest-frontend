@@ -1,11 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getAdminNotices } from "@/lib/api/notice.client";
+import {
+  getAdminNotices,
+  type GetAdminNoticesParams,
+} from "@/lib/api/notice.client";
 
-export function useNoticeList() {
+export function useNoticeList(params: GetAdminNoticesParams = {}) {
   return useQuery({
-    queryKey: ["admin-notices"],
-    queryFn: getAdminNotices,
+    queryKey: ["admin-notices", params],
+    queryFn: () => getAdminNotices(params),
   });
 }

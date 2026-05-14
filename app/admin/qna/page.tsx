@@ -5,8 +5,10 @@ import {
   App,
   Button,
   Card,
+  Col,
   Input,
   Popconfirm,
+  Row,
   Select,
   Space,
   Table,
@@ -16,14 +18,15 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import { useRouter } from "next/navigation";
 import dayjs from "dayjs";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { useQnaList } from "@/lib/queries/useQnaList";
 import {
   deleteAdminQuestion,
+  getAdminQnaList,
   type QnaQuestionListItem,
   type QnaStatus,
 } from "@/lib/api/qna.client";
+import { listAdminContests } from "@/lib/api/admin.client";
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -51,7 +54,25 @@ export default function AdminQnaPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | QnaStatus>("all");
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  const { data, isPending } = useQnaList();
+  const { data, isPending } = useQuery({
+    queryKey: ["qna-list", null],
+    queryFn: () => getAdminQnaList(),
+  });
+  const { data: contestsData } = useQuery({
+    queryKey: ["admin-contests", "qna-contest-map"],
+    queryFn: () => listAdminContests({ page: 1, pageSize: 10000 }),
+  });
+
+  const contestTitleById = useMemo(
+    () =>
+      new Map(
+        (contestsData?.items ?? []).map((contest) => [
+          contest.id,
+          contest.title,
+        ])
+      ),
+    [contestsData]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -64,14 +85,21 @@ export default function AdminQnaPage() {
       const matchKeyword =
         !keyword ||
         item.title.toLowerCase().includes(keyword.toLowerCase()) ||
-        item.author_display_name.toLowerCase().includes(keyword.toLowerCase());
+        item.author_display_name.toLowerCase().includes(keyword.toLowerCase()) ||
+        (
+          item.contest_title ??
+          (item.contest_id == null ? "" : contestTitleById.get(item.contest_id) ?? "")
+        )
+          .toLowerCase()
+          .includes(keyword.toLowerCase());
 
       const matchStatus =
         statusFilter === "all" ? true : item.status === statusFilter;
 
       return matchKeyword && matchStatus;
     });
-  }, [data, keyword, statusFilter]);
+  }, [contestTitleById, data, keyword, statusFilter]);
+  const allQuestions = data ?? [];
 
   const handleDelete = async (questionId: number) => {
     try {
@@ -102,19 +130,19 @@ export default function AdminQnaPage() {
       title: "제목",
       dataIndex: "title",
       key: "title",
-      width: 220,
+      width: 200,
       ellipsis: true,
       render: (_, record) => (
         <Space size={6} style={{ minWidth: 0 }}>
           <Button
             type="link"
-            style={{ padding: 0, maxWidth: 140 }}
+            style={{ padding: 0, maxWidth: 132 }}
             onClick={() => router.push(`/admin/qna/${record.id}`)}
           >
             <span
               style={{
                 display: "inline-block",
-                maxWidth: 140,
+                maxWidth: 132,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -133,38 +161,50 @@ export default function AdminQnaPage() {
       title: "작성자",
       dataIndex: "author_display_name",
       key: "author_display_name",
-      width: 110,
+      width: 90,
       ellipsis: true,
+    },
+    {
+      title: "경진대회",
+      key: "contest",
+      width: 150,
+      ellipsis: true,
+      render: (_, record) =>
+        record.contest_id == null ? (
+          <Tag color="blue">전역</Tag>
+        ) : (
+          <Text
+            ellipsis={{
+              tooltip:
+                record.contest_title ??
+                contestTitleById.get(record.contest_id) ??
+                `#${record.contest_id}`,
+            }}
+          >
+            {record.contest_title ??
+              contestTitleById.get(record.contest_id) ??
+              `#${record.contest_id}`}
+          </Text>
+        ),
     },
     {
       title: "상태",
       dataIndex: "status",
       key: "status",
-      width: 100,
-      render: (value: QnaStatus) => getStatusTag(value),
-    },
-    {
-      title: "구분",
-      key: "scope",
       width: 90,
-      render: (_, record) =>
-        record.contest_id == null ? (
-          <Tag color="blue">전역</Tag>
-        ) : (
-          <Tag color="purple">대회</Tag>
-        ),
+      render: (value: QnaStatus) => getStatusTag(value),
     },
     {
       title: "작성일",
       dataIndex: "created_at",
       key: "created_at",
-      width: 130,
+      width: 118,
       render: (value: string) => dayjs(value).format("YY-MM-DD HH:mm"),
     },
     {
       title: "액션",
       key: "actions",
-      width: 80,
+      width: 68,
       render: (_, record) => (
         <Popconfirm
           title="질문을 삭제할까요?"
@@ -192,10 +232,39 @@ export default function AdminQnaPage() {
         </Text>
       </div>
 
+      <Row gutter={[12, 12]}>
+        <Col xs={24} sm={12} xl={8}>
+          <Card>
+            <Text type="secondary">전체 QnA</Text>
+            <Title level={3} style={{ margin: "6px 0 0" }}>
+              {allQuestions.length}
+            </Title>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={12} xl={8}>
+          <Card>
+            <Text type="secondary">미답변</Text>
+            <Title level={3} style={{ margin: "6px 0 0" }}>
+              {allQuestions.filter((item) => item.status === "OPEN").length}
+            </Title>
+          </Card>
+        </Col>
+
+        <Col xs={24} sm={12} xl={8}>
+          <Card>
+            <Text type="secondary">답변완료</Text>
+            <Title level={3} style={{ margin: "6px 0 0" }}>
+              {allQuestions.filter((item) => item.status === "ANSWERED").length}
+            </Title>
+          </Card>
+        </Col>
+      </Row>
+
       <Card styles={{ body: { padding: 20 } }}>
         <Space wrap size={12} style={{ marginBottom: 16 }}>
           <Search
-            placeholder="제목 / 작성자 검색"
+            placeholder="제목 / 작성자 / 경진대회 검색"
             allowClear
             onSearch={setKeyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -221,7 +290,8 @@ export default function AdminQnaPage() {
             loading={isPending}
             columns={columns}
             dataSource={filtered}
-            pagination={{ pageSize: 10 }}
+            pagination={{ pageSize: 10, showSizeChanger: false }}
+            tableLayout="fixed"
           />
         ) : (
           <div style={{ height: 320 }} />

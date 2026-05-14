@@ -1,24 +1,43 @@
 "use client";
 
-import { Button, Card, Col, Descriptions, Row, Space, Steps, Statistic, Typography } from "antd";
+import { Button, Card, Col, Collapse, Descriptions, Progress, Row, Space, Statistic, Table, Typography } from "antd";
 import {
   CalendarOutlined,
   FieldTimeOutlined,
   SendOutlined,
+  FlagOutlined,
+  ExclamationOutlined,
+  CheckOutlined,
 } from "@ant-design/icons";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useContest } from "@/lib/queries/useContest";
+import dayjs from "dayjs";
+import "dayjs/locale/ko";
 
 const { Title, Paragraph, Text } = Typography;
 
 function formatDateTime(value?: string) {
-  return value ? new Date(value).toLocaleString() : "-";
+  if (!value) return "-";
+  return dayjs(value).locale("ko").format("YY.MM.DD HH:mm");
 }
 
 function getStepStatus(value: string | undefined, now: number) {
   if (!value) return "wait";
   return new Date(value).getTime() <= now ? "finish" : "wait";
+}
+
+function getStepIcon(title: string) {
+  if (title.includes("시작")) {
+    return { icon: <FlagOutlined />, color: "#1890ff" };
+  }
+  if (title.includes("마감")) {
+    return { icon: <ExclamationOutlined />, color: "#1890ff" };
+  }
+  if (title.includes("발표")) {
+    return { icon: <CheckOutlined />, color: "#1890ff" };
+  }
+  return { icon: <CalendarOutlined />, color: "#1890ff" };
 }
 
 export default function ContestOverviewPage() {
@@ -35,10 +54,10 @@ export default function ContestOverviewPage() {
       ["참가 신청 마감", contest.registrationDeadlineAt],
       ...(contest.hasPreliminary
         ? [
-            ["예선 시작", contest.preliminaryStartAt],
-            ["예선 마감", contest.preliminaryEndAt],
-            ["예선 결과 발표", contest.preliminaryResultAt],
-          ]
+          ["예선 시작", contest.preliminaryStartAt],
+          ["예선 마감", contest.preliminaryEndAt],
+          ["예선 결과 발표", contest.preliminaryResultAt],
+        ]
         : []),
       ["본선 시작", contest.finalStartAt],
       ["본선 마감", contest.finalEndAt],
@@ -52,13 +71,13 @@ export default function ContestOverviewPage() {
     }));
   }, [contest, now]);
 
-  const currentStep = Math.max(
-    0,
-    scheduleItems.findIndex((item) => item.status === "wait")
-  );
-  const current =
-    currentStep === -1 ? Math.max(0, scheduleItems.length - 1) : currentStep;
-  const nextSchedule = scheduleItems[current];
+  const currentIndex = (() => {
+    const nextIndex = scheduleItems.findIndex((item) => item.status === "wait");
+    if (nextIndex === -1) return scheduleItems.length > 0 ? scheduleItems.length - 1 : 0;
+    return nextIndex;
+  })();
+
+  const nextSchedule = scheduleItems[currentIndex + 1] ?? scheduleItems[currentIndex] ?? null;
 
   const scrollToHash = (hash: string) => {
     window.location.hash = hash;
@@ -117,12 +136,61 @@ export default function ContestOverviewPage() {
       </Card>
 
       <Card id="schedule" title="일정">
-        <Steps
-          type="navigation"
+        <Table
+          columns={[
+            {
+              title: "단계",
+              dataIndex: "title",
+              key: "title",
+              render: (text) => (
+                <Space size={8}>
+                  <div style={{ fontSize: 14, color: getStepIcon(text).color }}>
+                    {getStepIcon(text).icon}
+                  </div>
+                  <Text>{text}</Text>
+                </Space>
+              ),
+            },
+            {
+              title: "일시",
+              dataIndex: "description",
+              key: "description",
+              render: (text) => <Text type="secondary">{text}</Text>,
+            },
+            {
+              title: "상태",
+              dataIndex: "status",
+              key: "status",
+              render: (status) => {
+                const statusMap = {
+                  finish: { label: "완료", color: "#52c41a" },
+                  wait: { label: "대기", color: "#1890ff" },
+                };
+                const statusInfo = statusMap[status as keyof typeof statusMap] || { label: "-", color: "#999" };
+                return (
+                  <div
+                    style={{
+                      display: "inline-block",
+                      padding: "4px 12px",
+                      borderRadius: 4,
+                      background: `${statusInfo.color}20`,
+                      color: statusInfo.color,
+                      fontSize: 12,
+                    }}
+                  >
+                    {statusInfo.label}
+                  </div>
+                );
+              },
+            },
+          ]}
+          dataSource={scheduleItems.map((item, index) => ({
+            ...item,
+            key: index,
+          }))}
+          pagination={false}
           size="small"
-          current={current}
-          responsive
-          items={scheduleItems}
+          showHeader={false}
         />
       </Card>
 

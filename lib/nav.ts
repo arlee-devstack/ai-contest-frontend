@@ -10,7 +10,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "/contests", label: "경진대회", href: "/contests", allow: ["GUEST", "USER", "ADMIN"] },
-  { key: "/admin", label: "관리", href: "/admin/contests", allow: ["ADMIN"] },
+  { key: "/admin", label: "관리", href: "/admin", allow: ["ADMIN"] },
 ];
 
 export function buildMenuItems(

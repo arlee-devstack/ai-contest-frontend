@@ -39,6 +39,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const visibleNav = NAV_ITEMS.filter((it) => it.allow.includes(role));
   const selectedKey = getSelectedKey(pathname, visibleNav.map((v) => v.key));
+  const isAdminPage = pathname.startsWith("/admin");
 
   const handleLogout = () => {
     const next = encodeURIComponent(window.location.origin + "/");
@@ -154,17 +155,31 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </Header>
 
-      <Content style={{ padding: 24 }}>
-        <div className="page">{children}</div>
+      <Content style={{ padding: isAdminPage ? 0 : 24 }}>
+        <div
+          className="page"
+          style={
+            isAdminPage
+              ? {
+                  maxWidth: "none",
+                  margin: 0,
+                  padding: 0,
+                }
+              : undefined
+          }
+        >
+          {children}
+        </div>
       </Content>
 
-      <Footer
-        style={{
-          marginTop: "auto",
-          padding: 0,
-          background: "#eef2f6",
-        }}
-      >
+      {isAdminPage ? null : (
+        <Footer
+          style={{
+            marginTop: "auto",
+            padding: 0,
+            background: "#eef2f6",
+          }}
+        >
         <div
           style={{
             maxWidth: 1200,
@@ -238,7 +253,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             © 2026 DevStack. All rights reserved.
           </Text>
         </div>
-      </Footer>
+        </Footer>
+      )}
     </Layout>
   );
 }

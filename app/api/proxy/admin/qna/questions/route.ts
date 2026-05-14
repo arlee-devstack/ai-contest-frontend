@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api/apiFetch.server";
 
-type Params = {
-  params: Promise<{ questionId: string }>;
-};
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const qs = new URLSearchParams();
+  const contestId = searchParams.get("contest_id");
+  if (contestId) qs.set("contest_id", contestId);
 
-export async function GET(_req: NextRequest, ctx: Params) {
-  const { questionId } = await ctx.params;
+  const path = qs.toString()
+    ? `/admin/qna/questions?${qs.toString()}`
+    : "/admin/qna/questions";
 
-  const result = await apiFetch(`/qna/${questionId}`, {
+  const result = await apiFetch(path, {
     method: "GET",
     auth: true,
   });
@@ -18,42 +21,6 @@ export async function GET(_req: NextRequest, ctx: Params) {
   }
 
   const res = NextResponse.json(result.data);
-  result.setCookies.forEach((cookie) => res.headers.append("set-cookie", cookie));
-  return res;
-}
-
-export async function PATCH(req: NextRequest, ctx: Params) {
-  const { questionId } = await ctx.params;
-  const body = await req.json();
-
-  const result = await apiFetch(`/qna/${questionId}`, {
-    method: "PATCH",
-    auth: true,
-    body,
-  });
-
-  if (!result.ok) {
-    return NextResponse.json(result.error, { status: result.status });
-  }
-
-  const res = NextResponse.json(result.data);
-  result.setCookies.forEach((cookie) => res.headers.append("set-cookie", cookie));
-  return res;
-}
-
-export async function DELETE(_req: NextRequest, ctx: Params) {
-  const { questionId } = await ctx.params;
-
-  const result = await apiFetch(`/qna/${questionId}`, {
-    method: "DELETE",
-    auth: true,
-  });
-
-  if (!result.ok) {
-    return NextResponse.json(result.error, { status: result.status });
-  }
-
-  const res = new NextResponse(null, { status: 204 });
   result.setCookies.forEach((cookie) => res.headers.append("set-cookie", cookie));
   return res;
 }

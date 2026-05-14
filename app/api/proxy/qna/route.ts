@@ -28,7 +28,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
+  const contentType = req.headers.get("content-type") ?? "";
+  const body = contentType.includes("multipart/form-data")
+    ? await req.formData()
+    : await req.json();
 
   const result = await apiFetch("/qna", {
     method: "POST",

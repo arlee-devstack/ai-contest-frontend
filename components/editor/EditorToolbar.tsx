@@ -1,6 +1,6 @@
 "use client";
 
-import { Editor } from "@tiptap/react";
+import { Editor, useEditorState } from "@tiptap/react";
 import {
   Bold,
   Italic,
@@ -10,12 +10,14 @@ import {
   Undo2,
   Redo2,
   ImagePlus,
+  Link as LinkIcon,
   List,
   ListOrdered,
   ChevronDown,
+  Unlink,
 } from "lucide-react";
 import { Button, Select, Space, Tooltip } from "antd";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 type Props = {
@@ -24,15 +26,57 @@ type Props = {
 
 type HeadingOption = "paragraph" | "h1" | "h2" | "h3";
 
-async function uploadEditorImage(file: File): Promise<string> {
+type ToolbarState = {
+  headingValue: HeadingOption;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  code: boolean;
+  codeBlock: boolean;
+  link: boolean;
+  bulletList: boolean;
+  orderedList: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+};
+
+const emptyToolbarState: ToolbarState = {
+  headingValue: "paragraph",
+  bold: false,
+  italic: false,
+  underline: false,
+  code: false,
+  codeBlock: false,
+  link: false,
+  bulletList: false,
+  orderedList: false,
+  canUndo: false,
+  canRedo: false,
+};
+
+type EditorUploadResponse = {
+  url: string;
+  key: string;
+  filename: string;
+  content_type: string;
+  size: number;
+};
+
+async function uploadEditorFile(file: File): Promise<EditorUploadResponse> {
   const formData = new FormData();
   formData.append("file", file);
 
-  const data = await apiFetchClient<{ url: string }>("/api/uploads/editor-image", {
+  return apiFetchClient<EditorUploadResponse>("/api/uploads/editor-image", {
     method: "POST",
     body: formData,
   });
-  return data.url;
+}
+
+function normalizeUrl(url: string) {
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+  if (/^(https?:|mailto:|tel:|#|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
 }
 
 function IconButton({
@@ -51,46 +95,104 @@ function IconButton({
   return (
     <Tooltip title={title}>
       <Button
-        type={active ? "primary" : "default"}
-        ghost={active}
+        type="default"
         disabled={disabled}
         onClick={onClick}
-        icon={icon}
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 10,
+          width: 30,
+          height: 30,
+          padding: 0,
+          borderRadius: 8,
+          color: active ? "#ffffff" : "#1f1f1f",
+          background: active ? "#004190" : "transparent",
+          borderColor: active ? "#004190" : "transparent",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
           boxShadow: "none",
+          lineHeight: 1,
         }}
-      />
+      >
+        <span
+          style={{
+            color: active ? "#ffffff" : "#1f1f1f",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 16,
+            height: 16,
+            lineHeight: 1,
+          }}
+        >
+          {icon}
+        </span>
+      </Button>
     </Tooltip>
   );
 }
 
 export default function EditorToolbar({ editor }: Props) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const toolbarState =
+    useEditorState({
+      editor,
+      selector: ({ editor }) => {
+        if (!editor) return emptyToolbarState;
 
-  const headingValue = useMemo<HeadingOption>(() => {
-    if (!editor) return "paragraph";
-    if (editor.isActive("heading", { level: 1 })) return "h1";
-    if (editor.isActive("heading", { level: 2 })) return "h2";
-    if (editor.isActive("heading", { level: 3 })) return "h3";
-    return "paragraph";
-  }, [editor, editor?.state]);
+        const headingValue: HeadingOption = editor.isActive("heading", { level: 1 })
+          ? "h1"
+          : editor.isActive("heading", { level: 2 })
+            ? "h2"
+            : editor.isActive("heading", { level: 3 })
+              ? "h3"
+              : "paragraph";
+
+        return {
+          headingValue,
+          bold: editor.isActive("bold"),
+          italic: editor.isActive("italic"),
+          underline: editor.isActive("underline"),
+          code: editor.isActive("code"),
+          codeBlock: editor.isActive("codeBlock"),
+          link: editor.isActive("link"),
+          bulletList: editor.isActive("bulletList"),
+          orderedList: editor.isActive("orderedList"),
+          canUndo: editor.can().chain().focus().undo().run(),
+          canRedo: editor.can().chain().focus().redo().run(),
+        };
+      },
+    }) ?? emptyToolbarState;
 
   if (!editor) return null;
 
   const insertImage = async (file: File) => {
     try {
-      const imageUrl = await uploadEditorImage(file);
-      editor.chain().focus().setImage({ src: imageUrl, alt: file.name }).run();
+      const uploaded = await uploadEditorFile(file);
+      editor.chain().focus().setImage({ src: uploaded.url, alt: file.name }).run();
     } catch (error) {
       console.error(error);
       alert("이미지 업로드 중 오류가 발생했습니다.");
     }
+  };
+
+  const handleLink = () => {
+    const currentHref = editor.getAttributes("link").href as string | undefined;
+    const rawUrl = window.prompt("링크 URL을 입력하세요.", currentHref ?? "https://");
+
+    if (rawUrl === null) return;
+
+    const href = normalizeUrl(rawUrl);
+    if (!href) {
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      return;
+    }
+
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
+      .setLink({ href, target: "_blank", rel: "noopener noreferrer" })
+      .run();
   };
 
   const handleHeadingChange = (value: HeadingOption) => {
@@ -122,28 +224,29 @@ export default function EditorToolbar({ editor }: Props) {
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12,
+        gap: 8,
         flexWrap: "wrap",
-        padding: 12,
-        border: "1px solid #d9d9d9",
+        padding: "8px 12px",
+        border: "1px solid #edf0f2",
         borderBottom: 0,
         borderRadius: "12px 12px 0 0",
-        background: "#fafafa",
+        background: "#fbfbfc",
       }}
     >
       <div
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: 4,
           flexWrap: "wrap",
         }}
       >
         <Select
-          value={headingValue}
+          value={toolbarState.headingValue}
           onChange={handleHeadingChange}
           suffixIcon={<ChevronDown size={16} />}
-          style={{ width: 130 }}
+          size="middle"
+          style={{ width: 112 }}
           options={[
             { label: "일반", value: "paragraph" },
             { label: "H1", value: "h1" },
@@ -152,82 +255,96 @@ export default function EditorToolbar({ editor }: Props) {
           ]}
         />
 
-        <Space size={8}>
+        <Space size={4}>
           <IconButton
             title="굵게"
-            active={editor.isActive("bold")}
+            active={toolbarState.bold}
             onClick={() => editor.chain().focus().toggleBold().run()}
-            icon={<Bold size={16} />}
+            icon={<Bold size={15} />}
           />
 
           <IconButton
             title="기울임"
-            active={editor.isActive("italic")}
+            active={toolbarState.italic}
             onClick={() => editor.chain().focus().toggleItalic().run()}
-            icon={<Italic size={16} />}
+            icon={<Italic size={15} />}
           />
 
           <IconButton
             title="밑줄"
-            active={editor.isActive("underline")}
+            active={toolbarState.underline}
             onClick={() => editor.chain().focus().toggleUnderline().run()}
-            icon={<UnderlineIcon size={16} />}
+            icon={<UnderlineIcon size={15} />}
           />
         </Space>
 
         <div
           style={{
             width: 1,
-            height: 24,
-            background: "#e5e7eb",
-            margin: "0 4px",
+            height: 20,
+            background: "#edf0f2",
+            margin: "0 2px",
           }}
         />
 
-        <Space size={8}>
+        <Space size={4}>
           <IconButton
             title="인라인 코드"
-            active={editor.isActive("code")}
+            active={toolbarState.code}
             onClick={() => editor.chain().focus().toggleCode().run()}
-            icon={<Code size={16} />}
+            icon={<Code size={15} />}
           />
 
           <IconButton
             title="코드 블록"
-            active={editor.isActive("codeBlock")}
+            active={toolbarState.codeBlock}
             onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-            icon={<SquareTerminal size={16} />}
+            icon={<SquareTerminal size={15} />}
+          />
+
+          <IconButton
+            title="링크"
+            active={toolbarState.link}
+            onClick={handleLink}
+            icon={<LinkIcon size={15} />}
+          />
+
+          <IconButton
+            title="링크 해제"
+            disabled={!toolbarState.link}
+            onClick={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}
+            icon={<Unlink size={15} />}
           />
         </Space>
 
         <div
           style={{
             width: 1,
-            height: 24,
-            background: "#e5e7eb",
-            margin: "0 4px",
+            height: 20,
+            background: "#edf0f2",
+            margin: "0 2px",
           }}
         />
 
-        <Space size={8}>
+        <Space size={4}>
           <IconButton
             title="글머리 목록"
-            active={editor.isActive("bulletList")}
+            active={toolbarState.bulletList}
             onClick={() => editor.chain().focus().toggleBulletList().run()}
-            icon={<List size={16} />}
+            icon={<List size={15} />}
           />
 
           <IconButton
             title="번호 목록"
-            active={editor.isActive("orderedList")}
+            active={toolbarState.orderedList}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            icon={<ListOrdered size={16} />}
+            icon={<ListOrdered size={15} />}
           />
 
           <IconButton
             title="이미지 첨부"
-            onClick={() => fileInputRef.current?.click()}
-            icon={<ImagePlus size={16} />}
+            onClick={() => imageInputRef.current?.click()}
+            icon={<ImagePlus size={15} />}
           />
         </Space>
       </div>
@@ -236,27 +353,27 @@ export default function EditorToolbar({ editor }: Props) {
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: 6,
           marginLeft: "auto",
         }}
       >
         <IconButton
           title="뒤로가기"
-          disabled={!editor.can().chain().focus().undo().run()}
+          disabled={!toolbarState.canUndo}
           onClick={() => editor.chain().focus().undo().run()}
-          icon={<Undo2 size={16} />}
+          icon={<Undo2 size={15} />}
         />
 
         <IconButton
           title="앞으로가기"
-          disabled={!editor.can().chain().focus().redo().run()}
+          disabled={!toolbarState.canRedo}
           onClick={() => editor.chain().focus().redo().run()}
-          icon={<Redo2 size={16} />}
+          icon={<Redo2 size={15} />}
         />
       </div>
 
       <input
-        ref={fileInputRef}
+        ref={imageInputRef}
         type="file"
         accept="image/*"
         hidden
@@ -272,6 +389,7 @@ export default function EditorToolbar({ editor }: Props) {
           }
         }}
       />
+
     </div>
   );
 }

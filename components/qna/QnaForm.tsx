@@ -1,9 +1,22 @@
 // components/qna/QnaForm.tsx
 "use client";
 
-import { Form, Input, Switch, Button, Space, message } from "antd";
-import { useEffect } from "react";
+import { App, Form, Input, Switch, Button, Space, Upload, Typography } from "antd";
+import { UploadOutlined } from "@ant-design/icons";
+import type { UploadFile } from "antd/es/upload/interface";
+import { useState } from "react";
 import RichTextEditor from "@/components/editor/RichTextEditor";
+
+const { Text } = Typography;
+const MAX_ATTACHMENT_SIZE_BYTES = 100 * 1024 * 1024;
+const MAX_ATTACHMENT_SIZE_LABEL = "100MB";
+
+type QnaFormValues = {
+  title: string;
+  content: string;
+  is_private: boolean;
+  files?: File[];
+};
 
 type Props = {
   initialValues?: {
@@ -11,20 +24,24 @@ type Props = {
     content?: string;
     is_private?: boolean;
   };
-  onSubmit: (values: {
-    title: string;
-    content: string;
-    is_private: boolean;
-  }) => Promise<void>;
+  onSubmit: (values: QnaFormValues) => Promise<void>;
   loading?: boolean;
 };
+
+function getFilesFromUploadList(fileList: UploadFile[]): File[] {
+  return fileList.flatMap((file) =>
+    file.originFileObj ? [file.originFileObj as File] : []
+  );
+}
 
 export default function QnaForm({
   initialValues,
   onSubmit,
   loading,
 }: Props) {
+  const { message } = App.useApp();
   const [form] = Form.useForm();
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
 
   const content = Form.useWatch("content", form);
 
@@ -34,12 +51,15 @@ export default function QnaForm({
     return text.length === 0;
   };
 
-  const handleFinish = async (values: any) => {
+  const handleFinish = async (values: QnaFormValues) => {
     if (isEmptyHtml(values.content)) {
       message.error("내용을 입력해주세요.");
       return;
     }
-    await onSubmit(values);
+    await onSubmit({
+      ...values,
+      files: getFilesFromUploadList(fileList),
+    });
   };
 
   return (
@@ -74,6 +94,26 @@ export default function QnaForm({
 
       <Form.Item name="is_private" valuePropName="checked">
         <Switch checkedChildren="비공개" unCheckedChildren="공개" />
+      </Form.Item>
+
+      <Form.Item label="첨부파일">
+        <Upload
+          multiple
+          beforeUpload={(file) => {
+            if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
+              message.error(`파일은 ${MAX_ATTACHMENT_SIZE_LABEL} 이하만 첨부할 수 있습니다.`);
+              return Upload.LIST_IGNORE;
+            }
+            return false;
+          }}
+          fileList={fileList}
+          onChange={({ fileList: nextFileList }) => setFileList(nextFileList)}
+        >
+          <Button icon={<UploadOutlined />}>파일 선택</Button>
+        </Upload>
+        <Text type="secondary">
+          파일당 최대 {MAX_ATTACHMENT_SIZE_LABEL}까지 첨부할 수 있습니다.
+        </Text>
       </Form.Item>
 
       <Space>

@@ -1,6 +1,18 @@
 "use client";
 
-import { Button, Card, Input, Modal, Space, Table, Tag, Typography, message } from "antd";
+import {
+  Button,
+  Card,
+  Col,
+  Input,
+  Modal,
+  Row,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  message,
+} from "antd";
 import type { TablePaginationConfig } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { PlusOutlined } from "@ant-design/icons";
@@ -22,6 +34,7 @@ export default function ContestList() {
   const [loading, setLoading] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
+  const [summaryRows, setSummaryRows] = useState<Row[]>([]);
   const [pagination, setPagination] = useState<TablePaginationConfig>({
     current: 1,
     pageSize: 10,
@@ -37,6 +50,7 @@ export default function ContestList() {
       message.success("경진대회를 생성했습니다.");
       setCreateOpen(false);
       void fetchData({ current: 1 });
+      void fetchSummary();
     },
     onError: (error) => {
       message.error(error instanceof Error ? error.message : "경진대회 생성에 실패했습니다.");
@@ -93,16 +107,61 @@ export default function ContestList() {
     }
   };
 
+  const fetchSummary = async () => {
+    const res = await listAdminContests({
+      page: 1,
+      pageSize: 10000,
+    });
+    setSummaryRows(res.items);
+  };
+
   useEffect(() => {
     fetchData({ current: 1 });
+    void fetchSummary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onSearch = () => fetchData({ current: 1 });
 
   return (
-    <Card style={{ borderRadius: 12 }} bodyStyle={{ padding: 24 }}>
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Row gutter={[12, 12]}>
+        <Col xs={24} sm={12} xl={6}>
+          <Card>
+            <Typography.Text type="secondary">전체 대회</Typography.Text>
+            <Typography.Title level={3} style={{ margin: "6px 0 0" }}>
+              {summaryRows.length}
+            </Typography.Title>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} xl={6}>
+          <Card>
+            <Typography.Text type="secondary">진행중</Typography.Text>
+            <Typography.Title level={3} style={{ margin: "6px 0 0" }}>
+              {summaryRows.filter((row) => row.status === "ONGOING").length}
+            </Typography.Title>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} xl={6}>
+          <Card>
+            <Typography.Text type="secondary">예정</Typography.Text>
+            <Typography.Title level={3} style={{ margin: "6px 0 0" }}>
+              {summaryRows.filter((row) => row.status === "UPCOMING").length}
+            </Typography.Title>
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} xl={6}>
+          <Card>
+            <Typography.Text type="secondary">종료</Typography.Text>
+            <Typography.Title level={3} style={{ margin: "6px 0 0" }}>
+              {summaryRows.filter((row) => row.status === "ENDED").length}
+            </Typography.Title>
+          </Card>
+        </Col>
+      </Row>
+
+      <Card style={{ borderRadius: 12 }} bodyStyle={{ padding: 24 }}>
+        <Space direction="vertical" size={16} style={{ width: "100%" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <Typography.Title level={3} style={{ margin: 0, flex: 1 }}>
             경진대회 목록
@@ -135,23 +194,24 @@ export default function ContestList() {
             onClick: () => router.push(`/admin/contests/${record.id}`),
           })}
         />
-      </Space>
+        </Space>
 
-      <Modal
-        title="경진대회 생성"
-        open={createOpen}
-        onCancel={() => setCreateOpen(false)}
-        footer={null}
-        width={900}
-        destroyOnHidden
-      >
-        <ContestForm
-          submitLabel="생성"
-          submitting={createMutation.isPending}
-          onSubmit={(payload) => createMutation.mutate(payload)}
+        <Modal
+          title="경진대회 생성"
+          open={createOpen}
           onCancel={() => setCreateOpen(false)}
-        />
-      </Modal>
-    </Card>
+          footer={null}
+          width={900}
+          destroyOnHidden
+        >
+          <ContestForm
+            submitLabel="생성"
+            submitting={createMutation.isPending}
+            onSubmit={(payload) => createMutation.mutate(payload)}
+            onCancel={() => setCreateOpen(false)}
+          />
+        </Modal>
+      </Card>
+    </Space>
   );
 }

@@ -24,7 +24,10 @@ export async function GET(_req: NextRequest, ctx: Params) {
 
 export async function PATCH(req: NextRequest, ctx: Params) {
   const { questionId } = await ctx.params;
-  const body = await req.json();
+  const contentType = req.headers.get("content-type") ?? "";
+  const body = contentType.includes("multipart/form-data")
+    ? await req.formData()
+    : await req.json();
 
   const result = await apiFetch(`/qna/${questionId}`, {
     method: "PATCH",

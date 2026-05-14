@@ -57,16 +57,16 @@ export default function RichTextEditor({
         }
 
         .notice-editor .notice-editor-body {
-          border: 1px solid #d9d9d9;
+          border: 1px solid #edf0f2;
           border-top: none;
           border-radius: 0 0 12px 12px;
           background: #fff;
-          padding: 16px 18px;
+          padding: 22px 28px;
           transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .notice-editor .notice-editor-body.read-only {
-          border-top: 1px solid #d9d9d9;
+          border-top: 1px solid #edf0f2;
           border-radius: 12px;
         }
 
@@ -78,7 +78,7 @@ export default function RichTextEditor({
         .notice-editor-content {
           min-height: inherit;
           outline: none;
-          font-size: 15px;
+          font-size: 14px;
           line-height: 1.75;
           color: #1f1f1f;
           word-break: break-word;
@@ -139,6 +139,12 @@ export default function RichTextEditor({
           height: auto;
           border-radius: 10px;
           margin: 12px 0;
+        }
+
+        .notice-editor-content a {
+          color: #004190;
+          text-decoration: underline;
+          text-underline-offset: 3px;
         }
 
         .notice-editor-content p.is-editor-empty:first-child::before {
