@@ -16,6 +16,8 @@ export interface PrelimChoice {
 export interface PrelimQuestion {
   id: string;
   question_text: string;
+  image_key?: string | null;
+  image_url?: string | null;
   order_no: number;
   is_active?: boolean;
   choices: PrelimChoice[];
@@ -45,6 +47,8 @@ export interface ApiPrelimChoice {
 export interface ApiPrelimQuestion {
   id: number;
   question_text: string;
+  image_key?: string | null;
+  image_url?: string | null;
   order_no: number;
   is_active: boolean;
   choices: ApiPrelimChoice[];
@@ -75,6 +79,8 @@ export interface SavePrelimChoicePayload {
 export interface SavePrelimQuestionPayload {
   id?: number;
   question_text: string;
+  image_key?: string | null;
+  image_url?: string | null;
   order_no: number;
   is_active: boolean;
   choices: SavePrelimChoicePayload[];

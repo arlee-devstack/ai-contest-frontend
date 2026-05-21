@@ -92,6 +92,8 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           questions: questions.map((q) => ({
             id: String(q.id),
             question_text: q.question_text,
+            image_key: q.image_key ?? null,
+            image_url: q.image_url ?? null,
             order_no: q.order_no,
             is_active: q.is_active ?? true,
             choices: q.choices.map((c) => ({
@@ -126,6 +128,8 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           is_active: true,
           questions: quiz.questions.map((question, qIdx) => ({
             question_text: question.question_text,
+            image_key: question.image_key ?? null,
+            image_url: question.image_url ?? null,
             order_no: question.order_no ?? qIdx + 1,
             choices: question.choices.map((choice, cIdx) => ({
               choice_text: choice.choice_text,
@@ -144,6 +148,8 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           questions: quiz.questions.map((question, qIdx) => ({
             id: question.id ? Number(question.id) : undefined,
             question_text: question.question_text,
+            image_key: question.image_key ?? null,
+            image_url: question.image_url ?? null,
             order_no: question.order_no ?? qIdx + 1,
             is_active: question.is_active ?? true,
             choices: question.choices.map((choice, cIdx) => ({

@@ -24,6 +24,7 @@ export interface StudentPrelimQuizChoice {
 export interface StudentPrelimQuizQuestion {
   id: number;
   question_text: string;
+  image_url?: string | null;
   order_no: number;
   choices: StudentPrelimQuizChoice[];
 }
@@ -45,13 +46,14 @@ export interface StudentPrelimQuizStartResponse {
 }
 
 export interface SavePrelimAnswerPayload {
-  choice_id: number;
+  choice_ids: number[];
 }
 
 export interface SavePrelimAnswerResponse {
   submission_id: number;
   question_id: number;
-  choice_id: number;
+  choice_id: number | null;
+  choice_ids: number[];
   saved: boolean;
 }
 
@@ -63,7 +65,8 @@ export type StudentPrelimSubmissionStatus =
 
 export interface StudentPrelimSubmissionAnswer {
   question_id: number;
-  choice_id: number;
+  choice_id: number | null;
+  choice_ids: number[];
 }
 
 export interface StudentPrelimQuizSubmission {

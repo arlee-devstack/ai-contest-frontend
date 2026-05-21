@@ -1,8 +1,50 @@
 "use client";
 
-import { Modal, Form, Input, Radio, Space } from "antd";
-import { useEffect } from "react";
+import {
+  Modal,
+  Form,
+  Input,
+  Checkbox,
+  Space,
+  Upload,
+  Button,
+  Image,
+  message,
+} from "antd";
+import { useEffect, useState } from "react";
 import type { PrelimQuestion } from "./types";
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
+
+const CHOICE_COUNT = 5;
+const CHOICE_NUMBERS = Array.from({ length: CHOICE_COUNT }, (_, index) => index + 1);
+
+type PrelimQuestionImageUploadResponse = {
+  url: string;
+  key: string;
+  filename: string;
+  content_type: string;
+  size: number;
+};
+
+type UploadedQuestionImage = Pick<
+  PrelimQuestionImageUploadResponse,
+  "url" | "key" | "filename"
+>;
+
+async function uploadPrelimQuestionImage(
+  file: File
+): Promise<PrelimQuestionImageUploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return apiFetchClient<PrelimQuestionImageUploadResponse>(
+    "/api/uploads/prelim-question-image",
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+}
 
 interface Props {
   open: boolean;
@@ -10,6 +52,8 @@ interface Props {
   onCancel: () => void;
   onSubmit: (question: {
     question_text: string;
+    image_key?: string | null;
+    image_url?: string | null;
     choices: { choice_text: string; is_correct: boolean }[];
   }) => void;
 }
@@ -20,7 +64,8 @@ interface FormValues {
   choice2: string;
   choice3: string;
   choice4: string;
-  correctIndex: number;
+  choice5: string;
+  correctIndexes: number[];
 }
 
 export default function PrelimQuestionStepForm({
@@ -30,12 +75,16 @@ export default function PrelimQuestionStepForm({
   onSubmit,
 }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const [uploadedImage, setUploadedImage] =
+    useState<UploadedQuestionImage | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     if (open) {
       if (initialValue) {
-        const correctIndex =
-          initialValue.choices.findIndex((choice) => choice.is_correct) + 1;
+        const correctIndexes = initialValue.choices
+          .map((choice, index) => (choice.is_correct ? index + 1 : null))
+          .filter((choiceNumber): choiceNumber is number => choiceNumber !== null);
 
         form.setFieldsValue({
           question_text: initialValue.question_text,
@@ -43,26 +92,61 @@ export default function PrelimQuestionStepForm({
           choice2: initialValue.choices[1]?.choice_text || "",
           choice3: initialValue.choices[2]?.choice_text || "",
           choice4: initialValue.choices[3]?.choice_text || "",
-          correctIndex,
+          choice5: initialValue.choices[4]?.choice_text || "",
+          correctIndexes: correctIndexes.length > 0 ? correctIndexes : [1],
         });
+        setUploadedImage(
+          initialValue.image_key && initialValue.image_url
+            ? {
+                key: initialValue.image_key,
+                url: initialValue.image_url,
+                filename: "문제 이미지",
+              }
+            : null
+        );
       } else {
         form.resetFields();
-        form.setFieldsValue({ correctIndex: 1 });
+        form.setFieldsValue({ correctIndexes: [1] });
+        setUploadedImage(null);
       }
     }
   }, [open, initialValue, form]);
+
+  const handleImageUpload = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      message.warning("이미지 파일만 업로드할 수 있습니다.");
+      return;
+    }
+
+    setUploadingImage(true);
+
+    try {
+      const uploaded = await uploadPrelimQuestionImage(file);
+      setUploadedImage({
+        key: uploaded.key,
+        url: uploaded.url,
+        filename: uploaded.filename,
+      });
+      message.success("문제 이미지가 업로드되었습니다.");
+    } catch (error) {
+      console.error(error);
+      message.error("문제 이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleOk = async () => {
     const values = await form.validateFields();
 
     onSubmit({
       question_text: values.question_text,
-      choices: [
-        { choice_text: values.choice1, is_correct: values.correctIndex === 1 },
-        { choice_text: values.choice2, is_correct: values.correctIndex === 2 },
-        { choice_text: values.choice3, is_correct: values.correctIndex === 3 },
-        { choice_text: values.choice4, is_correct: values.correctIndex === 4 },
-      ],
+      image_key: uploadedImage?.key ?? null,
+      image_url: uploadedImage?.url ?? null,
+      choices: CHOICE_NUMBERS.map((choiceNumber) => ({
+        choice_text: values[`choice${choiceNumber}` as keyof FormValues] as string,
+        is_correct: values.correctIndexes.includes(choiceNumber),
+      })),
     });
   };
 
@@ -85,53 +169,77 @@ export default function PrelimQuestionStepForm({
           <Input.TextArea rows={4} placeholder="문제 내용을 입력하세요." />
         </Form.Item>
 
+        <Form.Item label="문제 이미지">
+          <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+            {uploadedImage && (
+              <Image
+                alt="문제 이미지"
+                src={uploadedImage.url}
+                style={{ maxHeight: 240, objectFit: "contain" }}
+              />
+            )}
+
+            <Space wrap>
+              <Upload
+                accept="image/*"
+                beforeUpload={async (file) => {
+                  await handleImageUpload(file);
+                  return Upload.LIST_IGNORE;
+                }}
+                disabled={uploadingImage}
+                showUploadList={false}
+              >
+                <Button loading={uploadingImage}>이미지 업로드</Button>
+              </Upload>
+
+              {uploadedImage && (
+                <Button danger onClick={() => setUploadedImage(null)}>
+                  이미지 삭제
+                </Button>
+              )}
+            </Space>
+          </Space>
+        </Form.Item>
+
         <Space orientation="vertical" size={0} style={{ width: "100%" }}>
-          <Form.Item
-            label="선택지 1"
-            name="choice1"
-            rules={[{ required: true, message: "선택지 1을 입력해 주세요." }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="선택지 2"
-            name="choice2"
-            rules={[{ required: true, message: "선택지 2를 입력해 주세요." }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="선택지 3"
-            name="choice3"
-            rules={[{ required: true, message: "선택지 3을 입력해 주세요." }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="선택지 4"
-            name="choice4"
-            rules={[{ required: true, message: "선택지 4를 입력해 주세요." }]}
-          >
-            <Input />
-          </Form.Item>
+          {CHOICE_NUMBERS.map((choiceNumber) => (
+            <Form.Item
+              key={choiceNumber}
+              label={`선택지 ${choiceNumber}`}
+              name={`choice${choiceNumber}`}
+              rules={[
+                {
+                  required: true,
+                  message: `선택지 ${choiceNumber}을 입력해 주세요.`,
+                },
+              ]}
+            >
+              <Input />
+            </Form.Item>
+          ))}
         </Space>
 
         <Form.Item
           label="정답 선택"
-          name="correctIndex"
-          rules={[{ required: true, message: "정답을 선택해 주세요." }]}
+          name="correctIndexes"
+          rules={[
+            {
+              type: "array",
+              min: 1,
+              required: true,
+              message: "정답을 하나 이상 선택해 주세요.",
+            },
+          ]}
         >
-          <Radio.Group>
+          <Checkbox.Group>
             <Space orientation="vertical">
-              <Radio value={1}>선택지 1</Radio>
-              <Radio value={2}>선택지 2</Radio>
-              <Radio value={3}>선택지 3</Radio>
-              <Radio value={4}>선택지 4</Radio>
+              {CHOICE_NUMBERS.map((choiceNumber) => (
+                <Checkbox key={choiceNumber} value={choiceNumber}>
+                  선택지 {choiceNumber}
+                </Checkbox>
+              ))}
             </Space>
-          </Radio.Group>
+          </Checkbox.Group>
         </Form.Item>
       </Form>
     </Modal>

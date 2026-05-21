@@ -46,7 +46,7 @@ export async function savePrelimAnswer(
   submissionId: number | string,
   questionId: number | string,
   payload: {
-    choice_id: number;
+    choice_ids: number[];
   }
 ) {
   return apiFetchClient<SavePrelimAnswerResponse>(

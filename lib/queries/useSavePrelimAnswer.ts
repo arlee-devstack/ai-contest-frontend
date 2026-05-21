@@ -8,14 +8,14 @@ export function useSavePrelimAnswer() {
     mutationFn: ({
       submissionId,
       questionId,
-      choiceId,
+      choiceIds,
     }: {
       submissionId: number | string;
       questionId: number | string;
-      choiceId: number;
+      choiceIds: number[];
     }) =>
       savePrelimAnswer(submissionId, questionId, {
-        choice_id: choiceId,
+        choice_ids: choiceIds,
       }),
   });
 }

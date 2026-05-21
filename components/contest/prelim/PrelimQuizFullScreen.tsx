@@ -67,7 +67,7 @@ export default function PrelimQuizFullScreen() {
 
   const [startData, setStartData] =
     useState<StudentPrelimQuizStartResponse | null>(null);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [savingQuestionId, setSavingQuestionId] = useState<number | null>(null);
 
   const saveMutation = useSavePrelimAnswer();
@@ -182,10 +182,10 @@ export default function PrelimQuizFullScreen() {
   const questions = startData?.questions ?? [];
 
   const answeredCount = useMemo(() => {
-    return Object.keys(answers).length;
+    return Object.values(answers).filter((choiceIds) => choiceIds.length > 0).length;
   }, [answers]);
 
-  const handleSelect = async (questionId: number, choiceId: number) => {
+  const handleSelect = async (questionId: number, choiceIds: number[]) => {
     if (!startData?.submission_id) return;
     if (!isAdmin && !phases.canSubmitPrelimQuiz) {
       message.warning("예선 제출 기간이 종료되었습니다.");
@@ -196,7 +196,7 @@ export default function PrelimQuizFullScreen() {
 
     setAnswers((prev) => ({
       ...prev,
-      [questionId]: choiceId,
+      [questionId]: choiceIds,
     }));
 
     setSavingQuestionId(questionId);
@@ -205,7 +205,7 @@ export default function PrelimQuizFullScreen() {
       await saveMutation.mutateAsync({
         submissionId: startData.submission_id,
         questionId,
-        choiceId,
+        choiceIds,
       });
     } catch (error) {
       showApiError(message, error, "답안 저장에 실패했습니다.");
@@ -287,7 +287,7 @@ export default function PrelimQuizFullScreen() {
                   <div key={question.id} id={`question-${question.id}`}>
                     <PrelimQuizQuestionCard
                       question={question}
-                      selectedChoiceId={answers[question.id]}
+                      selectedChoiceIds={answers[question.id]}
                       saving={savingQuestionId === question.id}
                       onSelect={handleSelect}
                     />

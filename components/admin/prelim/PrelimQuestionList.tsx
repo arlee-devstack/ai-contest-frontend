@@ -42,11 +42,25 @@ export default function PrelimQuestionList({
     {
       title: "정답",
       key: "correct",
-      width: 120,
+      width: 180,
       render: (_, record) => {
-        const correctIndex =
-          record.choices.findIndex((choice) => choice.is_correct) + 1;
-        return <Tag color="blue">{correctIndex}번</Tag>;
+        const correctIndexes = record.choices
+          .map((choice, index) => (choice.is_correct ? index + 1 : null))
+          .filter((choiceNumber): choiceNumber is number => choiceNumber !== null);
+
+        if (correctIndexes.length === 0) {
+          return <Tag color="red">미지정</Tag>;
+        }
+
+        return (
+          <Space size={4} wrap>
+            {correctIndexes.map((choiceNumber) => (
+              <Tag key={choiceNumber} color="blue">
+                {choiceNumber}번
+              </Tag>
+            ))}
+          </Space>
+        );
       },
     },
     {

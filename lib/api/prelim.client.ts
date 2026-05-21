@@ -26,6 +26,8 @@ export async function createPrelimQuiz(
     is_active: boolean;
     questions: {
       question_text: string;
+      image_key?: string | null;
+      image_url?: string | null;
       order_no: number;
       choices: {
         choice_text: string;
@@ -84,6 +86,8 @@ export async function createPrelimQuestion(
   quizId: number,
   payload: {
     question_text: string;
+    image_key?: string | null;
+    image_url?: string | null;
     order_no: number;
     choices: {
       choice_text: string;

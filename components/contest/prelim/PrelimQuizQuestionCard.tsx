@@ -1,20 +1,20 @@
 "use client";
 
-import { Card, Radio, Space, Typography } from "antd";
+import { Card, Checkbox, Image, Space, Typography } from "antd";
 import type { StudentPrelimQuizQuestion } from "./types";
 
 const { Text, Paragraph } = Typography;
 
 export default function PrelimQuizQuestionCard({
   question,
-  selectedChoiceId,
+  selectedChoiceIds,
   saving,
   onSelect,
 }: {
   question: StudentPrelimQuizQuestion;
-  selectedChoiceId?: number;
+  selectedChoiceIds?: number[];
   saving?: boolean;
-  onSelect: (questionId: number, choiceId: number) => void;
+  onSelect: (questionId: number, choiceIds: number[]) => void;
 }) {
   return (
     <Card>
@@ -23,22 +23,32 @@ export default function PrelimQuizQuestionCard({
           {question.order_no}. {question.question_text}
         </Paragraph>
 
-        <Radio.Group
-          value={selectedChoiceId}
+        {question.image_url && (
+          <Image
+            alt="문제 이미지"
+            src={question.image_url}
+            style={{ maxHeight: 360, objectFit: "contain" }}
+          />
+        )}
+
+        <Checkbox.Group
+          value={selectedChoiceIds}
           style={{ width: "100%" }}
-          onChange={(e) => onSelect(question.id, e.target.value)}
+          onChange={(checkedValues) =>
+            onSelect(question.id, checkedValues.map(Number))
+          }
         >
           <Space orientation="vertical" size={12} style={{ width: "100%" }}>
             {question.choices.map((choice) => (
-              <Radio key={choice.id} value={choice.id}>
+              <Checkbox key={choice.id} value={choice.id}>
                 {choice.order_no}. {choice.choice_text}
-              </Radio>
+              </Checkbox>
             ))}
           </Space>
-        </Radio.Group>
+        </Checkbox.Group>
 
         <Text type="secondary">
-          {saving ? "저장 중..." : selectedChoiceId ? "저장됨" : "미응답"}
+          {saving ? "저장 중..." : selectedChoiceIds?.length ? "저장됨" : "미응답"}
         </Text>
       </Space>
     </Card>

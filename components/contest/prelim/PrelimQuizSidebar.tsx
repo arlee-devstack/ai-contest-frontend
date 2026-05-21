@@ -11,7 +11,7 @@ export default function PrelimQuizSidebar({
   onGoQuestion,
 }: {
   questions: StudentPrelimQuizQuestion[];
-  answers: Record<number, number>;
+  answers: Record<number, number[]>;
   onGoQuestion: (questionId: number) => void;
 }) {
   return (
@@ -23,7 +23,7 @@ export default function PrelimQuizSidebar({
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {questions.map((q) => {
-            const answered = !!answers[q.id];
+            const answered = (answers[q.id]?.length ?? 0) > 0;
 
             return (
               <Button

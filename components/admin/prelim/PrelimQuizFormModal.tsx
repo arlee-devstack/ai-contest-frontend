@@ -133,6 +133,8 @@ export default function PrelimQuizFormModal({
 
   const handleSubmitQuestion = (payload: {
     question_text: string;
+    image_key?: string | null;
+    image_url?: string | null;
     choices: { choice_text: string; is_correct: boolean }[];
   }) => {
     if (editingQuestion) {
@@ -142,6 +144,8 @@ export default function PrelimQuizFormModal({
         return {
           ...question,
           question_text: payload.question_text,
+          image_key: payload.image_key ?? null,
+          image_url: payload.image_url ?? null,
           choices: payload.choices.map((choice, index) => ({
             id: question.choices[index]?.id ?? makeId(),
             choice_text: choice.choice_text,
@@ -156,6 +160,8 @@ export default function PrelimQuizFormModal({
       const newQuestion: PrelimQuestion = {
         id: makeId(),
         question_text: payload.question_text,
+        image_key: payload.image_key ?? null,
+        image_url: payload.image_url ?? null,
         order_no: questions.length + 1,
         choices: payload.choices.map((choice, index) => ({
           id: makeId(),
@@ -275,8 +281,13 @@ export default function PrelimQuizFormModal({
             dataSource={questions}
             locale={{ emptyText: "문항이 없습니다." }}
             renderItem={(item) => {
-              const correctIndex =
-                item.choices.findIndex((choice) => choice.is_correct) + 1;
+              const correctIndexes = item.choices
+                .map((choice, index) => (choice.is_correct ? index + 1 : null))
+                .filter((choiceNumber): choiceNumber is number => choiceNumber !== null);
+              const correctText =
+                correctIndexes.length > 0
+                  ? correctIndexes.join(", ") + "번"
+                  : "미지정";
 
               return (
                 <List.Item>
@@ -284,7 +295,7 @@ export default function PrelimQuizFormModal({
                     <Text strong>
                       {item.order_no}. {item.question_text}
                     </Text>
-                    <Text type="secondary">정답: {correctIndex}번</Text>
+                    <Text type="secondary">정답: {correctText}</Text>
                   </Space>
                 </List.Item>
               );
