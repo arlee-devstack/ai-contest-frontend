@@ -62,7 +62,7 @@ export default function NoticeListPage() {
   const summaryItems = summaryData?.items ?? [];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%", maxWidth: 1200 }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%", maxWidth: 1200 }}>
       <NoticeListTable
         loading={isLoading}
         notices={notices}

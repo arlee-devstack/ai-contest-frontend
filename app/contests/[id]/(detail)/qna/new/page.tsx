@@ -46,7 +46,7 @@ export default function ContestQnaCreatePage() {
   return (
     <LoginRequired>
       <div style={{ maxWidth: 960, margin: "0 auto" }}>
-        <Space direction="vertical" size={16} style={{ width: "100%", marginBottom: 16 }}>
+        <Space orientation="vertical" size={16} style={{ width: "100%", marginBottom: 16 }}>
           <Button
             type="text"
             icon={<ArrowLeftOutlined />}

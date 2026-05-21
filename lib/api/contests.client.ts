@@ -24,7 +24,6 @@ type ContestDetailApi = {
   is_active: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
-  scoring_image: string | null;
   status: ContestStatus | null;
   created_at: string;
 };
@@ -50,7 +49,6 @@ type ContestItemApi = {
   is_active: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
-  scoring_image: string | null;
   status: ContestStatus | null;
   created_at: string;
 };
@@ -76,7 +74,6 @@ export type ContestDetail = {
   isActive: boolean;
   submissionLimitCount: number;
   submissionLimitResetTime: string;
-  scoringImage?: string;
   status?: ContestStatus | null;
   createdAt: string;
   bannerText?: string;
@@ -103,7 +100,6 @@ export type ContestItem = {
   isActive: boolean;
   submissionLimitCount: number;
   submissionLimitResetTime: string;
-  scoringImage?: string;
   status?: ContestStatus | null;
   createdAt: string;
   shortDescription?: string;
@@ -131,7 +127,6 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     isActive: api.is_active,
     submissionLimitCount: api.submission_limit_count,
     submissionLimitResetTime: api.submission_limit_reset_time,
-    scoringImage: api.scoring_image ?? undefined,
     status: api.status,
     createdAt: api.created_at,
     bannerText: api.title,
@@ -160,7 +155,6 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     isActive: api.is_active,
     submissionLimitCount: api.submission_limit_count,
     submissionLimitResetTime: api.submission_limit_reset_time,
-    scoringImage: api.scoring_image ?? undefined,
     status: api.status,
     createdAt: api.created_at,
     shortDescription: api.summary ?? api.description ?? undefined,

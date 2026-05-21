@@ -89,7 +89,7 @@ export default function PrelimQuestionList({
   ];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
         <Text strong>문항 목록</Text>
         <Button type="primary" onClick={onAdd}>

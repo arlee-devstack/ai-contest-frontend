@@ -14,13 +14,10 @@ import {
   Space,
   Switch,
   TimePicker,
-  Typography,
 } from "antd";
 import type { ContestWritePayload } from "@/lib/api/admin.client";
 import type { ContestDetail, DescriptionFormat } from "@/lib/api/contests.client";
 import RichTextEditor from "@/components/editor/RichTextEditor";
-
-const { Text } = Typography;
 
 dayjs.extend(weekday);
 dayjs.extend(localeData);
@@ -45,7 +42,6 @@ type ContestFormValues = {
   final_result_at?: Dayjs;
   submission_limit_count: number;
   submission_limit_reset_time?: Dayjs;
-  scoring_image?: string;
 };
 
 type ContestFormProps = {
@@ -142,7 +138,6 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     final_result_at: dateValue(contest?.finalResultAt),
     submission_limit_count: contest?.submissionLimitCount ?? 5,
     submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
-    scoring_image: contest?.scoringImage ?? "",
   };
 }
 
@@ -168,7 +163,6 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     submission_limit_count: values.submission_limit_count ?? 5,
     submission_limit_reset_time:
       values.submission_limit_reset_time?.format("HH:mm:ss") ?? "00:00:00",
-    scoring_image: values.scoring_image?.trim() || null,
   };
 }
 
@@ -180,7 +174,6 @@ export default function ContestForm({
   onCancel,
 }: ContestFormProps) {
   const [form] = Form.useForm<ContestFormValues>();
-  const slug = Form.useWatch("slug", form) ?? initialContest?.slug ?? "";
   const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
   const hasPreliminary =
     Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
@@ -192,9 +185,6 @@ export default function ContestForm({
   const finalStartAt = Form.useWatch("final_start_at", form);
   const finalEndAt = Form.useWatch("final_end_at", form);
   const finalPrevious = hasPreliminary ? preliminaryResultAt : registrationDeadlineAt;
-  const defaultScoringImage = SLUG_PATTERN.test(slug)
-    ? `scorer-${slug}:latest`
-    : "scorer-{slug}:latest";
 
   return (
     <Form<ContestFormValues>
@@ -203,11 +193,11 @@ export default function ContestForm({
       initialValues={initialValues(initialContest)}
       onFinish={(values) => onSubmit(toPayload(values))}
     >
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Alert
           type="info"
           showIcon
-          message="slug는 URL, API, 채점 이미지 이름에 사용됩니다."
+          message="slug는 URL과 API 식별자에 사용됩니다."
           description="소문자 영문, 숫자, 하이픈만 사용할 수 있습니다. 예: astronomy-ai-2026, space-data-2026, satellite-imaging-2026"
         />
 
@@ -393,13 +383,6 @@ export default function ContestForm({
             <TimePicker format="HH:mm:ss" />
           </Form.Item>
         </Space>
-
-        <Form.Item name="scoring_image" label="채점 이미지">
-          <Input placeholder={defaultScoringImage} />
-        </Form.Item>
-        <Text type="secondary">
-          비워두면 기본값 <Text code>{defaultScoringImage}</Text> 이 사용됩니다.
-        </Text>
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           {onCancel ? <Button onClick={onCancel}>취소</Button> : null}

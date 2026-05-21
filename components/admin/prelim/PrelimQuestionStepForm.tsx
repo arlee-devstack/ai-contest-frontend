@@ -85,7 +85,7 @@ export default function PrelimQuestionStepForm({
           <Input.TextArea rows={4} placeholder="문제 내용을 입력하세요." />
         </Form.Item>
 
-        <Space direction="vertical" size={0} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={0} style={{ width: "100%" }}>
           <Form.Item
             label="선택지 1"
             name="choice1"
@@ -125,7 +125,7 @@ export default function PrelimQuestionStepForm({
           rules={[{ required: true, message: "정답을 선택해 주세요." }]}
         >
           <Radio.Group>
-            <Space direction="vertical">
+            <Space orientation="vertical">
               <Radio value={1}>선택지 1</Radio>
               <Radio value={2}>선택지 2</Radio>
               <Radio value={3}>선택지 3</Radio>

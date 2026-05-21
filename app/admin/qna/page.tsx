@@ -222,7 +222,7 @@ export default function AdminQnaPage() {
   ];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <div>
         <Title level={3} style={{ marginBottom: 4 }}>
           QnA 관리

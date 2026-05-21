@@ -27,7 +27,7 @@ export default function PrelimQuizHeader({
   return (
     <Card>
       <Space
-        direction="vertical"
+        orientation="vertical"
         size={8}
         style={{ width: "100%" }}
       >

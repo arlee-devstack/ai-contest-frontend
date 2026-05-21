@@ -109,7 +109,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             trigger={["hover"]}
             menu={{ items: menuItems }}
             placement="bottomRight"
-            dropdownRender={(menu) => (
+            popupRender={(menu) => (
               <div
                 style={{
                   background: "#fff",
@@ -125,7 +125,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     borderBottom: "1px solid #f0f0f0",
                   }}
                 >
-                  <Space direction="vertical" size={0}>
+                  <Space orientation="vertical" size={0}>
                     <Text strong>{displayName}</Text>
                     <Text type="secondary" style={{ fontSize: 12 }}>
                       {me?.user?.email}
@@ -189,7 +189,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         >
           <Row gutter={[24, 24]} justify="space-between">
             <Col xs={24} lg={11}>
-              <Space direction="vertical" size={14}>
+              <Space orientation="vertical" size={14}>
                 <Space wrap size={[18, 12]} align="center">
                   <Image
                     src="/brand/kaist-logo.svg"

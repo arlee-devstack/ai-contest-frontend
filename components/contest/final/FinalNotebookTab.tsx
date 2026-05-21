@@ -7,14 +7,14 @@ import { buildNotebookUrl } from "@/lib/utils/notebook";
 import type { FinalParticipation } from "./types";
 
 type Props = {
-  contestId: number;
+  contestSlug?: string;
   participation?: FinalParticipation | null;
   disabled?: boolean;
   disabledMessage?: string;
 };
 
 export default function FinalNotebookTab({
-  contestId,
+  contestSlug,
   participation,
   disabled,
   disabledMessage,
@@ -23,16 +23,19 @@ export default function FinalNotebookTab({
     !disabled &&
     !!participation?.participating &&
     !!participation?.team_id &&
+    !!contestSlug &&
     participation?.role === "FINALIST";
 
   const notebookInfo = useMemo(() => {
-    if (!participation?.participating || !participation?.team_id) return null;
+    if (!participation?.participating || !participation?.team_id || !contestSlug) {
+      return null;
+    }
 
     return buildNotebookUrl({
-      contestId,
+      contestSlug,
       teamId: participation.team_id,
     });
-  }, [contestId, participation]);
+  }, [contestSlug, participation]);
 
   const onOpenNotebook = () => {
     if (!canOpenNotebook || !notebookInfo?.url) return;
@@ -40,7 +43,7 @@ export default function FinalNotebookTab({
   };
 
   return (
-    <Space direction="vertical" style={{ width: "100%" }} size="large">
+    <Space orientation="vertical" style={{ width: "100%" }} size="large">
       {!participation?.participating && (
         <Alert type="warning" showIcon message="참가 중인 팀 정보가 없습니다." />
       )}
@@ -57,15 +60,15 @@ export default function FinalNotebookTab({
         />
       )}
 
-      {canOpenNotebook && participation?.team_id && (
+      {canOpenNotebook && notebookInfo && (
         <Alert
           type="success"
           showIcon
           message="Notebook 접근 가능"
           description={
             <div>
-              <div>namespace: {`c${contestId}_t${participation.team_id}`}</div>
-              <div>notebook: {`c${contestId}_t${participation.team_id}`}</div>
+              <div>namespace: {notebookInfo.namespace}</div>
+              <div>notebook: {notebookInfo.notebookName}</div>
             </div>
           }
         />

@@ -64,7 +64,7 @@ export default function FinalPage() {
   }
 
   return (
-    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+    <Space orientation="vertical" size="large" style={{ width: "100%" }}>
       <FinalHeaderCard />
 
       <Card>
@@ -87,7 +87,7 @@ export default function FinalPage() {
               label: "노트북",
               children: (
                 <FinalNotebookTab
-                  contestId={contestId}
+                  contestSlug={contest?.slug}
                   participation={participation}
                   disabled={!isAdmin && !phases.canUseFinalWorkspace}
                   disabledMessage="본선 제출 기간이 종료되었습니다."

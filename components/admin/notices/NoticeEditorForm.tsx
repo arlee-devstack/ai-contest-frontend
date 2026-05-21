@@ -123,10 +123,10 @@ export default function NoticeEditorForm({
         </div>
 
         <div className="notice-editor-form-body">
-          <Space direction="vertical" size={24} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={24} style={{ width: "100%" }}>
             <Row gutter={[24, 24]}>
               <Col xs={24}>
-                <Space direction="vertical" size={10} style={{ width: "100%" }}>
+                <Space orientation="vertical" size={10} style={{ width: "100%" }}>
                   <Text strong className="notice-editor-form-label">
                     경진대회 <span>*</span>
                   </Text>
@@ -161,7 +161,7 @@ export default function NoticeEditorForm({
             </Col>
 
               <Col xs={24}>
-                <Space direction="vertical" size={10} style={{ width: "100%" }}>
+                <Space orientation="vertical" size={10} style={{ width: "100%" }}>
                   <div className="notice-editor-form-label-row">
                     <Text strong className="notice-editor-form-label">
                       제목 <span>*</span>
@@ -180,7 +180,7 @@ export default function NoticeEditorForm({
             </Col>
           </Row>
 
-            <Space direction="vertical" size={10} style={{ width: "100%" }}>
+            <Space orientation="vertical" size={10} style={{ width: "100%" }}>
               <Text strong className="notice-editor-form-label">
                 내용 <span>*</span>
               </Text>
@@ -191,7 +191,7 @@ export default function NoticeEditorForm({
             />
           </Space>
 
-            <Space direction="vertical" size={10} style={{ width: "100%" }}>
+            <Space orientation="vertical" size={10} style={{ width: "100%" }}>
               <Text strong className="notice-editor-form-label">첨부파일</Text>
               {initialValues?.attachments_json?.length ? (
                 <div className="notice-editor-existing-files">

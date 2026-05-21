@@ -35,7 +35,7 @@ export default function QnaDetail({ qna, backHref, showAnswer = true }: Props) {
   const router = useRouter();
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <Button
         type="text"
         icon={<ArrowLeftOutlined />}
@@ -52,7 +52,7 @@ export default function QnaDetail({ qna, backHref, showAnswer = true }: Props) {
       </Button>
 
       <Card>
-        <Space direction="vertical" size={14} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={14} style={{ width: "100%" }}>
           <div>
             <Space size={8} wrap>
               <Title level={3} style={{ margin: 0 }}>
@@ -98,7 +98,7 @@ export default function QnaDetail({ qna, backHref, showAnswer = true }: Props) {
           {qna.attachments_json?.length ? (
             <div>
               <Title level={5}>첨부파일</Title>
-              <Space direction="vertical" size={8}>
+              <Space orientation="vertical" size={8}>
                 {qna.attachments_json.map((attachment) => (
                   <a
                     key={attachment.key}

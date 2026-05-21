@@ -34,7 +34,7 @@ export default function ContestNoticesPage() {
 
   return (
     <Card>
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <div>
           <Title level={4} style={{ marginBottom: 4 }}>
             공지사항

@@ -128,7 +128,7 @@ export default function FinalSubmitTab({
 
   return (
     <Spin spinning={submitLoading} description="제출 처리 중입니다...">
-      <Space direction="vertical" style={{ width: "100%" }} size="large">
+      <Space orientation="vertical" style={{ width: "100%" }} size="large">
         <div
           style={{
             display: "grid",
@@ -180,7 +180,7 @@ export default function FinalSubmitTab({
         ) : null}
 
         <Card size="small" title="제출">
-          <Space direction="vertical" style={{ width: "100%" }} size="middle">
+          <Space orientation="vertical" style={{ width: "100%" }} size="middle">
             <Descriptions bordered size="small" column={1}>
               <Descriptions.Item label="contest id">{contestId}</Descriptions.Item>
               <Descriptions.Item label="team id">

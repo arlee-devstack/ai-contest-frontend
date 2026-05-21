@@ -309,7 +309,7 @@ export default function ContestAdminDetail() {
     : [];
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
         <Typography.Title level={3} style={{ margin: 0 }}>
           {contest?.title ?? "경진대회"}
@@ -327,7 +327,7 @@ export default function ContestAdminDetail() {
               key: "overview",
               label: "개요",
               children: (
-                <Space direction="vertical" size={16} style={{ width: "100%" }}>
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                     <Button onClick={() => setEditOpen(true)} disabled={contestLoading || !contest}>
                       수정
@@ -337,7 +337,7 @@ export default function ContestAdminDetail() {
                     </Button>
                   </div>
                   <Card style={{ borderRadius: 12 }} loading={contestLoading}>
-                    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+                    <Space orientation="vertical" size={12} style={{ width: "100%" }}>
                       <Typography.Text>
                         상태: <Tag>{contest?.status ?? "-"}</Tag>
                         {contest?.isActive ? <Tag color="green">활성</Tag> : <Tag>비활성</Tag>}
@@ -348,19 +348,13 @@ export default function ContestAdminDetail() {
                         {contest?.submissionLimitResetTime ?? "00:00:00"}
                       </Typography.Text>
                       <Typography.Text>
-                        채점 이미지:{" "}
-                        <Typography.Text code>
-                          {contest?.scoringImage ?? `scorer-${contest?.slug ?? "{slug}"}:latest`}
-                        </Typography.Text>
-                      </Typography.Text>
-                      <Typography.Text>
                         한 줄 소개: {contest?.summary || "-"}
                       </Typography.Text>
                     </Space>
                   </Card>
 
                   <Card title="일정" style={{ borderRadius: 12 }}>
-                    <Space direction="vertical" size={8} style={{ width: "100%" }}>
+                    <Space orientation="vertical" size={8} style={{ width: "100%" }}>
                       {scheduleRows.map(([label, value]) => (
                         <div key={label} style={{ display: "flex", gap: 16 }}>
                           <Typography.Text strong style={{ width: 140 }}>
@@ -390,7 +384,7 @@ export default function ContestAdminDetail() {
               key: "participants",
               label: "참가자",
               children: (
-                <Space direction="vertical" size={12} style={{ width: "100%" }}>
+                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
                   <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                     <Segmented
                       value={stage}
@@ -491,7 +485,7 @@ export default function ContestAdminDetail() {
         }}
         onOk={() => deleteMutation.mutate()}
       >
-        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text>
             대회 <Typography.Text strong>{contest?.title}</Typography.Text> (
             <Typography.Text code>{contest?.slug}</Typography.Text>) 를 삭제합니다.

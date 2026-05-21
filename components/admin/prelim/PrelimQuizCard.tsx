@@ -38,7 +38,7 @@ export default function PrelimQuizCard({
       extra={<Tag color={status.color}>{status.label}</Tag>}
       style={{ height: "100%" }}
     >
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <div>
           <Text type="secondary">퀴즈 제목</Text>
           <div>

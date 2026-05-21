@@ -18,7 +18,7 @@ export default function PrelimQuizQuestionCard({
 }) {
   return (
     <Card>
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Paragraph strong style={{ marginBottom: 0 }}>
           {question.order_no}. {question.question_text}
         </Paragraph>
@@ -28,7 +28,7 @@ export default function PrelimQuizQuestionCard({
           style={{ width: "100%" }}
           onChange={(e) => onSelect(question.id, e.target.value)}
         >
-          <Space direction="vertical" size={12} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={12} style={{ width: "100%" }}>
             {question.choices.map((choice) => (
               <Radio key={choice.id} value={choice.id}>
                 {choice.order_no}. {choice.choice_text}

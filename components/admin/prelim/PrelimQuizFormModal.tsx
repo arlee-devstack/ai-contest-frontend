@@ -245,9 +245,9 @@ export default function PrelimQuizFormModal({
     }
 
     return (
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Card>
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={8} style={{ width: "100%" }}>
             <div>
               <Text type="secondary">퀴즈 종류</Text>
               <div><Text strong>{quizTypeLabel}</Text></div>
@@ -280,7 +280,7 @@ export default function PrelimQuizFormModal({
 
               return (
                 <List.Item>
-                  <Space direction="vertical" size={2} style={{ width: "100%" }}>
+                  <Space orientation="vertical" size={2} style={{ width: "100%" }}>
                     <Text strong>
                       {item.order_no}. {item.question_text}
                     </Text>
@@ -305,7 +305,7 @@ export default function PrelimQuizFormModal({
         width={900}
         destroyOnHidden
       >
-        <Space direction="vertical" size={20} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={20} style={{ width: "100%" }}>
           <Steps
             current={currentStep}
             items={[

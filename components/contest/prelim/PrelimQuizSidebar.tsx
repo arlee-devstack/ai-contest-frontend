@@ -16,7 +16,7 @@ export default function PrelimQuizSidebar({
 }) {
   return (
     <Card>
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <Title level={5} style={{ margin: 0 }}>
           문제 이동
         </Title>

@@ -1,6 +1,6 @@
 // lib/utils/notebook.ts
 export function buildNotebookUrl(params: {
-  contestId: number;
+  contestSlug: string;
   teamId: number;
 }) {
   const baseUrl = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL;
@@ -9,7 +9,7 @@ export function buildNotebookUrl(params: {
     throw new Error("NEXT_KUBEFLOW_BASE_URL is not set");
   }
 
-  const name = `c${params.contestId}-t${params.teamId}`;
+  const name = `nb-${params.contestSlug}-t${params.teamId}`;
   const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
 
   return {

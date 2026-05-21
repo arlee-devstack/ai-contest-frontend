@@ -252,7 +252,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
 
   return (
     <Content style={{ padding: 24 }}>
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Card
           style={{
             position: "relative",
@@ -294,7 +294,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
               gutter={[24, 24]}
               style={{ position: "relative" }}
             >
-              <Space direction="vertical" size={10}>
+              <Space orientation="vertical" size={10}>
                 <Space
                   style={{
                     width: "fit-content",

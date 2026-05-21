@@ -10,7 +10,7 @@ type Props = {
 
 export default function FinalGuideTab({ dailyLimit, resetTime }: Props) {
   return (
-    <Space direction="vertical" style={{ width: "100%" }} size="large">
+    <Space orientation="vertical" style={{ width: "100%" }} size="large">
       <Descriptions bordered size="small" column={1}>
         <Descriptions.Item label="진행 흐름">
           <ol style={{ margin: 0, paddingLeft: 18 }}>

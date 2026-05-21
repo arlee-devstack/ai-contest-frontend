@@ -272,7 +272,7 @@ export default function PrelimQuizFullScreen() {
   return (
     <Layout style={{ background: "transparent", minHeight: "70vh" }}>
       <Content>
-        <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
           <PrelimQuizHeader
             title={startData.title}
             description={startData.description}
@@ -282,7 +282,7 @@ export default function PrelimQuizFullScreen() {
 
           <Row gutter={16} align="top">
             <Col xs={24} lg={18}>
-              <Space direction="vertical" size={16} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                 {questions.map((question) => (
                   <div key={question.id} id={`question-${question.id}`}>
                     <PrelimQuizQuestionCard

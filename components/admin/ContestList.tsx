@@ -124,7 +124,7 @@ export default function ContestList() {
   const onSearch = () => fetchData({ current: 1 });
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <Row gutter={[12, 12]}>
         <Col xs={24} sm={12} xl={6}>
           <Card>
@@ -161,7 +161,7 @@ export default function ContestList() {
       </Row>
 
       <Card style={{ borderRadius: 12 }} bodyStyle={{ padding: 24 }}>
-        <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <Typography.Title level={3} style={{ margin: 0, flex: 1 }}>
             경진대회 목록

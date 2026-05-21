@@ -40,7 +40,7 @@ function QuizTypeCard({
 }) {
   return (
     <Card style={{ height: "100%" }}>
-      <Space direction="vertical" size={14} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={14} style={{ width: "100%" }}>
         <Space align="center">
           <Title level={4} style={{ margin: 0 }}>
             {type} 퀴즈
@@ -99,7 +99,7 @@ export default function PrelimQuizTypeSelect({
 
   return (
     <Card variant="borderless">
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Title level={4} style={{ margin: 0 }}>
           퀴즈 선택
         </Title>

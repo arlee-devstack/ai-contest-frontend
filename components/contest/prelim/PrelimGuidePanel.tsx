@@ -7,7 +7,7 @@ const { Title, Paragraph, Text } = Typography;
 export default function PrelimGuidePanel() {
   return (
     <Card variant="borderless">
-      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <Title level={4} style={{ margin: 0 }}>
           예선 안내
         </Title>

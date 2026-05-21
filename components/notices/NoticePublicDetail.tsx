@@ -39,7 +39,7 @@ export default function NoticePublicDetail({ notice }: Props) {
       {notice.attachments_json?.length ? (
         <div style={{ marginTop: "auto", paddingTop: 24 }}>
           <Text strong>첨부파일</Text>
-          <Space direction="vertical" size={8} style={{ width: "100%", marginTop: 10 }}>
+          <Space orientation="vertical" size={8} style={{ width: "100%", marginTop: 10 }}>
             {notice.attachments_json.map((attachment) => (
               <a
                 key={attachment.key}

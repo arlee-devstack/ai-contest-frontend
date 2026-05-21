@@ -42,7 +42,6 @@ export type ContestWritePayload = {
   is_active: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
-  scoring_image: string | null;
 };
 
 export type ListAdminContestsResponse = {

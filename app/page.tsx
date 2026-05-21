@@ -166,7 +166,7 @@ function ContestCard({ contest }: { contest: ContestItem }) {
             {summary}
           </Paragraph>
 
-          <Space direction="vertical" size={10} style={{ width: "100%", flex: 1 }}>
+          <Space orientation="vertical" size={10} style={{ width: "100%", flex: 1 }}>
             <Space align="start">
               <CalendarOutlined style={{ color: "#004190", marginTop: 3 }} />
               <Text>{formatRange(contest.startAt, contest.endAt)}</Text>
@@ -184,7 +184,7 @@ function ContestCard({ contest }: { contest: ContestItem }) {
           <Button
             type="link"
             icon={<RightOutlined />}
-            iconPosition="end"
+            iconPlacement="end"
             style={{
               alignSelf: "flex-start",
               marginTop: 16,
@@ -234,7 +234,7 @@ export default function HomePage() {
 
   return (
     <div style={{ padding: "4px 0 40px" }}>
-      <Space direction="vertical" size={34} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={34} style={{ width: "100%" }}>
         <section
           style={{
             position: "relative",
@@ -267,7 +267,7 @@ export default function HomePage() {
           >
             <Col xs={24} lg={16}>
               <Space
-                direction="vertical"
+                orientation="vertical"
                 size={18}
                 style={{ justifyContent: "center", width: "100%" }}
               >
@@ -314,7 +314,7 @@ export default function HomePage() {
                       type="primary"
                       size="large"
                       icon={<ArrowRightOutlined />}
-                      iconPosition="end"
+                      iconPlacement="end"
                     >
                       경진대회 보기
                     </Button>
@@ -401,7 +401,7 @@ export default function HomePage() {
               <Button
                 type="link"
                 icon={<ArrowRightOutlined />}
-                iconPosition="end"
+                iconPlacement="end"
                 style={{ fontWeight: 700 }}
               >
                 전체보기

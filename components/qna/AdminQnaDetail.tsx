@@ -120,7 +120,7 @@ export default function AdminQnaDetail({ initialQna, backHref }: Props) {
   };
 
   return (
-    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <Space>
         <Popconfirm
           title="질문을 삭제할까요?"
