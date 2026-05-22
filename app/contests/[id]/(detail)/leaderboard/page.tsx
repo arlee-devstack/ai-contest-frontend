@@ -145,7 +145,13 @@ export default function ContestLeaderboardPage() {
             ]}
           />
 
-          {activeStage === "PRELIM" && <PrelimLeaderboard contestId={contestId} />}
+          {activeStage === "PRELIM" && (
+            <PrelimLeaderboard
+              contestId={contestId}
+              myResultHref={"/contests/" + contestId + "/leaderboard/my-result"}
+              myResultDisabled={!isAdmin && !phases.prelimResultPublished}
+            />
+          )}
 
           {activeStage === "FINAL" && !isAdmin && !phases.canViewFinalPublicLeaderboard && (
             <Alert

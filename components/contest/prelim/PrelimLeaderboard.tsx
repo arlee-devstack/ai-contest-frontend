@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Button, Card, Empty, Skeleton, Space, Typography } from "antd";
+import Link from "next/link";
 import { useMemo } from "react";
 import { usePrelimLeaderboard } from "@/lib/queries/usePrelimLeaderboard";
 import type { PrelimLeaderboardResponse } from "@/lib/api/prelimLeaderboard.client";
@@ -13,6 +14,8 @@ const { Title, Text } = Typography;
 interface Props {
   contestId: number;
   showMyTeam?: boolean;
+  myResultHref?: string;
+  myResultDisabled?: boolean;
 }
 
 function normalizeLeaderboardData(
@@ -32,7 +35,12 @@ function normalizeLeaderboardData(
   };
 }
 
-export default function PrelimLeaderboard({ contestId, showMyTeam = true }: Props) {
+export default function PrelimLeaderboard({
+  contestId,
+  showMyTeam = true,
+  myResultHref,
+  myResultDisabled = false,
+}: Props) {
   const { data, isLoading, isError, error, refetch, isFetching } =
     usePrelimLeaderboard(contestId);
 
@@ -62,9 +70,21 @@ export default function PrelimLeaderboard({ contestId, showMyTeam = true }: Prop
           </Text>
         </div>
 
-        <Button onClick={() => refetch()} loading={isFetching}>
-          새로고침
-        </Button>
+        <Space wrap>
+          {myResultHref && !myResultDisabled && (
+            <Link href={myResultHref}>
+              <Button>내 제출 결과 보기</Button>
+            </Link>
+          )}
+
+          {myResultHref && myResultDisabled && (
+            <Button disabled>내 제출 결과 보기</Button>
+          )}
+
+          <Button onClick={() => refetch()} loading={isFetching}>
+            새로고침
+          </Button>
+        </Space>
       </div>
 
       {isLoading ? (
