@@ -7,6 +7,7 @@ import type {
 } from "@/lib/api/prelimLeaderboard.client";
 import {
   formatDuration,
+  formatScore,
   formatSubmittedAt,
 } from "./prelimLeaderboard.utils";
 
@@ -16,7 +17,7 @@ interface Props {
   myTeam: PrelimMyTeamLeaderboard | null;
 }
 
-const categories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "TOTAL"];
+const categories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "LABELING", "TOTAL"];
 
 export default function PrelimMyTeamCard({ myTeam }: Props) {
   if (!myTeam) {
@@ -37,7 +38,7 @@ export default function PrelimMyTeamCard({ myTeam }: Props) {
           const item = myTeam[category];
 
           return (
-            <Col xs={24} md={8} key={category}>
+            <Col xs={24} md={12} xl={6} key={category}>
               <Card size="small" title={category}>
                 {!item ? (
                   <Empty
@@ -55,7 +56,7 @@ export default function PrelimMyTeamCard({ myTeam }: Props) {
                     <Col span={12}>
                       <Statistic
                         title="점수"
-                        value={item.score}
+                        value={formatScore(item.score)}
                       />
                     </Col>
                     <Col span={12}>

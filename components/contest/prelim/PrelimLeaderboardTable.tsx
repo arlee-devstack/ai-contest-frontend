@@ -5,6 +5,7 @@ import type { ColumnsType } from "antd/es/table";
 import type { PrelimLeaderboardMergedRow } from "@/lib/api/prelimLeaderboard.client";
 import {
   formatDuration,
+  formatScore,
   formatSubmittedAt,
 } from "./prelimLeaderboard.utils";
 
@@ -43,7 +44,7 @@ export default function PrelimLeaderboardTable({
       key: "ai_score",
       width: 120,
       align: "center",
-      render: (value: number) => value,
+      render: (value: number) => formatScore(value),
     },
     {
       title: "우주 퀴즈 점수",
@@ -51,7 +52,15 @@ export default function PrelimLeaderboardTable({
       key: "space_score",
       width: 120,
       align: "center",
-      render: (value: number) => value,
+      render: (value: number) => formatScore(value),
+    },
+    {
+      title: "레이블링 점수",
+      dataIndex: "labeling_score",
+      key: "labeling_score",
+      width: 130,
+      align: "center",
+      render: (value: number) => formatScore(value),
     },
     {
       title: "총점",
@@ -59,7 +68,7 @@ export default function PrelimLeaderboardTable({
       key: "total_score",
       width: 100,
       align: "center",
-      render: (value: number) => <strong>{value}</strong>,
+      render: (value: number) => <strong>{formatScore(value)}</strong>,
     },
     {
       title: "소요 시간",
@@ -84,7 +93,7 @@ export default function PrelimLeaderboardTable({
       columns={columns}
       dataSource={items}
       pagination={false}
-      scroll={{ x: 950 }}
+      scroll={{ x: 1080 }}
       rowClassName={(record) =>
         record.team_id === myTeamId ? "prelim-my-team-row" : ""
       }

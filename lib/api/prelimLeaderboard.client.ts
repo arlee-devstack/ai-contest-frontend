@@ -1,6 +1,6 @@
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
-export type PrelimLeaderboardCategory = "AI" | "SPACE" | "TOTAL";
+export type PrelimLeaderboardCategory = "AI" | "SPACE" | "LABELING" | "TOTAL";
 
 export interface PrelimLeaderboardEntry {
   rank: number;
@@ -33,6 +33,7 @@ export interface PrelimMyTeamLeaderboard {
   team_name: string;
   AI: PrelimMyTeamEntry | null;
   SPACE: PrelimMyTeamEntry | null;
+  LABELING: PrelimMyTeamEntry | null;
   TOTAL: PrelimMyTeamEntry | null;
 }
 
@@ -41,6 +42,7 @@ export interface PrelimLeaderboardResponse {
   leaderboards: {
     AI: PrelimLeaderboardEntry[];
     SPACE: PrelimLeaderboardEntry[];
+    LABELING: PrelimLeaderboardEntry[];
     TOTAL: PrelimLeaderboardEntry[];
   };
   my_team: PrelimMyTeamLeaderboard | null;
@@ -58,6 +60,8 @@ export interface PrelimLeaderboardMergedRow {
   space_score: number;
   space_correct_count: number;
   space_total_count: number;
+
+  labeling_score: number;
 
   total_score: number;
   total_correct_count: number;

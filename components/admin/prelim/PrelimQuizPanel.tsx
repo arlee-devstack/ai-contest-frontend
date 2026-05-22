@@ -1,13 +1,14 @@
 "use client";
 
-import { Col, Row, Typography, message } from "antd";
+import { Alert, Button, Card, Col, Row, Space, Typography, Upload, message } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import PrelimQuizCard from "./PrelimQuizCard";
 import PrelimQuizFormModal from "./PrelimQuizFormModal";
+import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
 import type { PrelimQuiz, PrelimQuizKind } from "./types";
+import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import {
   createPrelimQuiz,
-  createPrelimQuestion,
   listPrelimQuizzes,
   listPrelimQuestions,
   updatePrelimQuiz,
@@ -17,6 +18,34 @@ const { Title, Paragraph } = Typography;
 
 interface Props {
   contestId: number;
+}
+
+type UploadPrelimLabelingScoresResponse = {
+  contest_id: number;
+  filename: string;
+  imported_count: number;
+  updated_count: number;
+  skipped_count: number;
+  errors: {
+    row_number: number;
+    reason: string;
+  }[];
+};
+
+async function uploadPrelimLabelingScores(
+  contestId: number,
+  file: File
+): Promise<UploadPrelimLabelingScoresResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return apiFetchClient<UploadPrelimLabelingScoresResponse>(
+    `/api/proxy/admin/contests/${contestId}/prelim-labeling-scores/upload`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
 }
 
 type QuizModalState = {
@@ -41,6 +70,11 @@ function apiTypeToUiKind(type: "AI" | "SPACE"): PrelimQuizKind {
 export default function PrelimQuizPanel({ contestId }: Props) {
   const [quizzes, setQuizzes] =
     useState<Record<PrelimQuizKind, PrelimQuiz | null>>(initialMockQuizzes);
+
+  const [uploadingLabelingScores, setUploadingLabelingScores] = useState(false);
+  const [labelingUploadResult, setLabelingUploadResult] =
+    useState<UploadPrelimLabelingScoresResponse | null>(null);
+  const [leaderboardVersion, setLeaderboardVersion] = useState(0);
 
   const [modalState, setModalState] = useState<QuizModalState>({
     open: false,
@@ -115,6 +149,31 @@ export default function PrelimQuizPanel({ contestId }: Props) {
   useEffect(() => {
     void loadQuizzes();
   }, [contestId]);
+
+  const handleUploadLabelingScores = async (file: File) => {
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      message.warning(".xlsx 파일만 업로드해 주세요.");
+      return;
+    }
+
+    setUploadingLabelingScores(true);
+
+    try {
+      const result = await uploadPrelimLabelingScores(contestId, file);
+      setLabelingUploadResult(result);
+      setLeaderboardVersion((prev) => prev + 1);
+      message.success(
+        `레이블링 점수 업로드 완료: ${result.imported_count}건 반영, ${result.updated_count}건 업데이트`
+      );
+    } catch (e: any) {
+      console.error(e);
+      message.error(
+        e?.payload?.detail || e?.message || "레이블링 점수 업로드에 실패했습니다."
+      );
+    } finally {
+      setUploadingLabelingScores(false);
+    }
+  };
 
   const handleSaveQuiz = async (quiz: PrelimQuiz) => {
     try {
@@ -207,6 +266,45 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           />
         </Col>
       </Row>
+
+      <Card title="레이블링 점수 업로드" style={{ marginTop: 16 }}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+          <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            외부 레이블링 결과 .xlsx 파일을 업로드하면 팀장 이메일 기준으로 예선 LABELING 점수에 반영됩니다.
+          </Paragraph>
+
+          <Upload
+            accept=".xlsx"
+            beforeUpload={async (file) => {
+              await handleUploadLabelingScores(file);
+              return Upload.LIST_IGNORE;
+            }}
+            disabled={uploadingLabelingScores}
+            showUploadList={false}
+          >
+            <Button type="primary" loading={uploadingLabelingScores}>
+              레이블링 점수 업로드
+            </Button>
+          </Upload>
+
+          {labelingUploadResult && (
+            <Alert
+              type={labelingUploadResult.errors.length > 0 ? "warning" : "success"}
+              showIcon
+              message={labelingUploadResult.filename + " 업로드 결과"}
+              description={"반영 " + labelingUploadResult.imported_count + "건, 업데이트 " + labelingUploadResult.updated_count + "건, 건너뜀 " + labelingUploadResult.skipped_count + "건"}
+            />
+          )}
+        </Space>
+      </Card>
+
+      <div style={{ marginTop: 16 }}>
+        <PrelimLeaderboard
+          key={leaderboardVersion}
+          contestId={contestId}
+          showMyTeam={false}
+        />
+      </div>
 
       <PrelimQuizFormModal
         open={modalState.open}

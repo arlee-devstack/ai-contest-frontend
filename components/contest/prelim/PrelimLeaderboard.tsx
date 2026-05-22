@@ -12,6 +12,7 @@ const { Title, Text } = Typography;
 
 interface Props {
   contestId: number;
+  showMyTeam?: boolean;
 }
 
 function normalizeLeaderboardData(
@@ -24,13 +25,14 @@ function normalizeLeaderboardData(
     leaderboards: {
       AI: data.leaderboards?.AI ?? [],
       SPACE: data.leaderboards?.SPACE ?? [],
+      LABELING: data.leaderboards?.LABELING ?? [],
       TOTAL: data.leaderboards?.TOTAL ?? [],
     },
     my_team: data.my_team ?? null,
   };
 }
 
-export default function PrelimLeaderboard({ contestId }: Props) {
+export default function PrelimLeaderboard({ contestId, showMyTeam = true }: Props) {
   const { data, isLoading, isError, error, refetch, isFetching } =
     usePrelimLeaderboard(contestId);
 
@@ -82,7 +84,7 @@ export default function PrelimLeaderboard({ contestId }: Props) {
         </Card>
       ) : (
         <>
-          <PrelimMyTeamCard myTeam={normalizedData.my_team} />
+          {showMyTeam && <PrelimMyTeamCard myTeam={normalizedData.my_team} />}
 
           <Card title="리더보드">
             {mergedRows.length === 0 ? (

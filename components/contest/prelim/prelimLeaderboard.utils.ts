@@ -4,6 +4,11 @@ import type {
   PrelimLeaderboardResponse,
 } from "@/lib/api/prelimLeaderboard.client";
 
+export function formatScore(value?: number | null) {
+  if (value === null || value === undefined) return "-";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
 export function formatDuration(seconds?: number | null) {
   if (seconds === null || seconds === undefined) return "-";
 
@@ -34,11 +39,13 @@ export function mergePrelimLeaderboards(
 
   const aiMap = indexByTeamId(data.leaderboards.AI ?? []);
   const spaceMap = indexByTeamId(data.leaderboards.SPACE ?? []);
+  const labelingMap = indexByTeamId(data.leaderboards.LABELING ?? []);
   const totalItems = data.leaderboards.TOTAL ?? [];
 
   return totalItems.map((total) => {
     const ai = aiMap.get(total.team_id);
     const space = spaceMap.get(total.team_id);
+    const labeling = labelingMap.get(total.team_id);
 
     return {
       rank: total.rank,
@@ -52,6 +59,8 @@ export function mergePrelimLeaderboards(
       space_score: space?.score ?? 0,
       space_correct_count: space?.correct_count ?? 0,
       space_total_count: space?.total_count ?? 0,
+
+      labeling_score: labeling?.score ?? 0,
 
       total_score: total.score ?? 0,
       total_correct_count: total.correct_count ?? 0,
