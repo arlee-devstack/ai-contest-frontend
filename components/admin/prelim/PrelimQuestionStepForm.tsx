@@ -93,7 +93,7 @@ export default function PrelimQuestionStepForm({
           choice3: initialValue.choices[2]?.choice_text || "",
           choice4: initialValue.choices[3]?.choice_text || "",
           choice5: initialValue.choices[4]?.choice_text || "",
-          correctIndexes: correctIndexes.length > 0 ? correctIndexes : [1],
+          correctIndexes,
         });
         setUploadedImage(
           initialValue.image_key && initialValue.image_url
@@ -106,7 +106,7 @@ export default function PrelimQuestionStepForm({
         );
       } else {
         form.resetFields();
-        form.setFieldsValue({ correctIndexes: [1] });
+        form.setFieldsValue({ correctIndexes: [] });
         setUploadedImage(null);
       }
     }

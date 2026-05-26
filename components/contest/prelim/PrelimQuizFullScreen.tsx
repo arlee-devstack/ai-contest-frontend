@@ -21,6 +21,7 @@ import { useContest } from "@/lib/queries/useContest";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { useAuth } from "@/lib/useAuth";
 import { showApiError } from "@/lib/api/errors";
+import { getPrelimQuizSubmission } from "@/lib/api/prelimQuiz.client";
 import type {
   QuizType,
   StudentPrelimQuizStartResponse,
@@ -45,12 +46,127 @@ function getStorageKey(contestId: string, quizType: QuizType) {
 function parseServerDate(value?: string) {
   if (!value) return null;
 
-  const hasTimezone = /[zZ]|[+\-]\d{2}:\d{2}$/.test(value);
-  const normalized = hasTimezone ? value : `${value}Z`;
+  const hasTimezone = /[zZ]|[+-]\d{2}:\d{2}$/.test(value);
+  const normalized = hasTimezone ? value : value + "Z";
   const time = new Date(normalized).getTime();
 
   if (Number.isNaN(time)) return null;
   return time;
+}
+
+function isCompletedSubmissionStatus(status?: string | null) {
+  return status === "SUBMITTED" || status === "AUTO_SUBMITTED" || status === "EXPIRED";
+}
+
+function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
+  const [shieldReason, setShieldReason] = useState<string | null>(null);
+  const captureTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const clearCaptureTimer = () => {
+      if (captureTimerRef.current) {
+        window.clearTimeout(captureTimerRef.current);
+        captureTimerRef.current = null;
+      }
+    };
+
+    const showCaptureShield = () => {
+      clearCaptureTimer();
+      setShieldReason("capture");
+      captureTimerRef.current = window.setTimeout(() => {
+        setShieldReason((current) => (current === "capture" ? null : current));
+        captureTimerRef.current = null;
+      }, 3000);
+    };
+
+    const blockEvent = (event: Event) => {
+      event.preventDefault();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const isBlockedShortcut =
+        (event.ctrlKey || event.metaKey) && ["c", "x", "s", "p", "u"].includes(key);
+      const isCaptureShortcut =
+        event.key === "PrintScreen" ||
+        (event.metaKey && event.shiftKey && ["3", "4", "5"].includes(event.key));
+
+      if (isBlockedShortcut) {
+        event.preventDefault();
+      }
+
+      if (isCaptureShortcut) {
+        event.preventDefault();
+        showCaptureShield();
+      }
+    };
+
+    const handleBlur = () => {
+      setShieldReason("inactive");
+    };
+
+    const handleFocus = () => {
+      setShieldReason((current) => (current === "inactive" ? null : current));
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setShieldReason("inactive");
+      }
+    };
+
+    const blockedEvents = ["copy", "cut", "contextmenu", "dragstart", "selectstart"] as const;
+    blockedEvents.forEach((eventName) => {
+      document.addEventListener(eventName, blockEvent);
+    });
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("blur", handleBlur);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      clearCaptureTimer();
+      blockedEvents.forEach((eventName) => {
+        document.removeEventListener(eventName, blockEvent);
+      });
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [enabled]);
+
+  if (!enabled || !shieldReason) return null;
+
+  return (
+    <div
+      aria-live="polite"
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 2000,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+        background: "rgba(2, 6, 23, 0.86)",
+        color: "#fff",
+        textAlign: "center",
+        pointerEvents: "auto",
+      }}
+    >
+      <Space orientation="vertical" size={8}>
+        <Text style={{ color: "#fff", fontSize: 22, fontWeight: 700 }}>
+          화면 보호 중
+        </Text>
+        <Text style={{ color: "rgba(255, 255, 255, 0.82)" }}>
+          퀴즈 화면을 다시 활성화하면 계속 진행됩니다.
+        </Text>
+      </Space>
+    </div>
+  );
 }
 
 export default function PrelimQuizFullScreen() {
@@ -76,6 +192,7 @@ export default function PrelimQuizFullScreen() {
 
   const startedRef = useRef(false);
   const submittedRef = useRef(false);
+  const confirmedNavigationRef = useRef(false);
 
   // 퀴즈 시작 / 세션 복원
   useEffect(() => {
@@ -86,25 +203,52 @@ export default function PrelimQuizFullScreen() {
 
     startedRef.current = true;
 
-    const raw = sessionStorage.getItem(key);
+    const restoreStoredSession = async () => {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return false;
 
-    if (raw) {
       try {
         const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
         const expiresTime = parseServerDate(parsed?.expires_at);
 
-        if (parsed?.submission_id && expiresTime && expiresTime > Date.now()) {
-          setStartData(parsed);
-          return;
+        if (!parsed?.submission_id || !expiresTime || expiresTime <= Date.now()) {
+          sessionStorage.removeItem(key);
+          return false;
         }
 
-        sessionStorage.removeItem(key);
+        try {
+          const submission = await getPrelimQuizSubmission(parsed.submission_id);
+
+          if (isCompletedSubmissionStatus(submission.status)) {
+            sessionStorage.removeItem(key);
+            message.info("이미 제출된 예선 퀴즈입니다.");
+            router.replace(`/contests/${contestId}/prelim?tab=quiz`);
+            return true;
+          }
+
+          const restoredAnswers = submission.answers.reduce<Record<number, number[]>>(
+            (acc, answer) => {
+              acc[answer.question_id] = answer.choice_ids;
+              return acc;
+            },
+            {}
+          );
+          setAnswers(restoredAnswers);
+        } catch (error) {
+          console.warn("[submission restore check failed]", error);
+        }
+
+        setStartData(parsed);
+        return true;
       } catch {
         sessionStorage.removeItem(key);
+        return false;
       }
-    }
+    };
 
     (async () => {
+      const restored = await restoreStoredSession();
+      if (restored) return;
       try {
         const res = await startMutation.mutateAsync({
           contestId,
@@ -161,23 +305,49 @@ export default function PrelimQuizFullScreen() {
     quizType,
   ]);
 
-  // 새로고침 / 이탈 시 자동 제출
+  // 새로고침 / 페이지 이탈 안내
   useEffect(() => {
     if (!startData?.submission_id) return;
+    if (isAdmin) return;
 
-    const handleBeforeUnload = () => {
+    const warningMessage =
+      "예선 퀴즈 진행 중입니다. 페이지를 벗어나면 진행 상태에 문제가 생길 수 있습니다. 이동하시겠습니까?";
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (submittedRef.current || confirmedNavigationRef.current) return;
+
+      event.preventDefault();
+      event.returnValue = warningMessage;
+      return warningMessage;
+    };
+
+    const handleDocumentClick = (event: MouseEvent) => {
       if (submittedRef.current) return;
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element)) return;
 
-      navigator.sendBeacon(
-        `/api/proxy/prelim-quizzes/submissions/${startData.submission_id}/submit?autoSubmit=true`
-      );
+      const anchor = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      if (anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      if (!anchor.href || anchor.href === window.location.href) return;
+
+      event.preventDefault();
+
+      if (window.confirm(warningMessage)) {
+        confirmedNavigationRef.current = true;
+        window.location.href = anchor.href;
+      }
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("click", handleDocumentClick, true);
+
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("click", handleDocumentClick, true);
     };
-  }, [startData]);
+  }, [isAdmin, startData?.submission_id]);
 
   const questions = startData?.questions ?? [];
 
@@ -260,6 +430,8 @@ export default function PrelimQuizFullScreen() {
     }
   };
 
+  const securityEnabled = !isAdmin;
+
   if (!startData) {
     return (
       <Card>
@@ -270,7 +442,16 @@ export default function PrelimQuizFullScreen() {
   }
 
   return (
-    <Layout style={{ background: "transparent", minHeight: "70vh" }}>
+    <>
+      <PrelimQuizSecurityLayer enabled={securityEnabled} />
+      <Layout
+        style={{
+          background: "transparent",
+          minHeight: "70vh",
+          userSelect: securityEnabled ? "none" : undefined,
+          WebkitUserSelect: securityEnabled ? "none" : undefined,
+        }}
+      >
       <Content>
         <Space orientation="vertical" size={16} style={{ width: "100%" }}>
           <PrelimQuizHeader
@@ -320,6 +501,7 @@ export default function PrelimQuizFullScreen() {
           />
         </Space>
       </Content>
-    </Layout>
+      </Layout>
+    </>
   );
 }

@@ -18,7 +18,7 @@ import PrelimQuestionList from "./PrelimQuestionList";
 import PrelimQuestionStepForm from "./PrelimQuestionStepForm";
 import type { PrelimQuestion, PrelimQuiz, PrelimQuizKind, QuizStatus } from "./types";
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 interface Props {
   open: boolean;
@@ -62,16 +62,21 @@ export default function PrelimQuizFormModal({
   const [editingQuestion, setEditingQuestion] = useState<PrelimQuestion | null>(null);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+
+    metaForm.setFieldsValue({
+      title: initialValue?.title ?? "",
+      description: initialValue?.description ?? "",
+    });
+
+    const resetTimer = window.setTimeout(() => {
       setCurrentStep(0);
-      metaForm.setFieldsValue({
-        title: initialValue?.title ?? "",
-        description: initialValue?.description ?? "",
-      });
       setQuestions(initialValue?.questions ?? []);
       setEditingQuestion(null);
       setQuestionModalOpen(false);
-    }
+    }, 0);
+
+    return () => window.clearTimeout(resetTimer);
   }, [open, initialValue, metaForm]);
 
   const quizTypeLabel = useMemo(
@@ -313,7 +318,7 @@ export default function PrelimQuizFormModal({
         open={open}
         onCancel={onCancel}
         footer={null}
-        width={900}
+        width="min(1120px, calc(100vw - 32px))"
         destroyOnHidden
       >
         <Space orientation="vertical" size={20} style={{ width: "100%" }}>

@@ -1,23 +1,24 @@
 "use client";
 
-import { Card, Col, Empty, Row, Statistic, Tag, Typography } from "antd";
+import { Card, Col, Empty, Row, Statistic, Tag } from "antd";
 import type {
   PrelimLeaderboardCategory,
   PrelimMyTeamLeaderboard,
 } from "@/lib/api/prelimLeaderboard.client";
-import {
-  formatDuration,
-  formatScore,
-  formatSubmittedAt,
-} from "./prelimLeaderboard.utils";
-
-const { Text } = Typography;
+import { formatScore } from "./prelimLeaderboard.utils";
 
 interface Props {
   myTeam: PrelimMyTeamLeaderboard | null;
 }
 
 const categories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "LABELING", "TOTAL"];
+
+function categoryLabel(category: PrelimLeaderboardCategory) {
+  if (category === "AI") return "AI";
+  if (category === "SPACE") return "SPACE";
+  if (category === "LABELING") return "LABELING";
+  return "TOTAL";
+}
 
 export default function PrelimMyTeamCard({ myTeam }: Props) {
   if (!myTeam) {
@@ -29,52 +30,33 @@ export default function PrelimMyTeamCard({ myTeam }: Props) {
   }
 
   return (
-    <Card
-      title="내 팀 현황"
-      extra={<Tag color="blue">{myTeam.team_name}</Tag>}
-    >
-      <Row gutter={[16, 16]}>
+    <Card title="내 팀 현황" extra={<Tag color="blue">{myTeam.team_name}</Tag>}>
+      <Row gutter={[12, 12]}>
         {categories.map((category) => {
           const item = myTeam[category];
-
           return (
-            <Col xs={24} md={12} xl={6} key={category}>
-              <Card size="small" title={category}>
+            <Col xs={24} sm={12} xl={6} key={category}>
+              <Card size="small" title={categoryLabel(category)} styles={{ body: { padding: 14 } }}>
                 {!item ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={`${category} 기록 없음`}
+                    description={`${categoryLabel(category)} 기록 없음`}
                   />
                 ) : (
-                  <Row gutter={[12, 12]}>
-                    <Col span={12}>
+                  <Row gutter={12} align="top">
+                    <Col span={10}>
                       <Statistic
                         title="순위"
                         value={item.rank ?? "-"}
+                        valueStyle={{ fontSize: 22 }}
                       />
                     </Col>
-                    <Col span={12}>
+                    <Col span={14}>
                       <Statistic
                         title="점수"
                         value={formatScore(item.score)}
+                        valueStyle={{ fontSize: 22 }}
                       />
-                    </Col>
-                    <Col span={12}>
-                      <Statistic
-                        title="정답 수"
-                        value={`${item.correct_count} / ${item.total_count}`}
-                      />
-                    </Col>
-                    <Col span={12}>
-                      <Statistic
-                        title="소요 시간"
-                        value={formatDuration(item.duration_seconds)}
-                      />
-                    </Col>
-                    <Col span={24}>
-                      <Text type="secondary">
-                        제출 시간: {formatSubmittedAt(item.submitted_at)}
-                      </Text>
                     </Col>
                   </Row>
                 )}

@@ -28,21 +28,27 @@ export default function PrelimQuestionList({
       title: "순서",
       dataIndex: "order_no",
       key: "order_no",
-      width: 80,
+      width: 72,
       render: (value) => <Tag>{value}</Tag>,
     },
     {
       title: "문제 내용",
       dataIndex: "question_text",
       key: "question_text",
+      ellipsis: true,
       render: (value: string) => (
-        <Text ellipsis={{ tooltip: value }}>{value}</Text>
+        <Text
+          ellipsis={{ tooltip: value }}
+          style={{ display: "block", maxWidth: "100%" }}
+        >
+          {value}
+        </Text>
       ),
     },
     {
       title: "정답",
       key: "correct",
-      width: 180,
+      width: 150,
       render: (_, record) => {
         const correctIndexes = record.choices
           .map((choice, index) => (choice.is_correct ? index + 1 : null))
@@ -66,9 +72,9 @@ export default function PrelimQuestionList({
     {
       title: "액션",
       key: "actions",
-      width: 240,
+      width: 172,
       render: (_, record, index) => (
-        <Space wrap>
+        <Space size={[6, 6]} wrap>
           <Button size="small" onClick={() => onEdit(record)}>
             수정
           </Button>
@@ -116,6 +122,8 @@ export default function PrelimQuestionList({
         columns={columns}
         dataSource={questions}
         pagination={false}
+        tableLayout="fixed"
+        scroll={{ x: 760 }}
         locale={{ emptyText: "아직 등록된 문항이 없습니다." }}
       />
     </Space>

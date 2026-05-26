@@ -3,11 +3,7 @@
 import { Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { PrelimLeaderboardMergedRow } from "@/lib/api/prelimLeaderboard.client";
-import {
-  formatDuration,
-  formatScore,
-  formatSubmittedAt,
-} from "./prelimLeaderboard.utils";
+import { formatScore } from "./prelimLeaderboard.utils";
 
 interface Props {
   items: PrelimLeaderboardMergedRow[];
@@ -70,21 +66,6 @@ export default function PrelimLeaderboardTable({
       align: "center",
       render: (value: number) => <strong>{formatScore(value)}</strong>,
     },
-    {
-      title: "소요 시간",
-      dataIndex: "duration_seconds",
-      key: "duration_seconds",
-      width: 140,
-      align: "center",
-      render: (value: number) => formatDuration(value),
-    },
-    {
-      title: "제출 시간",
-      dataIndex: "submitted_at",
-      key: "submitted_at",
-      width: 220,
-      render: (value: string | null) => formatSubmittedAt(value),
-    },
   ];
 
   return (
@@ -93,7 +74,7 @@ export default function PrelimLeaderboardTable({
       columns={columns}
       dataSource={items}
       pagination={false}
-      scroll={{ x: 1080 }}
+      scroll={{ x: 760 }}
       rowClassName={(record) =>
         record.team_id === myTeamId ? "prelim-my-team-row" : ""
       }
