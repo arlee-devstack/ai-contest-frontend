@@ -5,6 +5,17 @@ function getSafeNext(next: string | null) {
   return next;
 }
 
+function getPublicOrigin(fallback: string) {
+  const redirectUri = process.env.KEYCLOAK_REDIRECT_URI;
+  if (!redirectUri) return fallback;
+
+  try {
+    return new URL(redirectUri).origin;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const base = process.env.BACKEND_BASE_URL;
   if (!base) {
@@ -14,9 +25,15 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const target = `${base}/api/v1/auth/login`;
+  const safeNext = getSafeNext(req.nextUrl.searchParams.get("next"));
+  const target = new URL(base + "/api/v1/auth/login");
+  target.searchParams.set(
+    "next",
+    new URL(safeNext, getPublicOrigin(req.nextUrl.origin)).toString()
+  );
+
   const res = NextResponse.redirect(target);
-  res.cookies.set("login_next", getSafeNext(req.nextUrl.searchParams.get("next")), {
+  res.cookies.set("login_next", safeNext, {
     httpOnly: true,
     secure: false,
     sameSite: "lax",

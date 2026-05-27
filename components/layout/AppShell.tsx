@@ -31,6 +31,11 @@ const HEADER_H = 72;
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  const getCurrentNext = () => {
+    if (typeof window === "undefined") return pathname || "/";
+    return window.location.pathname + window.location.search + window.location.hash;
+  };
   const { role, isLoggedIn, me } = useAuth();
 
   const items = buildMenuItems(role, (href, label) => (
@@ -147,7 +152,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             type="primary"
             style={{ fontWeight: 700, borderRadius: 999 }}
             onClick={() => {
-              window.location.href = "/api/auth/login";
+              const next = encodeURIComponent(getCurrentNext());
+              window.location.href = "/api/auth/login?next=" + next;
             }}
           >
             로그인
