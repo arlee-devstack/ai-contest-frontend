@@ -1,19 +1,24 @@
 "use client";
 
+import { useMemo, useState } from "react";
+
 import {
   CalendarOutlined,
   ClockCircleOutlined,
   ExperimentOutlined,
   FileDoneOutlined,
   RightOutlined,
+  SearchOutlined,
   TrophyOutlined,
 } from "@ant-design/icons";
-import { Card, Row, Col, Typography, Tag, Button, Space, Skeleton, Empty, Divider } from "antd";
+import { Card, Row, Col, Typography, Tag, Button, Space, Skeleton, Empty, Divider, Pagination, Input, Segmented } from "antd";
 import { useRouter } from "next/navigation";
 import { useContests } from "@/lib/queries/useContest";
 import type { ContestItem } from "@/lib/api/contests.client";
 
 const { Title, Text, Paragraph } = Typography;
+const PAGE_SIZE = 9;
+type ContestFilter = "ALL" | "OPEN" | "ONGOING" | "UPCOMING";
 
 const spaceBackground = `
   radial-gradient(circle at 14% 18%, rgba(198, 163, 0, 0.9) 0 2px, transparent 3px),
@@ -85,6 +90,28 @@ function phaseText(contest: ContestItem) {
   return "본선";
 }
 
+function getStartTime(contest: ContestItem) {
+  if (!contest.startAt) return Number.NEGATIVE_INFINITY;
+
+  const time = new Date(contest.startAt).getTime();
+  return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+}
+
+function matchesFilter(contest: ContestItem, filter: ContestFilter) {
+  if (filter === "ALL") return true;
+  if (filter === "OPEN") {
+    return contest.status === "ONGOING" || contest.status === "UPCOMING";
+  }
+  return contest.status === filter;
+}
+
+function getSearchText(contest: ContestItem) {
+  return [contest.title, contest.summary, stripHtml(contest.description)]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
 function ContestSkeletonGrid() {
   return (
     <Row gutter={[20, 20]}>
@@ -102,10 +129,51 @@ function ContestSkeletonGrid() {
 export default function ContestsPage() {
   const router = useRouter();
   const { data, isLoading, isError, error } = useContests();
-  const contests = data ?? [];
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState<ContestFilter>("ALL");
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const contests = useMemo(() => data ?? [], [data]);
+  const filteredContests = useMemo(() => {
+    const keyword = searchKeyword.trim().toLowerCase();
+
+    return contests.filter((contest) => {
+      if (!matchesFilter(contest, filter)) return false;
+      if (!keyword) return true;
+      return getSearchText(contest).includes(keyword);
+    });
+  }, [contests, filter, searchKeyword]);
+  const sortedContests = useMemo(
+    () =>
+      [...filteredContests].sort((a, b) => {
+        const startDiff = getStartTime(b) - getStartTime(a);
+        if (startDiff !== 0) return startDiff;
+        return b.id - a.id;
+      }),
+    [filteredContests]
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedContests.length / PAGE_SIZE));
+  const activePage = Math.min(currentPage, totalPages);
+  const pagedContests = sortedContests.slice(
+    (activePage - 1) * PAGE_SIZE,
+    activePage * PAGE_SIZE
+  );
   const ongoingCount = contests.filter((contest) => contest.status === "ONGOING").length;
   const upcomingCount = contests.filter((contest) => contest.status === "UPCOMING").length;
   const openCount = ongoingCount + upcomingCount;
+  const handleFilterChange = (value: ContestFilter) => {
+    setFilter(value);
+    setCurrentPage(1);
+  };
+  const handleSearchChange = (value: string) => {
+    setSearchKeyword(value);
+    setCurrentPage(1);
+  };
+  const filterOptions: { label: string; value: ContestFilter }[] = [
+    { label: "전체 " + contests.length, value: "ALL" },
+    { label: "참여 가능 " + openCount, value: "OPEN" },
+    { label: "진행중 " + ongoingCount, value: "ONGOING" },
+    { label: "예정 " + upcomingCount, value: "UPCOMING" },
+  ];
 
   return (
     <div style={{ padding: "8px 0 40px" }}>
@@ -232,8 +300,41 @@ export default function ContestsPage() {
         )}
 
         {!isLoading && data && data.length > 0 && (
-          <Row gutter={[20, 20]}>
-            {data.map((c) => (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 12,
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Segmented
+              value={filter}
+              options={filterOptions}
+              onChange={(value) => handleFilterChange(value as ContestFilter)}
+            />
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              placeholder="대회 검색"
+              value={searchKeyword}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              style={{ width: 280, maxWidth: "100%" }}
+            />
+          </div>
+        )}
+
+        {!isLoading && data && data.length > 0 && sortedContests.length === 0 && (
+          <Card style={{ borderRadius: 16 }}>
+            <Empty description="조건에 맞는 경진대회가 없습니다." />
+          </Card>
+        )}
+
+        {!isLoading && data && sortedContests.length > 0 && (
+          <>
+            <Row gutter={[20, 20]}>
+            {pagedContests.map((c) => (
               <Col key={c.id} xs={24} md={12} xl={8}>
                 <Card
                   hoverable
@@ -347,7 +448,19 @@ export default function ContestsPage() {
                 </Card>
               </Col>
             ))}
-          </Row>
+            </Row>
+            {sortedContests.length > PAGE_SIZE && (
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <Pagination
+                  current={activePage}
+                  pageSize={PAGE_SIZE}
+                  total={sortedContests.length}
+                  showSizeChanger={false}
+                  onChange={setCurrentPage}
+                />
+              </div>
+            )}
+          </>
         )}
       </Space>
     </div>
