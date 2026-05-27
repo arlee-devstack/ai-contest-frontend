@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 function getSafeNext(next: string | null) {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  if (next.startsWith("/login-required")) {
+    try {
+      return getSafeNext(new URL(next, "http://local").searchParams.get("next"));
+    } catch {
+      return "/";
+    }
+  }
   return next;
 }
 

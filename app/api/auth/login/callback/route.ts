@@ -12,14 +12,26 @@ function getPublicOrigin(fallback: string) {
   }
 }
 
+function getSafePathNext(next: string | null) {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  if (next.startsWith("/login-required")) {
+    try {
+      return getSafePathNext(new URL(next, "http://local").searchParams.get("next"));
+    } catch {
+      return "/";
+    }
+  }
+  return next;
+}
+
 function getSafeCallbackNext(next: string | null, origin: string) {
   if (!next) return "/";
-  if (next.startsWith("/") && !next.startsWith("//")) return next;
+  if (next.startsWith("/") && !next.startsWith("//")) return getSafePathNext(next);
 
   try {
     const url = new URL(next);
     if (url.origin !== origin) return "/";
-    return url.pathname + url.search + url.hash;
+    return getSafePathNext(url.pathname + url.search + url.hash);
   } catch {
     return "/";
   }

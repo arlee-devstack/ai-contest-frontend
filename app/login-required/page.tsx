@@ -8,6 +8,14 @@ type LoginRequiredPageProps = {
 
 function getSafeNext(next?: string) {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  if (next.startsWith("/login-required")) {
+    try {
+      const nestedNext = new URL(next, "http://local").searchParams.get("next");
+      return getSafeNext(nestedNext ?? undefined);
+    } catch {
+      return "/";
+    }
+  }
   return next;
 }
 
