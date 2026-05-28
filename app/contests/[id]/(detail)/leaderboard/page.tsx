@@ -61,6 +61,7 @@ export default function ContestLeaderboardPage() {
       ? "PUBLIC"
       : scope;
 
+  const hasPreliminary = contest?.hasPreliminary !== false;
   const isFinal = activeStage === "FINAL";
   const canFetchFinalLeaderboard =
     isFinal &&
@@ -121,7 +122,9 @@ export default function ContestLeaderboardPage() {
                 리더보드
               </Title>
               <Text type="secondary">
-                예선 / 본선 리더보드를 확인할 수 있습니다.
+                {hasPreliminary
+                  ? "예선 / 본선 리더보드를 확인할 수 있습니다."
+                  : "본선 리더보드를 확인할 수 있습니다."}
               </Text>
             </div>
 
@@ -132,11 +135,14 @@ export default function ContestLeaderboardPage() {
             activeKey={activeStage}
             onChange={(key) => setStage(key as StageTab)}
             items={[
-              {
-                key: "PRELIM",
-                label: "예선",
-                disabled: contest?.hasPreliminary === false,
-              },
+              ...(hasPreliminary
+                ? [
+                    {
+                      key: "PRELIM",
+                      label: "예선",
+                    },
+                  ]
+                : []),
               {
                 key: "FINAL",
                 label: "본선",
