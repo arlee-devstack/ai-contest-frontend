@@ -113,3 +113,66 @@ export function calcQuizStatus(
     ? "COMPLETED"
     : "DRAFT";
 }
+export interface PrelimQuizAnalyticsChoice {
+  choice_id: number;
+  choice_text: string;
+  order_no: number;
+  is_correct: boolean;
+  selected_count: number;
+  selected_rate: number;
+}
+
+export interface PrelimQuizAnalyticsQuestion {
+  question_id: number;
+  question_text: string;
+  image_url?: string | null;
+  order_no: number;
+  correct_choice_ids: number[];
+  answer_count: number;
+  correct_count: number;
+  incorrect_count: number;
+  unanswered_count: number;
+  correct_rate: number;
+  choices: PrelimQuizAnalyticsChoice[];
+}
+
+export interface PrelimQuizSubmissionAnswer {
+  question_id: number;
+  order_no: number;
+  selected_choice_ids: number[];
+  correct_choice_ids: number[];
+  is_correct: boolean;
+}
+
+export interface PrelimQuizAnalyticsSubmission {
+  submission_id: number;
+  team_id: number;
+  team_name: string;
+  user_id: number;
+  user_name: string;
+  user_email: string;
+  status: string;
+  score: number | null;
+  correct_count: number | null;
+  wrong_count: number | null;
+  total_count: number;
+  duration_seconds: number | null;
+  started_at: string | null;
+  submitted_at: string | null;
+  answers: PrelimQuizSubmissionAnswer[];
+}
+
+export interface PrelimQuizAnalytics {
+  contest_id: number;
+  quiz_id: number;
+  quiz_type: ApiQuizType;
+  title: string;
+  total_questions: number;
+  submission_count: number;
+  graded_submission_count: number;
+  average_score: number | null;
+  average_correct_count: number | null;
+  average_duration_seconds: number | null;
+  questions: PrelimQuizAnalyticsQuestion[];
+  submissions: PrelimQuizAnalyticsSubmission[];
+}

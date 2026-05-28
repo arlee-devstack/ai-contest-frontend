@@ -1,10 +1,11 @@
 "use client";
 
-import { Alert, Button, Card, Col, Row, Space, Typography, Upload, message } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { Alert, Button, Col, Row, Typography, Upload, message } from "antd";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import PrelimQuizCard from "./PrelimQuizCard";
 import PrelimQuizFormModal from "./PrelimQuizFormModal";
 import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
+import PrelimQuizAnalyticsPanel from "./PrelimQuizAnalyticsPanel";
 import type { PrelimQuiz, PrelimQuizKind } from "./types";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import {
@@ -67,6 +68,16 @@ function apiTypeToUiKind(type: "AI" | "SPACE"): PrelimQuizKind {
   return type === "AI" ? "AI" : "AEROSPACE";
 }
 
+function getApiErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null) {
+    const payload = error as { payload?: { detail?: unknown }; message?: unknown };
+    if (typeof payload.payload?.detail === "string") return payload.payload.detail;
+    if (typeof payload.message === "string") return payload.message;
+  }
+  return fallback;
+}
+
 export default function PrelimQuizPanel({ contestId }: Props) {
   const [quizzes, setQuizzes] =
     useState<Record<PrelimQuizKind, PrelimQuiz | null>>(initialMockQuizzes);
@@ -98,7 +109,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
     setModalState((prev) => ({ ...prev, open: false }));
   };
 
-  const loadQuizzes = async () => {
+  const loadQuizzes = useCallback(async () => {
     try {
       const quizList = await listPrelimQuizzes(contestId);
 
@@ -141,14 +152,14 @@ export default function PrelimQuizPanel({ contestId }: Props) {
       }
 
       setQuizzes(next);
-    } catch (e: any) {
-      message.error(e?.message || "퀴즈 목록을 불러오지 못했습니다.");
+    } catch (error: unknown) {
+      message.error(getApiErrorMessage(error, "퀴즈 목록을 불러오지 못했습니다."));
     }
-  };
+  }, [contestId]);
 
   useEffect(() => {
     void loadQuizzes();
-  }, [contestId]);
+  }, [loadQuizzes]);
 
   const handleUploadLabelingScores = async (file: File) => {
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
@@ -165,11 +176,9 @@ export default function PrelimQuizPanel({ contestId }: Props) {
       message.success(
         `레이블링 점수 업로드 완료: ${result.imported_count}건 반영, ${result.updated_count}건 업데이트`
       );
-    } catch (e: any) {
-      console.error(e);
-      message.error(
-        e?.payload?.detail || e?.message || "레이블링 점수 업로드에 실패했습니다."
-      );
+    } catch (error: unknown) {
+      console.error(error);
+      message.error(getApiErrorMessage(error, "레이블링 점수 업로드에 실패했습니다."));
     } finally {
       setUploadingLabelingScores(false);
     }
@@ -230,22 +239,64 @@ export default function PrelimQuizPanel({ contestId }: Props) {
       );
 
       closeModal();
-    } catch (e: any) {
-      console.error(e);
-      message.error(e?.payload?.detail || e?.message || "퀴즈 저장에 실패했습니다.");
+    } catch (error: unknown) {
+      console.error(error);
+      message.error(getApiErrorMessage(error, "퀴즈 저장에 실패했습니다."));
     }
   };
 
   return (
     <>
-      <div style={{ marginBottom: 20 }}>
-        <Title level={4} style={{ marginBottom: 8 }}>
-          예선 퀴즈 관리
-        </Title>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-          경진대회 #{contestId}의 AI 퀴즈와 항공우주 퀴즈를 생성하거나 수정할 수 있습니다.
-        </Paragraph>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          gap: 16,
+          alignItems: "flex-start",
+          marginBottom: 20,
+        }}
+      >
+        <div>
+          <Title level={4} style={{ marginBottom: 8 }}>
+            예선 퀴즈 관리
+          </Title>
+          <Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            경진대회 #{contestId}의 AI 퀴즈와 항공우주 퀴즈를 생성하거나 수정할 수 있습니다.
+          </Paragraph>
+        </div>
+
+        <Upload
+          accept=".xlsx"
+          beforeUpload={async (file) => {
+            await handleUploadLabelingScores(file);
+            return Upload.LIST_IGNORE;
+          }}
+          disabled={uploadingLabelingScores}
+          showUploadList={false}
+        >
+          <Button type="primary" loading={uploadingLabelingScores}>
+            레이블링 점수 업로드
+          </Button>
+        </Upload>
       </div>
+
+      {labelingUploadResult && (
+        <Alert
+          type={labelingUploadResult.errors.length > 0 ? "warning" : "success"}
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={labelingUploadResult.filename + " 업로드 결과"}
+          description={
+            "반영 " +
+            labelingUploadResult.imported_count +
+            "건, 업데이트 " +
+            labelingUploadResult.updated_count +
+            "건, 건너뜀 " +
+            labelingUploadResult.skipped_count +
+            "건"
+          }
+        />
+      )}
 
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12}>
@@ -267,36 +318,8 @@ export default function PrelimQuizPanel({ contestId }: Props) {
         </Col>
       </Row>
 
-      <Card title="레이블링 점수 업로드" style={{ marginTop: 16 }}>
-        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-          <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            외부 레이블링 결과 .xlsx 파일을 업로드하면 팀장 이메일 기준으로 예선 LABELING 점수에 반영됩니다.
-          </Paragraph>
+      <PrelimQuizAnalyticsPanel contestId={contestId} quizzes={quizzes} />
 
-          <Upload
-            accept=".xlsx"
-            beforeUpload={async (file) => {
-              await handleUploadLabelingScores(file);
-              return Upload.LIST_IGNORE;
-            }}
-            disabled={uploadingLabelingScores}
-            showUploadList={false}
-          >
-            <Button type="primary" loading={uploadingLabelingScores}>
-              레이블링 점수 업로드
-            </Button>
-          </Upload>
-
-          {labelingUploadResult && (
-            <Alert
-              type={labelingUploadResult.errors.length > 0 ? "warning" : "success"}
-              showIcon
-              message={labelingUploadResult.filename + " 업로드 결과"}
-              description={"반영 " + labelingUploadResult.imported_count + "건, 업데이트 " + labelingUploadResult.updated_count + "건, 건너뜀 " + labelingUploadResult.skipped_count + "건"}
-            />
-          )}
-        </Space>
-      </Card>
 
       <div style={{ marginTop: 16 }}>
         <PrelimLeaderboard

@@ -106,16 +106,14 @@ export default function PrelimLeaderboard({
         <>
           {showMyTeam && <PrelimMyTeamCard myTeam={normalizedData.my_team} />}
 
-          <Card title="리더보드">
-            {mergedRows.length === 0 ? (
-              <Empty description="표시할 리더보드가 없습니다." />
-            ) : (
-              <PrelimLeaderboardTable
-                items={mergedRows}
-                myTeamId={normalizedData.my_team?.team_id ?? null}
-              />
-            )}
-          </Card>
+          {mergedRows.length === 0 ? (
+            <Empty description="표시할 리더보드가 없습니다." />
+          ) : (
+            <PrelimLeaderboardTable
+              items={mergedRows}
+              myTeamId={normalizedData.my_team?.team_id ?? null}
+            />
+          )}
         </>
       )}
 

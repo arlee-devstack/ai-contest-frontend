@@ -6,6 +6,7 @@ import type {
   ApiPrelimQuiz,
   ApiQuizType,
   SavePrelimQuizPayload,
+  PrelimQuizAnalytics,
 } from "@/components/admin/prelim/types";
 
 const BASE = "/api/proxy/admin/contests";
@@ -102,5 +103,11 @@ export async function createPrelimQuestion(
       method: "POST",
       body: JSON.stringify(payload),
     }
+  );
+}
+export async function getPrelimQuizAnalytics(contestId: number, quizId: number) {
+  return apiFetchClient<PrelimQuizAnalytics>(
+    `${BASE}/${contestId}/prelim-quizzes/${quizId}/analytics`,
+    { method: "GET" }
   );
 }
