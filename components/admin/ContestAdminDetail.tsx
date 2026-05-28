@@ -13,10 +13,17 @@ import {
   Popconfirm,
   Tag,
   Modal,
+  Statistic,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
+import {
+  DownloadOutlined,
+  SearchOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Key } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 import ContestForm from "@/components/admin/ContestForm";
@@ -25,6 +32,7 @@ import { useContest } from "@/lib/queries/useContest";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 type Stage = "prelim" | "final";
+type StageFilter = "all" | Stage;
 type AdminContestTab = "overview" | "participants" | "prelim" | "final";
 
 const ADMIN_CONTEST_TABS: AdminContestTab[] = [
@@ -43,6 +51,7 @@ function getTab(value: string | null): AdminContestTab {
 type ParticipantRow = {
   team_id: number;
   team_name: string;
+  member_count?: number | null;
   leader_display_name?: string | null;
   leader_name?: string | null;
   leader_phone?: string | null;
@@ -55,13 +64,17 @@ type ParticipantListOut = {
   total: number;
   page: number;
   page_size: number;
+  prelim_total?: number;
+  final_total?: number;
+  max_participants?: number | null;
+  final_team_limit?: number | null;
 };
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
-async function apiGetParticipants(opts: {
+async function apiGetParticipantsByStage(opts: {
   contestId: string;
   stage: Stage;
   q?: string;
@@ -80,6 +93,68 @@ async function apiGetParticipants(opts: {
   );
 }
 
+async function apiGetParticipants(opts: {
+  contestId: string;
+  stage: StageFilter;
+  q?: string;
+  page: number;
+  pageSize: number;
+}): Promise<ParticipantListOut> {
+  if (opts.stage !== "all") {
+    const otherStage: Stage = opts.stage === "prelim" ? "final" : "prelim";
+    const [current, other] = await Promise.all([
+      apiGetParticipantsByStage({ ...opts, stage: opts.stage }),
+      apiGetParticipantsByStage({
+        contestId: opts.contestId,
+        stage: otherStage,
+        q: opts.q,
+        page: 1,
+        pageSize: 1,
+      }),
+    ]);
+
+    return {
+      ...current,
+      prelim_total: opts.stage === "prelim" ? current.total : other.total,
+      final_total: opts.stage === "final" ? current.total : other.total,
+      total: current.total,
+    };
+  }
+
+  const fetchSize = Math.max(opts.page * opts.pageSize, opts.pageSize);
+  const [prelim, final] = await Promise.all([
+    apiGetParticipantsByStage({
+      contestId: opts.contestId,
+      stage: "prelim",
+      q: opts.q,
+      page: 1,
+      pageSize: fetchSize,
+    }),
+    apiGetParticipantsByStage({
+      contestId: opts.contestId,
+      stage: "final",
+      q: opts.q,
+      page: 1,
+      pageSize: fetchSize,
+    }),
+  ]);
+
+  const combined = [...final.items, ...prelim.items];
+  const start = (opts.page - 1) * opts.pageSize;
+  const end = start + opts.pageSize;
+
+  return {
+    items: combined.slice(start, end),
+    total: prelim.total + final.total,
+    page: opts.page,
+    page_size: opts.pageSize,
+    prelim_total: prelim.total,
+    final_total: final.total,
+    max_participants: prelim.max_participants ?? final.max_participants ?? null,
+    final_team_limit: final.final_team_limit ?? prelim.final_team_limit ?? null,
+  };
+}
+
 async function apiPromote(opts: { contestId: string; teamId: number }) {
   return apiFetchClient<ParticipantRow>(
     `/api/proxy/admin/contests/${opts.contestId}/teams/${opts.teamId}/promote`,
@@ -91,6 +166,13 @@ async function apiDemote(opts: { contestId: string; teamId: number }) {
   return apiFetchClient<ParticipantRow>(
     `/api/proxy/admin/contests/${opts.contestId}/teams/${opts.teamId}/demote`,
     { method: "POST" }
+  );
+}
+
+async function apiDeleteTeam(opts: { contestId: string; teamId: number }) {
+  return apiFetchClient<void>(
+    `/api/proxy/admin/contests/${opts.contestId}/teams/${opts.teamId}`,
+    { method: "DELETE" }
   );
 }
 
@@ -150,7 +232,7 @@ export default function ContestAdminDetail() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteSlug, setDeleteSlug] = useState("");
 
-  const [stage, setStage] = useState<Stage>("prelim");
+  const [stage, setStage] = useState<StageFilter>("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -158,6 +240,11 @@ export default function ContestAdminDetail() {
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<ParticipantRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [prelimTotal, setPrelimTotal] = useState(0);
+  const [finalTotal, setFinalTotal] = useState(0);
+  const [maxParticipants, setMaxParticipants] = useState<number | null>(null);
+  const [finalTeamLimit, setFinalTeamLimit] = useState<number | null>(null);
+  const [selectedTeamIds, setSelectedTeamIds] = useState<Key[]>([]);
 
   const handleTabChange = (tab: AdminContestTab) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -189,7 +276,7 @@ export default function ContestAdminDetail() {
     },
   });
 
-  const load = async (opts?: { resetPage?: boolean }) => {
+  const load = useCallback(async (opts?: { resetPage?: boolean }) => {
     const nextPage = opts?.resetPage ? 1 : page;
     if (!contestId || contestId === "undefined") return;
 
@@ -204,13 +291,18 @@ export default function ContestAdminDetail() {
       });
       setRows(data.items);
       setTotal(data.total);
+      setPrelimTotal(data.prelim_total ?? data.items.filter((item) => item.stage === "prelim").length);
+      setFinalTotal(data.final_total ?? data.items.filter((item) => item.stage === "final").length);
+      setMaxParticipants(data.max_participants ?? null);
+      setFinalTeamLimit(data.final_team_limit ?? null);
       if (opts?.resetPage) setPage(1);
+      setSelectedTeamIds([]);
     } catch (error: unknown) {
       message.error(getErrorMessage(error, "목록 로드 실패"));
     } finally {
       setLoading(false);
     }
-  };
+  }, [contestId, page, pageSize, q, stage, message]);
 
   // stage 바뀌면 1페이지로 다시 로드
   useEffect(() => {
@@ -224,67 +316,124 @@ export default function ContestAdminDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, pageSize]);
 
+  const runTeamAction = useCallback(async (
+    teamIds: number[],
+    action: "promote" | "demote" | "delete"
+  ) => {
+    if (!contestId || teamIds.length === 0) return;
+
+    setLoading(true);
+    try {
+      for (const teamId of teamIds) {
+        if (action === "promote") await apiPromote({ contestId, teamId });
+        if (action === "demote") await apiDemote({ contestId, teamId });
+        if (action === "delete") await apiDeleteTeam({ contestId, teamId });
+      }
+
+      const label =
+        action === "promote"
+          ? "본선 진출자로 승격했습니다."
+          : action === "demote"
+            ? "예선 참가자로 강등했습니다."
+            : "참가팀을 삭제했습니다.";
+      message.success(label);
+      await load();
+    } catch (error: unknown) {
+      message.error(getErrorMessage(error, "작업 실패"));
+    } finally {
+      setLoading(false);
+    }
+  }, [contestId, load, message]);
+
   const columns: ColumnsType<ParticipantRow> = useMemo(
     () => [
-      { title: "팀 명", dataIndex: "team_name", key: "team_name" },
       {
-        title: "팀장 명",
-        key: "leader",
-        render: (_value: unknown, r: ParticipantRow) =>
-          r.leader_display_name || r.leader_name || "-",
+        title: "팀 ID",
+        dataIndex: "team_id",
+        key: "team_id",
+        width: 92,
+        render: (value: number) => `#${String(value).padStart(2, "0")}`,
       },
-      { title: "팀장 전화번호", dataIndex: "leader_phone", key: "leader_phone" },
-      { title: "팀장 이메일", dataIndex: "leader_email", key: "leader_email" },
+      {
+        title: "팀명",
+        dataIndex: "team_name",
+        key: "team_name",
+        width: 220,
+        render: (value: string, row: ParticipantRow) => (
+          <Space orientation="vertical" size={0}>
+            <Typography.Link
+              strong
+              onClick={(event) => {
+                event.stopPropagation();
+                router.push(`/admin/contests/${contestId}/participants/${row.team_id}`);
+              }}
+            >
+              {value}
+            </Typography.Link>
+            <Typography.Text type="secondary">
+              {row.member_count != null ? `${row.member_count}명` : "-"}
+            </Typography.Text>
+          </Space>
+        ),
+      },
+      {
+        title: "팀장",
+        key: "leader",
+        width: 260,
+        render: (_value: unknown, r: ParticipantRow) => (
+          <Space orientation="vertical" size={0}>
+            <Typography.Text>{r.leader_display_name || r.leader_name || "-"}</Typography.Text>
+            <Typography.Text type="secondary">{r.leader_email || "-"}</Typography.Text>
+          </Space>
+        ),
+      },
+      {
+        title: "연락처",
+        dataIndex: "leader_phone",
+        key: "leader_phone",
+        width: 160,
+        render: (value: string | null) => (
+          <Typography.Text style={{ whiteSpace: "nowrap" }}>{value || "-"}</Typography.Text>
+        ),
+      },
+      {
+        title: "상태",
+        dataIndex: "stage",
+        key: "stage",
+        width: 130,
+        render: (value: Stage) =>
+          value === "final" ? <Tag color="blue">본선 진출</Tag> : <Tag>예선</Tag>,
+      },
       {
         title: "액션",
         key: "action",
-        width: 160,
-        render: (_value: unknown, row: ParticipantRow) => {
-          if (stage === "prelim") {
-            return (
+        width: 110,
+        render: (_value: unknown, row: ParticipantRow) => (
+          <Space size={8} onClick={(event) => event.stopPropagation()}>
+            {row.stage === "prelim" ? (
               <Popconfirm
                 title="본선 진출자로 승격할까요?"
                 okText="승격"
                 cancelText="취소"
-                onConfirm={async () => {
-                  try {
-                    await apiPromote({ contestId, teamId: row.team_id });
-                    message.success("승격 완료");
-                    // ✅ 승격 후 자동 refresh: 현재 탭(예선) 새로고침
-                    await load();
-                  } catch (error: unknown) {
-                    message.error(getErrorMessage(error, "승격 실패"));
-                  }
-                }}
+                onConfirm={() => runTeamAction([row.team_id], "promote")}
               >
-                <Button type="primary">승격</Button>
+                <Button>승격</Button>
               </Popconfirm>
-            );
-          }
-
-          // 본선 탭에서는 강등 버튼 (API demote가 없으면 이 블럭 삭제/disabled 처리)
-          return (
-            <Popconfirm
-              title="예선 참가자로 강등할까요?"
-              okText="강등"
-              cancelText="취소"
-              onConfirm={async () => {
-                try {
-                  await apiDemote({ contestId, teamId: row.team_id });
-                  message.success("강등 완료");
-                  await load();
-                } catch (error: unknown) {
-                  message.error(getErrorMessage(error, "강등 실패"));
-                }
-              }}
-            >
-              <Button danger>강등</Button>
-            </Popconfirm>
-          );
-        },
+            ) : (
+              <Popconfirm
+                title="예선 참가자로 강등할까요?"
+                okText="강등"
+                cancelText="취소"
+                onConfirm={() => runTeamAction([row.team_id], "demote")}
+              >
+                <Button danger>강등</Button>
+              </Popconfirm>
+            )}
+          </Space>
+        ),
       },
     ],
-    [contestId, stage, page, pageSize, q] // eslint-disable-line react-hooks/exhaustive-deps
+    [contestId, router, runTeamAction]
   );
 
   if (!hasValidContestId) {
@@ -384,19 +533,47 @@ export default function ContestAdminDetail() {
               key: "participants",
               label: "참가자",
               children: (
-                <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gap: 16,
+                      gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    }}
+                  >
+                    <Card>
+                      <Statistic title="전체 팀" value={total} prefix={<TeamOutlined />} />
+                    </Card>
+                    <Card>
+                      <Statistic
+                        title="예선 참가"
+                        value={prelimTotal}
+                        suffix={maxParticipants ? `/ ${maxParticipants}` : undefined}
+                      />
+                    </Card>
+                    <Card>
+                      <Statistic
+                        title="본선 진출"
+                        value={finalTotal}
+                        suffix={finalTeamLimit ? `/ ${finalTeamLimit}` : undefined}
+                      />
+                    </Card>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
                     <Segmented
                       value={stage}
-                      onChange={(v) => setStage(v as Stage)}
+                      onChange={(v) => setStage(v as StageFilter)}
                       options={[
-                        { label: "예선 참가자", value: "prelim" },
-                        { label: "본선 진출자", value: "final" },
+                        { label: `전체 ${total}`, value: "all" },
+                        { label: `예선만 ${prelimTotal}`, value: "prelim" },
+                        { label: `본선 진출 ${finalTotal}`, value: "final" },
                       ]}
                     />
                     <div style={{ flex: 1 }} />
                     <Input
-                      placeholder="검색"
+                      prefix={<SearchOutlined />}
+                      placeholder="팀명, 팀장명, 이메일로 검색"
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                       onPressEnter={() => void load({ resetPage: true })}
@@ -404,6 +581,7 @@ export default function ContestAdminDetail() {
                     />
                     <Button onClick={() => void load({ resetPage: true })}>검색</Button>
                     <Button
+                      icon={<DownloadOutlined />}
                       onClick={async () => {
                         try {
                           await downloadKubeflowBundle({
@@ -418,15 +596,54 @@ export default function ContestAdminDetail() {
                         }
                       }}
                     >
-                      설정 다운로드
+                      YAML 다운로드
                     </Button>
                   </div>
+
+                  {selectedTeamIds.length > 0 ? (
+                    <Card size="small" style={{ background: "rgba(0, 65, 144, 0.06)" }}>
+                      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                        <Typography.Text strong>
+                          {selectedTeamIds.length}개 팀 선택됨
+                        </Typography.Text>
+                        <div style={{ flex: 1 }} />
+                        <Popconfirm
+                          title="선택한 팀을 본선 진출자로 승격할까요?"
+                          okText="승격"
+                          cancelText="취소"
+                          onConfirm={() => runTeamAction(selectedTeamIds.map(Number), "promote")}
+                        >
+                          <Button>본선 승급</Button>
+                        </Popconfirm>
+                        <Popconfirm
+                          title="선택한 팀을 예선 참가자로 강등할까요?"
+                          okText="강등"
+                          cancelText="취소"
+                          onConfirm={() => runTeamAction(selectedTeamIds.map(Number), "demote")}
+                        >
+                          <Button danger>예선 강등</Button>
+                        </Popconfirm>
+                      </div>
+                    </Card>
+                  ) : null}
 
                   <Table
                     rowKey="team_id"
                     loading={loading}
                     columns={columns}
                     dataSource={rows}
+                    rowSelection={{
+                      selectedRowKeys: selectedTeamIds,
+                      onChange: setSelectedTeamIds,
+                    }}
+                    onRow={(record) => ({
+                      style: { cursor: "pointer" },
+                      onClick: (event) => {
+                        const target = event.target as HTMLElement;
+                        if (target.closest(".ant-table-selection-column")) return;
+                        router.push(`/admin/contests/${contestId}/participants/${record.team_id}`);
+                      },
+                    })}
                     pagination={{
                       current: page,
                       pageSize,
