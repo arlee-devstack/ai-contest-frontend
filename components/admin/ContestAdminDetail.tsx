@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Key } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
+import AdminFinalSubmissionsPanel from "./final/AdminFinalSubmissionsPanel";
 import ContestForm from "@/components/admin/ContestForm";
 import { deleteAdminContest, updateAdminContest, type ContestWritePayload } from "@/lib/api/admin.client";
 import { useContest } from "@/lib/queries/useContest";
@@ -663,7 +664,7 @@ export default function ContestAdminDetail() {
               label: "예선",
               children: <PrelimQuizPanel contestId={Number(contestId)} />,
             },
-            { key: "final", label: "본선", children: <div style={{ padding: 8 }}>TODO</div> },
+            { key: "final", label: "본선", children: <AdminFinalSubmissionsPanel contestId={Number(contestId)} /> },
           ]}
         />
       </Card>
