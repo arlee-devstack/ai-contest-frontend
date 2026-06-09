@@ -23,39 +23,44 @@ function isAtOrAfter(value: string | undefined, now: number) {
   return time === null || now >= time;
 }
 
-export function getContestPhases(contest: ContestDetail | undefined, now = Date.now()) {
-  if (!contest) {
-    return {
-      hasPreliminary: false,
-      registrationEnded: false,
-      canApply: false,
-      prelimStarted: false,
-      prelimEnded: false,
-      prelimActive: false,
-      prelimResultPublished: false,
-      finalStarted: false,
-      finalEnded: false,
-      finalActive: false,
-      finalResultPublished: false,
-      canAccessPrelimPage: false,
-      canSubmitPrelimQuiz: false,
-      canAccessLeaderboardPage: false,
-      canAccessFinalPage: false,
-      canUseFinalWorkspace: false,
-      canViewFinalPublicLeaderboard: false,
-      canViewFinalPrivateLeaderboard: false,
-    };
+function closedPhases(hasPreliminary = false) {
+  return {
+    hasPreliminary,
+    registrationEnded: false,
+    canApply: false,
+    prelimStarted: false,
+    prelimEnded: false,
+    prelimActive: false,
+    prelimResultPublished: false,
+    finalStarted: false,
+    finalEnded: false,
+    finalActive: false,
+    finalResultPublished: false,
+    canAccessPrelimPage: false,
+    canSubmitPrelimQuiz: false,
+    canAccessLeaderboardPage: false,
+    canAccessFinalPage: false,
+    canUseFinalWorkspace: false,
+    canViewFinalPublicLeaderboard: false,
+    canViewFinalPrivateLeaderboard: false,
+  };
+}
+
+export function getContestPhases(contest: ContestDetail | undefined, now?: number | null) {
+  if (!contest || !Number.isFinite(now)) {
+    return closedPhases(contest?.hasPreliminary === true);
   }
 
+  const currentNow = now as number;
   const hasPreliminary = contest?.hasPreliminary === true;
-  const registrationEnded = isAfter(contest?.registrationDeadlineAt, now);
-  const prelimStarted = hasPreliminary && isAtOrAfter(contest?.preliminaryStartAt, now);
-  const prelimEnded = hasPreliminary && isAfter(contest?.preliminaryEndAt, now);
+  const registrationEnded = isAfter(contest?.registrationDeadlineAt, currentNow);
+  const prelimStarted = hasPreliminary && isAtOrAfter(contest?.preliminaryStartAt, currentNow);
+  const prelimEnded = hasPreliminary && isAfter(contest?.preliminaryEndAt, currentNow);
   const prelimResultPublished =
-    hasPreliminary && isAtOrAfter(contest?.preliminaryResultAt, now);
-  const finalStarted = isAtOrAfter(contest?.finalStartAt, now);
-  const finalEnded = isAfter(contest?.finalEndAt, now);
-  const finalResultPublished = isAtOrAfter(contest?.finalResultAt, now);
+    hasPreliminary && isAtOrAfter(contest?.preliminaryResultAt, currentNow);
+  const finalStarted = isAtOrAfter(contest?.finalStartAt, currentNow);
+  const finalEnded = isAfter(contest?.finalEndAt, currentNow);
+  const finalResultPublished = isAtOrAfter(contest?.finalResultAt, currentNow);
 
   return {
     hasPreliminary,
@@ -65,12 +70,12 @@ export function getContestPhases(contest: ContestDetail | undefined, now = Date.
     prelimEnded,
     prelimActive:
       hasPreliminary &&
-      !isBefore(contest?.preliminaryStartAt, now) &&
-      !isAfter(contest?.preliminaryEndAt, now),
+      !isBefore(contest?.preliminaryStartAt, currentNow) &&
+      !isAfter(contest?.preliminaryEndAt, currentNow),
     prelimResultPublished,
     finalStarted,
     finalEnded,
-    finalActive: !isBefore(contest?.finalStartAt, now) && !isAfter(contest?.finalEndAt, now),
+    finalActive: !isBefore(contest?.finalStartAt, currentNow) && !isAfter(contest?.finalEndAt, currentNow),
     finalResultPublished,
     canAccessPrelimPage: !hasPreliminary || prelimStarted,
     canSubmitPrelimQuiz: hasPreliminary && prelimStarted && !prelimEnded,

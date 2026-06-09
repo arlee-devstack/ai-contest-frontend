@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ContestDetail } from "@/lib/api/contests.client";
 import { getContestPhases } from "@/lib/contestPhases";
+import { useServerNow } from "@/lib/hooks/useServerNow";
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -32,19 +33,26 @@ function getNextPhaseTime(contest: ContestDetail | undefined, now: number) {
 }
 
 export function useContestPhases(contest: ContestDetail | undefined) {
-  const [now, setNow] = useState(() => Date.now());
+  const serverNow = useServerNow();
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
+    setNow(serverNow.now);
+  }, [serverNow.now]);
+
+  useEffect(() => {
+    if (now === null) return;
+
     const nextTime = getNextPhaseTime(contest, now);
     if (nextTime === null) return;
 
     const delay = Math.min(Math.max(nextTime - now + 25, 0), MAX_TIMEOUT_MS);
     const id = window.setTimeout(() => {
-      setNow(Date.now());
+      setNow(nextTime + 25);
     }, delay);
 
     return () => window.clearTimeout(id);
-  }, [contest, now]);
+  }, [contest, now, serverNow.now]);
 
   return useMemo(() => getContestPhases(contest, now), [contest, now]);
 }
