@@ -28,6 +28,7 @@ const { Header, Content, Footer } = Layout;
 const { Text } = Typography;
 
 const HEADER_H = 72;
+const KAIST_LOGO_SRC = "/brand/Kaist_e_RGB.svg?v=2";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -87,11 +88,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           style={{ display: "flex", alignItems: "center", height: "100%" }}
         >
           <Image
-            src="/brand/kaist-logo.svg"
+            src={KAIST_LOGO_SRC}
             alt="KAIST"
-            width={156}
-            height={32}
-            style={{ width: "auto", height: 32, display: "block" }}
+            width={108}
+            height={60}
+            style={{ width: 108, height: "auto", display: "block" }}
           />
         </Link>
 
@@ -198,11 +199,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Space orientation="vertical" size={14}>
                 <Space wrap size={[18, 12]} align="center">
                   <Image
-                    src="/brand/kaist-logo.svg"
+                    src={KAIST_LOGO_SRC}
                     alt="KAIST"
-                    width={132}
-                    height={27}
-                    style={{ width: 132, height: "auto" }}
+                    width={118}
+                    height={66}
+                    style={{ width: 118, height: "auto" }}
                   />
                   <Image
                     src="/brand/kasi-logo.png"
