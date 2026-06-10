@@ -16,6 +16,8 @@ type ContestDetailApi = {
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;
+  preliminary_rules: string | null;
+  preliminary_labeling_url: string | null;
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
@@ -44,6 +46,8 @@ type ContestItemApi = {
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;
+  preliminary_rules: string | null;
+  preliminary_labeling_url: string | null;
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
@@ -72,6 +76,8 @@ export type ContestDetail = {
   preliminaryStartAt?: string;
   preliminaryEndAt?: string;
   preliminaryResultAt?: string;
+  preliminaryRules?: string;
+  preliminaryLabelingUrl?: string;
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
@@ -101,6 +107,8 @@ export type ContestItem = {
   preliminaryStartAt?: string;
   preliminaryEndAt?: string;
   preliminaryResultAt?: string;
+  preliminaryRules?: string;
+  preliminaryLabelingUrl?: string;
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
@@ -149,6 +157,8 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     preliminaryStartAt: api.preliminary_start_at ?? undefined,
     preliminaryEndAt: api.preliminary_end_at ?? undefined,
     preliminaryResultAt: api.preliminary_result_at ?? undefined,
+    preliminaryRules: api.preliminary_rules ?? undefined,
+    preliminaryLabelingUrl: api.preliminary_labeling_url ?? undefined,
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,
@@ -180,6 +190,8 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     preliminaryStartAt: api.preliminary_start_at ?? undefined,
     preliminaryEndAt: api.preliminary_end_at ?? undefined,
     preliminaryResultAt: api.preliminary_result_at ?? undefined,
+    preliminaryRules: api.preliminary_rules ?? undefined,
+    preliminaryLabelingUrl: api.preliminary_labeling_url ?? undefined,
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,

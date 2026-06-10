@@ -34,6 +34,8 @@ export type ContestWritePayload = {
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;
+  preliminary_rules: string | null;
+  preliminary_labeling_url: string | null;
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;

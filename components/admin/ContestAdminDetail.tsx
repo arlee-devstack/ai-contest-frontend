@@ -3,6 +3,7 @@
 import {
   App,
   Card,
+  Form,
   Segmented,
   Space,
   Tabs,
@@ -28,6 +29,7 @@ import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 import AdminFinalSubmissionsPanel from "./final/AdminFinalSubmissionsPanel";
 import ContestForm from "@/components/admin/ContestForm";
+import RichTextEditor from "@/components/editor/RichTextEditor";
 import { deleteAdminContest, updateAdminContest, type ContestWritePayload } from "@/lib/api/admin.client";
 import { useContest } from "@/lib/queries/useContest";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +50,12 @@ function getTab(value: string | null): AdminContestTab {
     ? (value as AdminContestTab)
     : "overview";
 }
+
+
+type PrelimSettingsFormValues = {
+  preliminary_rules?: string;
+  preliminary_labeling_url?: string;
+};
 
 type ParticipantRow = {
   team_id: number;
@@ -73,6 +81,38 @@ type ParticipantListOut = {
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
+}
+
+
+function contestToWritePayload(
+  contest: NonNullable<ReturnType<typeof useContest>["data"]>,
+  overrides: Partial<ContestWritePayload> = {}
+): ContestWritePayload {
+  return {
+    slug: contest.slug,
+    title: contest.title,
+    summary: contest.summary ?? null,
+    description: contest.description ?? null,
+    description_format: contest.descriptionFormat,
+    opened_at: contest.openedAt ?? null,
+    registration_deadline_at: contest.registrationDeadlineAt ?? null,
+    has_preliminary: contest.hasPreliminary,
+    preliminary_start_at: contest.preliminaryStartAt ?? null,
+    preliminary_end_at: contest.preliminaryEndAt ?? null,
+    preliminary_result_at: contest.preliminaryResultAt ?? null,
+    preliminary_rules: contest.preliminaryRules ?? null,
+    preliminary_labeling_url: contest.preliminaryLabelingUrl ?? null,
+    final_start_at: contest.finalStartAt ?? null,
+    final_end_at: contest.finalEndAt ?? null,
+    final_result_at: contest.finalResultAt ?? null,
+    is_active: contest.isActive,
+    submission_limit_count: contest.submissionLimitCount,
+    submission_limit_reset_time: contest.submissionLimitResetTime,
+    terms_title: contest.termsTitle ?? null,
+    terms_content: contest.termsContent ?? null,
+    terms_version: contest.termsVersion,
+    ...overrides,
+  };
 }
 
 async function apiGetParticipantsByStage(opts: {
@@ -227,6 +267,8 @@ export default function ContestAdminDetail() {
   const numericContestId = Number(contestId);
   const hasValidContestId = Number.isInteger(numericContestId) && numericContestId > 0;
   const { data: contest, isLoading: contestLoading } = useContest(numericContestId);
+  const [prelimSettingsForm] = Form.useForm<PrelimSettingsFormValues>();
+  const preliminaryRulesDraft = Form.useWatch("preliminary_rules", prelimSettingsForm);
 
   const activeTab = getTab(searchParams.get("tab"));
   const [editOpen, setEditOpen] = useState(false);
@@ -276,6 +318,25 @@ export default function ContestAdminDetail() {
       message.error(error instanceof Error ? error.message : "경진대회 삭제에 실패했습니다.");
     },
   });
+
+  useEffect(() => {
+    if (!contest) return;
+    prelimSettingsForm.setFieldsValue({
+      preliminary_rules: contest.preliminaryRules ?? "",
+      preliminary_labeling_url: contest.preliminaryLabelingUrl ?? "",
+    });
+  }, [contest, prelimSettingsForm]);
+
+  const handlePrelimSettingsSubmit = (values: PrelimSettingsFormValues) => {
+    if (!contest) return;
+
+    updateMutation.mutate(
+      contestToWritePayload(contest, {
+        preliminary_rules: values.preliminary_rules?.trim() || null,
+        preliminary_labeling_url: values.preliminary_labeling_url?.trim() || null,
+      })
+    );
+  };
 
   const load = useCallback(async (opts?: { resetPage?: boolean }) => {
     const nextPage = opts?.resetPage ? 1 : page;
@@ -672,7 +733,45 @@ export default function ContestAdminDetail() {
             {
               key: "prelim",
               label: "예선",
-              children: <PrelimQuizPanel contestId={Number(contestId)} />,
+              children: (
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <Card title="예선 안내 / 레이블링 설정" style={{ borderRadius: 12 }}>
+                    <Form<PrelimSettingsFormValues>
+                      form={prelimSettingsForm}
+                      layout="vertical"
+                      onFinish={handlePrelimSettingsSubmit}
+                    >
+                      <Form.Item name="preliminary_rules" label="예선 안내 / 규칙">
+                        <RichTextEditor
+                          value={preliminaryRulesDraft ?? contest?.preliminaryRules ?? ""}
+                          onChange={(value) => {
+                            prelimSettingsForm.setFieldValue("preliminary_rules", value);
+                          }}
+                          minHeight={300}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        name="preliminary_labeling_url"
+                        label="레이블링 링크"
+                        rules={[{ type: "url", message: "올바른 URL을 입력해 주세요." }]}
+                      >
+                        <Input placeholder="https://label.example.com/contests/wheat-2026" />
+                      </Form.Item>
+                      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                        <Button
+                          type="primary"
+                          htmlType="submit"
+                          loading={updateMutation.isPending}
+                          disabled={!contest}
+                        >
+                          예선 설정 저장
+                        </Button>
+                      </div>
+                    </Form>
+                  </Card>
+                  <PrelimQuizPanel contestId={Number(contestId)} />
+                </Space>
+              ),
             },
             { key: "final", label: "본선", children: <AdminFinalSubmissionsPanel contestId={Number(contestId)} /> },
           ]}

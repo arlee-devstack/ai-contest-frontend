@@ -38,6 +38,8 @@ type ContestFormValues = {
   preliminary_start_at?: Dayjs;
   preliminary_end_at?: Dayjs;
   preliminary_result_at?: Dayjs;
+  preliminary_rules?: string;
+  preliminary_labeling_url?: string;
   final_start_at?: Dayjs;
   final_end_at?: Dayjs;
   final_result_at?: Dayjs;
@@ -137,6 +139,8 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     preliminary_start_at: dateValue(contest?.preliminaryStartAt),
     preliminary_end_at: dateValue(contest?.preliminaryEndAt),
     preliminary_result_at: dateValue(contest?.preliminaryResultAt),
+    preliminary_rules: contest?.preliminaryRules ?? "",
+    preliminary_labeling_url: contest?.preliminaryLabelingUrl ?? "",
     final_start_at: dateValue(contest?.finalStartAt),
     final_end_at: dateValue(contest?.finalEndAt),
     final_result_at: dateValue(contest?.finalResultAt),
@@ -163,6 +167,10 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     preliminary_start_at: hasPreliminary ? toIso(values.preliminary_start_at) : null,
     preliminary_end_at: hasPreliminary ? toIso(values.preliminary_end_at) : null,
     preliminary_result_at: hasPreliminary ? toIso(values.preliminary_result_at) : null,
+    preliminary_rules: hasPreliminary ? values.preliminary_rules?.trim() || null : null,
+    preliminary_labeling_url: hasPreliminary
+      ? values.preliminary_labeling_url?.trim() || null
+      : null,
     final_start_at: toIso(values.final_start_at),
     final_end_at: toIso(values.final_end_at),
     final_result_at: toIso(values.final_result_at),
@@ -187,6 +195,8 @@ export default function ContestForm({
   const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
   const termsContent =
     Form.useWatch("terms_content", form) ?? initialContest?.termsContent ?? "";
+  const preliminaryRules =
+    Form.useWatch("preliminary_rules", form) ?? initialContest?.preliminaryRules ?? "";
   const hasPreliminary =
     Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
   const openedAt = Form.useWatch("opened_at", form);
@@ -313,6 +323,28 @@ export default function ContestForm({
         <Form.Item name="has_preliminary" label="예선 진행" valuePropName="checked">
           <Switch />
         </Form.Item>
+
+        {hasPreliminary ? (
+          <>
+            <Form.Item name="preliminary_rules" label="예선 안내 / 규칙">
+              <RichTextEditor
+                value={preliminaryRules}
+                onChange={(value) => {
+                  form.setFieldValue("preliminary_rules", value);
+                }}
+                minHeight={320}
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="preliminary_labeling_url"
+              label="레이블링 링크"
+              rules={[{ type: "url", message: "올바른 URL을 입력해 주세요." }]}
+            >
+              <Input placeholder="https://label.example.com/contests/wheat-2026" />
+            </Form.Item>
+          </>
+        ) : null}
 
         {hasPreliminary ? (
           <Space wrap size={12} style={{ width: "100%" }}>
