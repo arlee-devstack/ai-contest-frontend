@@ -6,15 +6,16 @@ export function buildNotebookUrl(params: {
   const baseUrl = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL;
 
   if (!baseUrl) {
-    throw new Error("NEXT_KUBEFLOW_BASE_URL is not set");
+    throw new Error("NEXT_PUBLIC_KUBEFLOW_BASE_URL is not set");
   }
 
-  const name = `nb-${params.contestSlug}-t${params.teamId}`;
-  const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
+  const namespace = params.contestSlug + "-t" + params.teamId;
+  const notebookName = "nb-" + params.contestSlug + "-t" + params.teamId;
+  const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
 
   return {
-    namespace: name,
-    notebookName: name,
-    url: `${normalizedBaseUrl}/notebook/${name}/${name}/lab`,
+    namespace,
+    notebookName,
+    url: normalizedBaseUrl + "/notebook/" + namespace + "/" + notebookName + "/lab",
   };
 }

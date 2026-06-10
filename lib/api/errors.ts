@@ -16,8 +16,15 @@ const PERIOD_ERROR_CODES = new Set([
 
 function getPayloadValue(payload: unknown, key: "detail" | "message" | "code") {
   if (typeof payload !== "object" || payload === null) return undefined;
+
   const value = (payload as Record<string, unknown>)[key];
-  return typeof value === "string" ? value : undefined;
+  if (typeof value === "string") return value;
+
+  const detail = (payload as Record<string, unknown>).detail;
+  if (typeof detail !== "object" || detail === null) return undefined;
+
+  const nestedValue = (detail as Record<string, unknown>)[key];
+  return typeof nestedValue === "string" ? nestedValue : undefined;
 }
 
 export function getApiErrorCode(error: unknown) {
@@ -30,9 +37,9 @@ export function getApiErrorCode(error: unknown) {
 export function getApiErrorMessage(error: unknown, fallback = "요청 처리 중 오류가 발생했습니다.") {
   if (error instanceof ApiError) {
     return (
-      error.detail ??
-      getPayloadValue(error.payload, "detail") ??
       getPayloadValue(error.payload, "message") ??
+      getPayloadValue(error.payload, "detail") ??
+      error.detail ??
       error.message
     );
   }
