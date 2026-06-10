@@ -18,7 +18,8 @@ const reasonTextMap: Record<string, string> = {
   ONLY_TEAM_LEADER: "팀장만 응시할 수 있습니다.",
   QUIZ_NOT_FOUND: "해당 퀴즈가 존재하지 않습니다.",
   QUIZ_INACTIVE: "현재 비활성화된 퀴즈입니다.",
-  ALREADY_STARTED_OR_SUBMITTED: "이미 시작했거나 제출한 퀴즈입니다.",
+  ALREADY_STARTED_OR_SUBMITTED: "이미 제출한 예선 퀴즈입니다.",
+  ALREADY_SUBMITTED: "이미 제출한 예선 퀴즈입니다.",
 };
 
 function QuizTypeCard({
