@@ -24,6 +24,9 @@ type ContestDetailApi = {
   is_active: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
+  terms_title: string | null;
+  terms_content: string | null;
+  terms_version: string;
   status: ContestStatus | null;
   created_at: string;
 };
@@ -49,6 +52,9 @@ type ContestItemApi = {
   is_active: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
+  terms_title: string | null;
+  terms_content: string | null;
+  terms_version: string;
   status: ContestStatus | null;
   created_at: string;
 };
@@ -74,6 +80,9 @@ export type ContestDetail = {
   isActive: boolean;
   submissionLimitCount: number;
   submissionLimitResetTime: string;
+  termsTitle?: string;
+  termsContent?: string;
+  termsVersion: string;
   status?: ContestStatus | null;
   createdAt: string;
   bannerText?: string;
@@ -100,9 +109,30 @@ export type ContestItem = {
   isActive: boolean;
   submissionLimitCount: number;
   submissionLimitResetTime: string;
+  termsTitle?: string;
+  termsContent?: string;
+  termsVersion: string;
   status?: ContestStatus | null;
   createdAt: string;
   shortDescription?: string;
+};
+
+
+export type ContestTerms = {
+  contest_id: number;
+  title: string | null;
+  content: string | null;
+  version: string;
+  required: boolean;
+  agreed: boolean;
+  agreed_at: string | null;
+};
+
+export type ContestTermsConsent = {
+  contest_id: number;
+  user_id: number;
+  terms_version: string;
+  agreed_at: string;
 };
 
 function mapContestDetail(api: ContestDetailApi): ContestDetail {
@@ -127,6 +157,9 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     isActive: api.is_active,
     submissionLimitCount: api.submission_limit_count,
     submissionLimitResetTime: api.submission_limit_reset_time,
+    termsTitle: api.terms_title ?? undefined,
+    termsContent: api.terms_content ?? undefined,
+    termsVersion: api.terms_version,
     status: api.status,
     createdAt: api.created_at,
     bannerText: api.title,
@@ -155,6 +188,9 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     isActive: api.is_active,
     submissionLimitCount: api.submission_limit_count,
     submissionLimitResetTime: api.submission_limit_reset_time,
+    termsTitle: api.terms_title ?? undefined,
+    termsContent: api.terms_content ?? undefined,
+    termsVersion: api.terms_version,
     status: api.status,
     createdAt: api.created_at,
     shortDescription: api.summary ?? api.description ?? undefined,
@@ -169,4 +205,23 @@ export async function getContest(id: number): Promise<ContestDetail> {
 export async function listContests(): Promise<ContestItem[]> {
   const res = await apiFetchClient<ContestItemApi[]>("/api/proxy/contests");
   return res.map(mapContestItem);
+}
+
+
+export async function getContestTerms(contestId: number): Promise<ContestTerms> {
+  return apiFetchClient<ContestTerms>(`/api/proxy/contests/${contestId}/terms`);
+}
+
+export async function getMyContestTermsConsent(contestId: number): Promise<ContestTerms> {
+  return apiFetchClient<ContestTerms>(`/api/proxy/contests/${contestId}/me/terms-consent`);
+}
+
+export async function agreeContestTerms(contestId: number): Promise<ContestTermsConsent> {
+  return apiFetchClient<ContestTermsConsent>(
+    `/api/proxy/contests/${contestId}/terms-consent`,
+    {
+      method: "POST",
+      body: JSON.stringify({ agreed: true }),
+    }
+  );
 }

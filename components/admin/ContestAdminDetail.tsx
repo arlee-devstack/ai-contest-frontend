@@ -500,6 +500,9 @@ export default function ContestAdminDetail() {
                       <Typography.Text>
                         한 줄 소개: {contest?.summary || "-"}
                       </Typography.Text>
+                      <Typography.Text>
+                        약관: {contest?.termsContent ? `${contest.termsTitle || "제목 없음"} (버전 ${contest.termsVersion})` : "없음"}
+                      </Typography.Text>
                     </Space>
                   </Card>
 
@@ -517,6 +520,13 @@ export default function ContestAdminDetail() {
                       ))}
                     </Space>
                   </Card>
+
+                  {contest?.termsContent ? (
+                    <Card title="약관" style={{ borderRadius: 12 }}>
+                      <div dangerouslySetInnerHTML={{ __html: contest.termsContent }} />
+                      <Typography.Text type="secondary">버전: {contest.termsVersion}</Typography.Text>
+                    </Card>
+                  ) : null}
 
                   <Card title="설명" style={{ borderRadius: 12 }}>
                     {contest?.descriptionFormat === "html" ? (

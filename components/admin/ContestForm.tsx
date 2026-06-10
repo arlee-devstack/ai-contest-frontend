@@ -7,6 +7,7 @@ import {
   Alert,
   Button,
   DatePicker,
+  Divider,
   Form,
   Input,
   InputNumber,
@@ -42,6 +43,9 @@ type ContestFormValues = {
   final_result_at?: Dayjs;
   submission_limit_count: number;
   submission_limit_reset_time?: Dayjs;
+  terms_title?: string;
+  terms_content?: string;
+  terms_version?: string;
 };
 
 type ContestFormProps = {
@@ -138,6 +142,9 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     final_result_at: dateValue(contest?.finalResultAt),
     submission_limit_count: contest?.submissionLimitCount ?? 5,
     submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
+    terms_title: contest?.termsTitle ?? "",
+    terms_content: contest?.termsContent ?? "",
+    terms_version: contest?.termsVersion ?? "1",
   };
 }
 
@@ -163,6 +170,9 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     submission_limit_count: values.submission_limit_count ?? 5,
     submission_limit_reset_time:
       values.submission_limit_reset_time?.format("HH:mm:ss") ?? "00:00:00",
+    terms_title: values.terms_title?.trim() || null,
+    terms_content: values.terms_content?.trim() || null,
+    terms_version: values.terms_version?.trim() || "1",
   };
 }
 
@@ -175,6 +185,8 @@ export default function ContestForm({
 }: ContestFormProps) {
   const [form] = Form.useForm<ContestFormValues>();
   const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
+  const termsContent =
+    Form.useWatch("terms_content", form) ?? initialContest?.termsContent ?? "";
   const hasPreliminary =
     Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
   const openedAt = Form.useWatch("opened_at", form);
@@ -253,6 +265,30 @@ export default function ContestForm({
               form.setFieldValue("description_format", "html");
             }}
             minHeight={420}
+          />
+        </Form.Item>
+
+        <Divider>대회별 약관</Divider>
+
+        <Form.Item name="terms_title" label="약관 제목">
+          <Input placeholder="경진대회 참가 약관" />
+        </Form.Item>
+
+        <Form.Item
+          name="terms_version"
+          label="약관 버전"
+          rules={[{ required: true, message: "약관 버전을 입력해 주세요." }]}
+        >
+          <Input placeholder="1" />
+        </Form.Item>
+
+        <Form.Item name="terms_content" label="약관 내용">
+          <RichTextEditor
+            value={termsContent}
+            onChange={(value) => {
+              form.setFieldValue("terms_content", value);
+            }}
+            minHeight={320}
           />
         </Form.Item>
 

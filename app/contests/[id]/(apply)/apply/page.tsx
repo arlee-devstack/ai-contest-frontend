@@ -4,6 +4,7 @@ import type { UploadFile } from "antd/es/upload/interface";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
+  Alert,
   App,
   Button,
   Card,
@@ -18,11 +19,12 @@ import {
   Skeleton,
 } from "antd";
 import type { UploadProps } from "antd";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { checkTeamName, checkMemberEmail, submitApplicationForm } from "@/lib/api/apply.client";
-import { showApiError } from "@/lib/api/errors";
+import { getApiErrorCode, showApiError } from "@/lib/api/errors";
 import { useMe } from "@/lib/queries/useMe";
+import { agreeContestTerms, getContestTerms } from "@/lib/api/contests.client";
 import { useContest } from "@/lib/queries/useContest";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { LoginRequired } from "@/components/auth/RouteGuards";
@@ -41,7 +43,7 @@ type ApplyForm = {
   teamName: string;
   leader: Member; // ✅ leader는 반드시 존재해야 함
   members?: Member[];
-  agreement?: boolean;
+  contestTermsAgreement?: boolean;
 };
 
 type UploadEvent = {
@@ -67,12 +69,19 @@ function ApplyPageContent() {
   const { id: rawId } = useParams<{ id: string }>();
   const contestId = Number.parseInt(rawId, 10);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [form] = Form.useForm<ApplyForm>();
   const [step, setStep] = useState(0);
 
   const { data: me, isLoading: meLoading } = useMe();
   const { data: contest, isLoading: contestLoading } = useContest(contestId);
+  const { data: terms, isLoading: termsLoading, refetch: refetchTerms } = useQuery({
+    queryKey: ["contest-terms", contestId],
+    queryFn: () => getContestTerms(contestId),
+    enabled: Number.isInteger(contestId) && contestId > 0,
+    retry: 1,
+  });
   const phases = useContestPhases(contest);
   const isAdmin = me?.role === "ADMIN";
 
@@ -145,21 +154,27 @@ function ApplyPageContent() {
     },
   });
 
+  const consentMut = useMutation({
+    mutationFn: () => agreeContestTerms(contestId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["contest-terms", contestId] });
+      message.success("대회 약관에 동의했습니다.");
+    },
+  });
+
   const submitMut = useMutation({
     mutationFn: (payload: FormData) => submitApplicationForm(contestId, payload),
     onSuccess: () => {
       message.success("참가 신청이 제출되었습니다.");
       router.push(`/contests/${contestId}`);
     },
-    onError: (err: unknown) => {
-      showApiError(message, err, "제출에 실패했습니다.");
-    },
   });
 
   const members = Form.useWatch("members", form) || [];
   const leaderEmail = Form.useWatch(["leader", "email"], form);
   const leaderFileList = Form.useWatch(["leader", "certificate_files"], form) as UploadFile[] | undefined;
-  const agreement = Form.useWatch("agreement", form);
+  const contestTermsAgreement = Form.useWatch("contestTermsAgreement", form);
+  const contestTermsRequired = terms?.required === true && terms.agreed !== true;
 
   const leaderFile = useMemo(() => fileFromFileList(leaderFileList), [leaderFileList]);
   const leaderEmailOk = !!leaderEmail?.trim();
@@ -173,6 +188,7 @@ function ApplyPageContent() {
 
   const nextDisabled =
     contestLoading ||
+    termsLoading ||
     (!isAdmin && !phases.canApply) ||
     meLoading ||
     !leaderEmailOk ||
@@ -185,10 +201,12 @@ function ApplyPageContent() {
 
   const submitDisabled =
     contestLoading ||
+    termsLoading ||
     (!isAdmin && !phases.canApply) ||
     meLoading ||
-    !agreement ||
-    submitMut.isPending;
+    (contestTermsRequired && !contestTermsAgreement) ||
+    submitMut.isPending ||
+    consentMut.isPending;
 
   const uploadProps: UploadProps = {
     beforeUpload: () => false,
@@ -264,13 +282,26 @@ function ApplyPageContent() {
       if (missing) return message.error("팀원 재학/휴학 증명서를 업로드해 주세요.");
     }
 
-    if (values.agreement !== true) return message.error("개인정보 수집 및 이용 동의가 필요합니다.");
+    if (contestTermsRequired && values.contestTermsAgreement !== true) {
+      return message.error("대회 약관 동의가 필요합니다.");
+    }
 
     try {
+      if (contestTermsRequired) {
+        await consentMut.mutateAsync();
+      }
+
       const fd = buildFormData(values);
-      submitMut.mutate(fd);
+      await submitMut.mutateAsync(fd);
     } catch (error: unknown) {
-      message.error(getErrorMessage(error, "제출 데이터 생성 실패"));
+      if (getApiErrorCode(error) === "CONTEST_TERMS_CONSENT_REQUIRED") {
+        await refetchTerms();
+        setStep(1);
+        message.warning("경진대회 약관 동의가 필요합니다.");
+        return;
+      }
+
+      showApiError(message, error, "제출에 실패했습니다.");
     }
   };
 
@@ -328,7 +359,7 @@ function ApplyPageContent() {
       <Typography.Title level={3}>경진대회 참가 신청</Typography.Title>
 
       <Card style={{ marginBottom: 16 }}>
-        <Steps current={step} items={[{ title: "참가 신청" }, { title: "개인정보 이용 동의" }]} />
+        <Steps current={step} items={[{ title: "참가 신청" }, { title: "약관 동의" }]} />
       </Card>
 
       <Card>
@@ -339,7 +370,7 @@ function ApplyPageContent() {
           preserve={true} // ✅ Step 전환해도 값 유지
           initialValues={{
             teamName: "",
-            agreement: false,
+            contestTermsAgreement: false,
             members: [],
             leader: {
               name: "",
@@ -555,51 +586,61 @@ function ApplyPageContent() {
 
           {step === 1 && (
             <>
-              <b>[윤리 준수 및 공정한 참여 (Commitment to Ethics and Fair Participation)]</b>
-              <div style={{ marginTop: 8, lineHeight: 1.7 }}>
-                본인은 천문우주 AI 경진대회에 공정하게 참여할 것을 약속하며, 대회 규정 및 지침을 준수하고
-                타 참가자들과의 공정한 경쟁을 위해 최선을 다하겠습니다. 불공정 행위나 부정 행위가 발생할 경우,
-                대회 운영진의 결정에 따르겠습니다.
-                <br /><br />
-                I pledge to participate fairly in the Astronomy and Space AI Competition...
-              </div>
+              {terms?.required ? (
+                <>
+                  <b>[{terms.title || "경진대회 약관"}]</b>
+                  <div
+                    style={{
+                      marginTop: 8,
+                      lineHeight: 1.7,
+                      border: "1px solid #f0f0f0",
+                      borderRadius: 6,
+                      padding: 12,
+                    }}
+                    dangerouslySetInnerHTML={{ __html: terms.content ?? "" }}
+                  />
+                  <Typography.Text type="secondary">버전: {terms.version}</Typography.Text>
 
-              <Divider />
-
-              <b>[개인 정보 수집 및 처리 동의 (Consent to the Collection and Use of Personal Information)]</b>
-              <div style={{ marginTop: 8, lineHeight: 1.7 }}>
-                경진대회 운영을 위하여 아래와 같이 개인정보를 수집 및 처리하며, 동의하지 않으실 경우 경진대회에
-                참여하실 수 없습니다
-              </div>
-
-              <Divider />
-
-              <Form.Item
-                name="agreement"
-                valuePropName="checked"
-                rules={[
-                  {
-                    validator: (_, value) =>
-                      value ? Promise.resolve() : Promise.reject(new Error("개인정보 수집에 동의해주세요.")),
-                  },
-                ]}
-              >
-                <Checkbox>
-                  팀장을 포함한 전체 팀원은 위 내용에 대하여 동의합니다. (필수)
-                </Checkbox>
-              </Form.Item>
+                  {terms.agreed ? (
+                    <Alert
+                      type="success"
+                      showIcon
+                      style={{ marginTop: 12 }}
+                      message={`이미 동의한 약관입니다${terms.agreed_at ? ` (${terms.agreed_at})` : ""}.`}
+                    />
+                  ) : (
+                    <Form.Item
+                      name="contestTermsAgreement"
+                      valuePropName="checked"
+                      style={{ marginTop: 12 }}
+                      rules={[
+                        {
+                          validator: (_, value) =>
+                            value
+                              ? Promise.resolve()
+                              : Promise.reject(new Error("대회 약관에 동의해 주세요.")),
+                        },
+                      ]}
+                    >
+                      <Checkbox>위 약관에 동의합니다. (필수)</Checkbox>
+                    </Form.Item>
+                  )}
+                </>
+              ) : (
+                <Alert type="info" showIcon message="이 대회는 별도 약관 동의가 필요하지 않습니다." />
+              )}
 
               <Divider />
 
               <Space>
-                <Button onClick={goPrev} disabled={submitMut.isPending}>
+                <Button onClick={goPrev} disabled={submitMut.isPending || consentMut.isPending}>
                   이전
                 </Button>
                 <Button
                   type="primary"
                   htmlType="submit"
                   disabled={submitDisabled}
-                  loading={submitMut.isPending}
+                  loading={submitMut.isPending || consentMut.isPending}
                 >
                   제출
                 </Button>
