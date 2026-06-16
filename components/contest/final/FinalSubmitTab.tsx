@@ -5,12 +5,10 @@ import {
   Alert,
   Button,
   Card,
-  Descriptions,
   Space,
   Spin,
   Table,
   Tag,
-  Typography,
   message,
 } from "antd";
 import { createSubmission } from "@/lib/api/submission";
@@ -19,7 +17,6 @@ import { showApiError } from "@/lib/api/errors";
 import type { FinalParticipation, SubmissionRow } from "./types";
 import { mapSubmissionRows } from "./utils";
 
-const { Paragraph: AntParagraph } = Typography;
 
 type Props = {
   contestId: number;
@@ -107,7 +104,6 @@ export default function FinalSubmitTab({
   };
 
   const submissionColumns = [
-    { title: "Submission ID", dataIndex: "id", key: "id" },
     {
       title: "Status",
       dataIndex: "status",
@@ -181,19 +177,6 @@ export default function FinalSubmitTab({
 
         <Card size="small" title="제출">
           <Space orientation="vertical" style={{ width: "100%" }} size="middle">
-            <Descriptions bordered size="small" column={1}>
-              <Descriptions.Item label="contest id">{contestId}</Descriptions.Item>
-              <Descriptions.Item label="team id">
-                {participation?.team_id ?? "-"}
-              </Descriptions.Item>
-              <Descriptions.Item label="namespace">
-                {participation?.team_id ? `c${contestId}_t${participation.team_id}` : "-"}
-              </Descriptions.Item>
-              <Descriptions.Item label="notebook">
-                {participation?.team_id ? `c${contestId}_t${participation.team_id}` : "-"}
-              </Descriptions.Item>
-            </Descriptions>
-
             <Alert
               type="info"
               showIcon
@@ -231,9 +214,6 @@ export default function FinalSubmitTab({
           <Table columns={submissionColumns} dataSource={submissions} pagination={false} />
         </Card>
 
-        <AntParagraph type="secondary" style={{ margin: 0 }}>
-          contest_id: {contestId}
-        </AntParagraph>
       </Space>
     </Spin>
   );

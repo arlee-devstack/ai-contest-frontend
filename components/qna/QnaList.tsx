@@ -46,12 +46,6 @@ export default function QnaList({
 
   const columns: ColumnsType<QnaQuestionListItem> = [
     {
-      title: "번호",
-      dataIndex: "id",
-      width: 90,
-      align: "center",
-    },
-    {
       title: "제목",
       dataIndex: "title",
       render: (_value, record) => (
