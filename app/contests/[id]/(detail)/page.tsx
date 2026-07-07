@@ -252,13 +252,6 @@ export default function ContestOverviewPage() {
         />
       </Card>
 
-      {contest?.termsContent ? (
-        <Card title={contest.termsTitle || "대회별 약관"}>
-          <div dangerouslySetInnerHTML={{ __html: contest.termsContent }} />
-          <Text type="secondary">버전: {contest.termsVersion}</Text>
-        </Card>
-      ) : null}
-
       <Card id="submission-policy" title="제출 정책">
         <Descriptions bordered size="small" column={1}>
           <Descriptions.Item label="하루 제출 제한">

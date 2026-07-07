@@ -34,11 +34,8 @@ function getNextPhaseTime(contest: ContestDetail | undefined, now: number) {
 
 export function useContestPhases(contest: ContestDetail | undefined) {
   const serverNow = useServerNow();
-  const [now, setNow] = useState<number | null>(null);
-
-  useEffect(() => {
-    setNow(serverNow.now);
-  }, [serverNow.now]);
+  const [phaseNow, setPhaseNow] = useState<number | null>(null);
+  const now = phaseNow ?? serverNow.now;
 
   useEffect(() => {
     if (now === null) return;
@@ -48,7 +45,7 @@ export function useContestPhases(contest: ContestDetail | undefined) {
 
     const delay = Math.min(Math.max(nextTime - now + 25, 0), MAX_TIMEOUT_MS);
     const id = window.setTimeout(() => {
-      setNow(nextTime + 25);
+      setPhaseNow(nextTime + 25);
     }, delay);
 
     return () => window.clearTimeout(id);

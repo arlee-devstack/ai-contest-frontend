@@ -48,6 +48,8 @@ export interface PrelimLeaderboardResponse {
   my_team: PrelimMyTeamLeaderboard | null;
 }
 
+type ProxyResponse<T> = T | { data: T };
+
 export interface PrelimLeaderboardMergedRow {
   rank: number;
   team_id: number;
@@ -74,7 +76,7 @@ export interface PrelimLeaderboardMergedRow {
 export async function getPrelimLeaderboard(contestId: number) {
   console.log("[getPrelimLeaderboard] contestId:", contestId);
 
-  const res = await apiFetchClient<any>(
+  const res = await apiFetchClient<ProxyResponse<PrelimLeaderboardResponse>>(
     `/api/proxy/contests/${contestId}/prelim-leaderboard`,
     {
       method: "GET",
@@ -84,5 +86,5 @@ export async function getPrelimLeaderboard(contestId: number) {
 
   console.log("[getPrelimLeaderboard] response:", res);
 
-  return res?.data ?? res;
+  return "data" in res ? res.data : res;
 }

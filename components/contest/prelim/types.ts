@@ -4,7 +4,8 @@ export type PrelimAccessReason =
   | "ONLY_TEAM_LEADER"
   | "QUIZ_NOT_FOUND"
   | "QUIZ_INACTIVE"
-  | "ALREADY_STARTED_OR_SUBMITTED";
+  | "ALREADY_STARTED_OR_SUBMITTED"
+  | "ALREADY_SUBMITTED";
 
 export interface StudentPrelimQuizAccess {
   can_access: boolean;

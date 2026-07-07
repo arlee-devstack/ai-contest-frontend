@@ -43,13 +43,9 @@ function getStorageKey(contestId: string, quizType: QuizType) {
   return "prelim-quiz:" + contestId + ":" + quizType;
 }
 
-function getAbandonedStorageKey(contestId: string, quizType: QuizType) {
-  return "prelim-quiz-abandoned:" + contestId + ":" + quizType;
-}
-
 function getSubmitUrl(submissionId: number | string, autoSubmit = true) {
   return "/api/proxy/prelim-quizzes/submissions/" + submissionId + "/submit" +
-    (autoSubmit ? "?autoSubmit=true" : "");
+    (autoSubmit ? "?auto_submit=true" : "");
 }
 
 function parseServerDate(value?: string) {
@@ -63,8 +59,21 @@ function parseServerDate(value?: string) {
   return time;
 }
 
-function isCompletedSubmissionStatus(status?: string | null) {
-  return status === "SUBMITTED" || status === "AUTO_SUBMITTED" || status === "EXPIRED";
+function isBlockedSubmissionStatus(status?: string | null) {
+  return (
+    status === "IN_PROGRESS" ||
+    status === "SUBMITTED" ||
+    status === "AUTO_SUBMITTED" ||
+    status === "EXPIRED"
+  );
+}
+
+function getBlockedSubmissionMessage(status?: string | null) {
+  if (status === "IN_PROGRESS") {
+    return "이미 시작된 예선 퀴즈는 재접속할 수 없습니다.";
+  }
+
+  return "이미 제출된 예선 퀴즈입니다.";
 }
 
 function isAlreadyStartedOrSubmittedReason(reason?: string | null) {
@@ -205,24 +214,14 @@ export default function PrelimQuizFullScreen() {
 
   const startedRef = useRef(false);
   const submittedRef = useRef(false);
-  const exitSubmitSentRef = useRef(false);
 
   // 퀴즈 시작 / 세션 복원
   useEffect(() => {
     const key = getStorageKey(contestId, quizType);
-    const abandonedKey = getAbandonedStorageKey(contestId, quizType);
-
     if (startData) return;
     if (startedRef.current) return;
 
     startedRef.current = true;
-
-    if (!isAdmin && sessionStorage.getItem(abandonedKey)) {
-      sessionStorage.removeItem(key);
-      message.info("이미 제출된 예선 퀴즈입니다.");
-      router.replace("/contests/" + contestId + "/prelim?tab=quiz");
-      return;
-    }
 
     const restoreStoredSession = async () => {
       const raw = sessionStorage.getItem(key);
@@ -240,9 +239,9 @@ export default function PrelimQuizFullScreen() {
         try {
           const submission = await getPrelimQuizSubmission(parsed.submission_id);
 
-          if (isCompletedSubmissionStatus(submission.status)) {
+          if (isBlockedSubmissionStatus(submission.status)) {
             sessionStorage.removeItem(key);
-            message.info("이미 제출된 예선 퀴즈입니다.");
+            message.info(getBlockedSubmissionMessage(submission.status));
             router.replace(`/contests/${contestId}/prelim?tab=quiz`);
             return true;
           }
@@ -275,7 +274,7 @@ export default function PrelimQuizFullScreen() {
           if (!access.can_access) {
             sessionStorage.removeItem(key);
             if (isAlreadyStartedOrSubmittedReason(access.reason)) {
-              message.info("이미 제출된 예선 퀴즈입니다.");
+              message.info("이미 시작했거나 제출한 예선 퀴즈입니다.");
             } else {
               message.warning(access.reason ?? "예선 퀴즈에 접근할 수 없습니다.");
             }
@@ -304,7 +303,7 @@ export default function PrelimQuizFullScreen() {
 
         if (isAlreadyStartedOrSubmittedReason(getApiErrorCode(error))) {
           sessionStorage.removeItem(key);
-          message.info("이미 제출된 예선 퀴즈입니다.");
+          message.info("이미 시작했거나 제출한 예선 퀴즈입니다.");
         } else {
           showApiError(message, error, "퀴즈를 시작할 수 없습니다.");
         }
@@ -341,7 +340,6 @@ export default function PrelimQuizFullScreen() {
         showApiError(message, error, "자동 제출 중 오류가 발생했습니다.");
       } finally {
         sessionStorage.removeItem(getStorageKey(contestId, quizType));
-        sessionStorage.removeItem(getAbandonedStorageKey(contestId, quizType));
         router.replace(`/contests/${contestId}/prelim?tab=quiz`);
       }
     })();
@@ -362,21 +360,18 @@ export default function PrelimQuizFullScreen() {
     if (isAdmin) return;
 
     const key = getStorageKey(contestId, quizType);
-    const abandonedKey = getAbandonedStorageKey(contestId, quizType);
 
     const submitOnExit = () => {
-      if (submittedRef.current || exitSubmitSentRef.current) return;
+      if (submittedRef.current) return;
 
-      exitSubmitSentRef.current = true;
-      submittedRef.current = true;
-      sessionStorage.setItem(abandonedKey, String(Date.now()));
       sessionStorage.removeItem(key);
 
       void fetch(getSubmitUrl(submissionId, true), {
         method: "POST",
         credentials: "include",
         keepalive: true,
-      });
+        cache: "no-store",
+      }).catch(() => undefined);
     };
 
     const handleBeforeUnload = () => {
@@ -385,6 +380,12 @@ export default function PrelimQuizFullScreen() {
 
     const handlePageHide = () => {
       submitOnExit();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        submitOnExit();
+      }
     };
 
     const handleDocumentClick = (event: MouseEvent) => {
@@ -405,11 +406,14 @@ export default function PrelimQuizFullScreen() {
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     document.addEventListener("click", handleDocumentClick, true);
 
     return () => {
+      submitOnExit();
       window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("pagehide", handlePageHide);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.removeEventListener("click", handleDocumentClick, true);
     };
   }, [contestId, isAdmin, quizType, startData?.submission_id]);
@@ -472,7 +476,6 @@ export default function PrelimQuizFullScreen() {
           });
 
           sessionStorage.removeItem(getStorageKey(contestId, quizType));
-          sessionStorage.removeItem(getAbandonedStorageKey(contestId, quizType));
 
           Modal.success({
             title: "제출 완료",

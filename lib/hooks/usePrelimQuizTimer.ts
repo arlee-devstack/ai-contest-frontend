@@ -22,22 +22,22 @@ function getSecondsLeft(expiresAt?: string) {
 }
 
 export function usePrelimQuizTimer(expiresAt?: string) {
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(() =>
+    getSecondsLeft(expiresAt)
+  );
 
   useEffect(() => {
-    if (!expiresAt) {
-      setSecondsLeft(null);
-      return;
-    }
-
     const tick = () => {
       setSecondsLeft(getSecondsLeft(expiresAt));
     };
 
-    tick();
+    const initialTimer = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, 1000);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(timer);
+    };
   }, [expiresAt]);
 
   return {

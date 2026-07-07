@@ -1,6 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiFetch } from "@/lib/api/apiFetch.server";
 
+function getErrorResponse(error: unknown, fallbackMessage: string) {
+  if (error instanceof Error) {
+    return { message: error.message, status: 500 };
+  }
+
+  if (typeof error === "object" && error !== null) {
+    const payload = error as { message?: unknown; status?: unknown };
+    return {
+      message:
+        typeof payload.message === "string" ? payload.message : fallbackMessage,
+      status: typeof payload.status === "number" ? payload.status : 500,
+    };
+  }
+
+  return { message: fallbackMessage, status: 500 };
+}
+
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -21,14 +38,18 @@ export async function GET(
     }
 
     return NextResponse.json(result.data, { status: 200 });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errorResponse = getErrorResponse(
+      error,
+      "내 예선 제출 결과를 불러오는 중 오류가 발생했습니다."
+    );
+
     return NextResponse.json(
       {
-        message:
-          error?.message ?? "내 예선 제출 결과를 불러오는 중 오류가 발생했습니다.",
+        message: errorResponse.message,
       },
       {
-        status: error?.status ?? 500,
+        status: errorResponse.status,
       }
     );
   }

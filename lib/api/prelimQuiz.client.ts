@@ -68,7 +68,7 @@ export async function submitPrelimQuiz(
 
   return apiFetchClient<SubmitPrelimQuizResponse>(
     `/api/proxy/prelim-quizzes/submissions/${submissionId}/submit${
-      autoSubmit ? "?autoSubmit=true" : ""
+      autoSubmit ? "?auto_submit=true" : ""
     }`,
     {
       method: "POST",

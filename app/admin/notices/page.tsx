@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { App, Card, Col, Row, Space, Typography } from "antd";
+import { App, Space } from "antd";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import NoticeListTable from "@/components/admin/notices/NoticeListTable";
-import { deleteNotice, getAdminNotices } from "@/lib/api/notice.client";
+import { deleteNotice } from "@/lib/api/notice.client";
 import { useNoticeList } from "@/lib/queries/useNoticeList";
 import { listAdminContests } from "@/lib/api/admin.client";
 
@@ -22,10 +22,6 @@ export default function NoticeListPage() {
     page_size: pageSize,
     search: keyword || undefined,
     status: statusFilter,
-  });
-  const { data: summaryData } = useQuery({
-    queryKey: ["admin-notices", "summary"],
-    queryFn: () => getAdminNotices({ page: 1, page_size: 10000 }),
   });
   const { data: contestsData } = useQuery({
     queryKey: ["admin-contests", "notice-contest-map"],
@@ -59,7 +55,6 @@ export default function NoticeListPage() {
       created_at: item.created_at,
       updated_at: item.updated_at,
     })) ?? [];
-  const summaryItems = summaryData?.items ?? [];
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%", maxWidth: 1200 }}>

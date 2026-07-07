@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
   Button,
@@ -170,17 +170,6 @@ function ResultContent({ quizzes }: { quizzes: PrelimMyResultQuiz[] }) {
     () => selectedQuiz?.questions[0]?.id ?? 0
   );
 
-  useEffect(() => {
-    if (!selectedQuiz) return;
-
-    const hasQuestion = selectedQuiz.questions.some(
-      (question) => question.id === selectedQuestionId
-    );
-
-    if (!hasQuestion) {
-      setSelectedQuestionId(selectedQuiz.questions[0]?.id ?? 0);
-    }
-  }, [selectedQuiz, selectedQuestionId]);
 
   if (!selectedQuiz) {
     return (

@@ -8,7 +8,9 @@ export async function POST(
   try {
     const { submissionId } = await params;
     const { searchParams } = new URL(req.url);
-    const autoSubmit = searchParams.get("autoSubmit") === "true";
+    const autoSubmit =
+      searchParams.get("auto_submit") === "true" ||
+      searchParams.get("autoSubmit") === "true";
 
     const result = await apiFetch(
       `/prelim-quizzes/submissions/${submissionId}/submit${

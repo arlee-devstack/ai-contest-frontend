@@ -39,8 +39,10 @@ export interface PrelimMyResultResponse {
   quizzes: PrelimMyResultQuiz[];
 }
 
+type ProxyResponse<T> = T | { data: T };
+
 export async function getPrelimMyResult(contestId: number) {
-  const res = await apiFetchClient<any>(
+  const res = await apiFetchClient<ProxyResponse<PrelimMyResultResponse>>(
     `/api/proxy/contests/${contestId}/prelim-my-result`,
     {
       method: "GET",
@@ -48,5 +50,5 @@ export async function getPrelimMyResult(contestId: number) {
     }
   );
 
-  return (res?.data ?? res) as PrelimMyResultResponse;
+  return "data" in res ? res.data : res;
 }
