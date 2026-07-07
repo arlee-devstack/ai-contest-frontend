@@ -15,9 +15,11 @@ import { useAuth } from "@/lib/useAuth";
 const TAB_KEYS = ["guide", "quiz", "labeling"] as const;
 type TabKey = (typeof TAB_KEYS)[number];
 
-function getTab(sp: ReturnType<typeof useSearchParams>): TabKey {
+function getTab(sp: ReturnType<typeof useSearchParams>, hasLabeling: boolean): TabKey {
   const t = (sp.get("tab") ?? "quiz") as TabKey;
-  return (TAB_KEYS as readonly string[]).includes(t) ? t : "quiz";
+  if (!(TAB_KEYS as readonly string[]).includes(t)) return "quiz";
+  if (t === "labeling" && !hasLabeling) return "quiz";
+  return t;
 }
 
 function LabelingPanel({ labelingUrl }: { labelingUrl?: string | null }) {
@@ -59,7 +61,8 @@ export default function PrelimTabs() {
   const { role } = useAuth();
   const isAdmin = role === "ADMIN";
 
-  const activeKey = getTab(sp);
+  const hasLabeling = contest?.hasPreliminaryLabeling === true;
+  const activeKey = getTab(sp, hasLabeling);
 
   const items: TabsProps["items"] = [
     {
@@ -82,11 +85,15 @@ export default function PrelimTabs() {
         />
       ),
     },
-    {
-      key: "labeling",
-      label: "레이블링",
-      children: <LabelingPanel labelingUrl={contest?.preliminaryLabelingUrl} />,
-    },
+    ...(hasLabeling
+      ? [
+          {
+            key: "labeling",
+            label: "레이블링",
+            children: <LabelingPanel labelingUrl={contest?.preliminaryLabelingUrl} />,
+          },
+        ]
+      : []),
   ];
 
   return (

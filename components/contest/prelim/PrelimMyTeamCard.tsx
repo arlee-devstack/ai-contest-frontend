@@ -9,9 +9,11 @@ import { formatScore } from "./prelimLeaderboard.utils";
 
 interface Props {
   myTeam: PrelimMyTeamLeaderboard | null;
+  hasPreliminaryLabeling: boolean;
 }
 
-const categories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "LABELING", "TOTAL"];
+const baseCategories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "TOTAL"];
+const labelingCategories: PrelimLeaderboardCategory[] = ["AI", "SPACE", "LABELING", "TOTAL"];
 
 function categoryLabel(category: PrelimLeaderboardCategory) {
   if (category === "AI") return "AI";
@@ -19,8 +21,11 @@ function categoryLabel(category: PrelimLeaderboardCategory) {
   if (category === "LABELING") return "LABELING";
   return "TOTAL";
 }
+export default function PrelimMyTeamCard({ myTeam, hasPreliminaryLabeling }: Props) {
+  const categories = hasPreliminaryLabeling ? labelingCategories : baseCategories;
 
-export default function PrelimMyTeamCard({ myTeam }: Props) {
+  const colSpan = hasPreliminaryLabeling ? 6 : 8;
+
   if (!myTeam) {
     return (
       <Card title="내 팀 현황">
@@ -34,9 +39,20 @@ export default function PrelimMyTeamCard({ myTeam }: Props) {
       <Row gutter={[12, 12]}>
         {categories.map((category) => {
           const item = myTeam[category];
+
           return (
-            <Col xs={24} sm={12} xl={6} key={category}>
-              <Card size="small" title={categoryLabel(category)} styles={{ body: { padding: 14 } }}>
+            <Col
+              xs={24}
+              sm={12}
+              md={colSpan}
+              xl={colSpan}
+              key={category}
+            >
+              <Card
+                size="small"
+                title={categoryLabel(category)}
+                styles={{ body: { padding: 14 } }}
+              >
                 {!item ? (
                   <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}

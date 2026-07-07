@@ -15,6 +15,7 @@ import {
   Tag,
   Modal,
   Statistic,
+  Switch,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
@@ -54,6 +55,7 @@ function getTab(value: string | null): AdminContestTab {
 
 type PrelimSettingsFormValues = {
   preliminary_rules?: string;
+  has_preliminary_labeling?: boolean;
   preliminary_labeling_url?: string;
 };
 
@@ -101,6 +103,7 @@ function contestToWritePayload(
     preliminary_end_at: contest.preliminaryEndAt ?? null,
     preliminary_result_at: contest.preliminaryResultAt ?? null,
     preliminary_rules: contest.preliminaryRules ?? null,
+    has_preliminary_labeling: contest.hasPreliminaryLabeling,
     preliminary_labeling_url: contest.preliminaryLabelingUrl ?? null,
     final_start_at: contest.finalStartAt ?? null,
     final_end_at: contest.finalEndAt ?? null,
@@ -269,6 +272,10 @@ export default function ContestAdminDetail() {
   const { data: contest, isLoading: contestLoading } = useContest(numericContestId);
   const [prelimSettingsForm] = Form.useForm<PrelimSettingsFormValues>();
   const preliminaryRulesDraft = Form.useWatch("preliminary_rules", prelimSettingsForm);
+  const hasPreliminaryLabelingDraft =
+    Form.useWatch("has_preliminary_labeling", prelimSettingsForm) ??
+    contest?.hasPreliminaryLabeling ??
+    Boolean(contest?.preliminaryLabelingUrl);
 
   const activeTab = getTab(searchParams.get("tab"));
   const [editOpen, setEditOpen] = useState(false);
@@ -323,6 +330,8 @@ export default function ContestAdminDetail() {
     if (!contest) return;
     prelimSettingsForm.setFieldsValue({
       preliminary_rules: contest.preliminaryRules ?? "",
+      has_preliminary_labeling:
+        contest.hasPreliminaryLabeling ?? Boolean(contest.preliminaryLabelingUrl),
       preliminary_labeling_url: contest.preliminaryLabelingUrl ?? "",
     });
   }, [contest, prelimSettingsForm]);
@@ -330,10 +339,15 @@ export default function ContestAdminDetail() {
   const handlePrelimSettingsSubmit = (values: PrelimSettingsFormValues) => {
     if (!contest) return;
 
+    const hasPreliminaryLabeling = values.has_preliminary_labeling === true;
+
     updateMutation.mutate(
       contestToWritePayload(contest, {
+        has_preliminary_labeling: hasPreliminaryLabeling,
         preliminary_rules: values.preliminary_rules?.trim() || null,
-        preliminary_labeling_url: values.preliminary_labeling_url?.trim() || null,
+        preliminary_labeling_url: hasPreliminaryLabeling
+          ? values.preliminary_labeling_url?.trim() || null
+          : null,
       })
     );
   };
@@ -751,12 +765,24 @@ export default function ContestAdminDetail() {
                         />
                       </Form.Item>
                       <Form.Item
-                        name="preliminary_labeling_url"
-                        label="레이블링 링크"
-                        rules={[{ type: "url", message: "올바른 URL을 입력해 주세요." }]}
+                        name="has_preliminary_labeling"
+                        label="레이블링 사용 여부"
+                        valuePropName="checked"
                       >
-                        <Input placeholder="https://label.example.com/contests/wheat-2026" />
+                        <Switch />
                       </Form.Item>
+                      {hasPreliminaryLabelingDraft ? (
+                        <Form.Item
+                          name="preliminary_labeling_url"
+                          label="레이블링 URL"
+                          rules={[
+                            { required: true, message: "레이블링 URL을 입력해 주세요." },
+                            { type: "url", message: "올바른 URL을 입력해 주세요." },
+                          ]}
+                        >
+                          <Input placeholder="https://label.example.com/contests/wheat-2026" />
+                        </Form.Item>
+                      ) : null}
                       <div style={{ display: "flex", justifyContent: "flex-end" }}>
                         <Button
                           type="primary"

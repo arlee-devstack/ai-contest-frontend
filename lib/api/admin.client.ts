@@ -31,6 +31,7 @@ export type ContestWritePayload = {
   opened_at: string | null;
   registration_deadline_at: string | null;
   has_preliminary: boolean;
+  has_preliminary_labeling: boolean;
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;

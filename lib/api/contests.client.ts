@@ -13,6 +13,7 @@ type ContestDetailApi = {
   opened_at: string | null;
   registration_deadline_at: string | null;
   has_preliminary: boolean;
+  has_preliminary_labeling: boolean;
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;
@@ -43,6 +44,7 @@ type ContestItemApi = {
   opened_at: string | null;
   registration_deadline_at: string | null;
   has_preliminary: boolean;
+  has_preliminary_labeling: boolean;
   preliminary_start_at: string | null;
   preliminary_end_at: string | null;
   preliminary_result_at: string | null;
@@ -73,6 +75,7 @@ export type ContestDetail = {
   openedAt?: string;
   registrationDeadlineAt?: string;
   hasPreliminary: boolean;
+  hasPreliminaryLabeling: boolean;
   preliminaryStartAt?: string;
   preliminaryEndAt?: string;
   preliminaryResultAt?: string;
@@ -104,6 +107,7 @@ export type ContestItem = {
   openedAt?: string;
   registrationDeadlineAt?: string;
   hasPreliminary: boolean;
+  hasPreliminaryLabeling: boolean;
   preliminaryStartAt?: string;
   preliminaryEndAt?: string;
   preliminaryResultAt?: string;
@@ -154,6 +158,7 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     openedAt: api.opened_at ?? undefined,
     registrationDeadlineAt: api.registration_deadline_at ?? undefined,
     hasPreliminary: api.has_preliminary,
+    hasPreliminaryLabeling: api.has_preliminary_labeling,
     preliminaryStartAt: api.preliminary_start_at ?? undefined,
     preliminaryEndAt: api.preliminary_end_at ?? undefined,
     preliminaryResultAt: api.preliminary_result_at ?? undefined,
@@ -187,6 +192,7 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     openedAt: api.opened_at ?? undefined,
     registrationDeadlineAt: api.registration_deadline_at ?? undefined,
     hasPreliminary: api.has_preliminary,
+    hasPreliminaryLabeling: api.has_preliminary_labeling,
     preliminaryStartAt: api.preliminary_start_at ?? undefined,
     preliminaryEndAt: api.preliminary_end_at ?? undefined,
     preliminaryResultAt: api.preliminary_result_at ?? undefined,

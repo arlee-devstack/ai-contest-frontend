@@ -8,11 +8,13 @@ import { formatScore } from "./prelimLeaderboard.utils";
 interface Props {
   items: PrelimLeaderboardMergedRow[];
   myTeamId?: number | null;
+  hasPreliminaryLabeling: boolean;
 }
 
 export default function PrelimLeaderboardTable({
   items,
   myTeamId,
+  hasPreliminaryLabeling,
 }: Props) {
   const columns: ColumnsType<PrelimLeaderboardMergedRow> = [
     {
@@ -50,14 +52,18 @@ export default function PrelimLeaderboardTable({
       align: "center",
       render: (value: number) => formatScore(value),
     },
-    {
-      title: "레이블링 점수",
-      dataIndex: "labeling_score",
-      key: "labeling_score",
-      width: 130,
-      align: "center",
-      render: (value: number) => formatScore(value),
-    },
+    ...(hasPreliminaryLabeling
+      ? [
+          {
+            title: "레이블링 점수",
+            dataIndex: "labeling_score",
+            key: "labeling_score",
+            width: 130,
+            align: "center" as const,
+            render: (value: number) => formatScore(value),
+          },
+        ]
+      : []),
     {
       title: "총점",
       dataIndex: "total_score",

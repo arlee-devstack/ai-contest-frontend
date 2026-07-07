@@ -33,16 +33,17 @@ export interface PrelimMyTeamLeaderboard {
   team_name: string;
   AI: PrelimMyTeamEntry | null;
   SPACE: PrelimMyTeamEntry | null;
-  LABELING: PrelimMyTeamEntry | null;
+  LABELING?: PrelimMyTeamEntry | null;
   TOTAL: PrelimMyTeamEntry | null;
 }
 
 export interface PrelimLeaderboardResponse {
   contest_id: number;
+  has_preliminary_labeling: boolean;
   leaderboards: {
     AI: PrelimLeaderboardEntry[];
     SPACE: PrelimLeaderboardEntry[];
-    LABELING: PrelimLeaderboardEntry[];
+    LABELING?: PrelimLeaderboardEntry[];
     TOTAL: PrelimLeaderboardEntry[];
   };
   my_team: PrelimMyTeamLeaderboard | null;

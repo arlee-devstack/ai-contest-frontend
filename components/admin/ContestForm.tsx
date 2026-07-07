@@ -35,6 +35,7 @@ type ContestFormValues = {
   opened_at?: Dayjs;
   registration_deadline_at?: Dayjs;
   has_preliminary: boolean;
+  has_preliminary_labeling: boolean;
   preliminary_start_at?: Dayjs;
   preliminary_end_at?: Dayjs;
   preliminary_result_at?: Dayjs;
@@ -136,6 +137,8 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     opened_at: dateValue(contest?.openedAt),
     registration_deadline_at: dateValue(contest?.registrationDeadlineAt),
     has_preliminary: contest?.hasPreliminary ?? true,
+    has_preliminary_labeling:
+      contest?.hasPreliminaryLabeling ?? Boolean(contest?.preliminaryLabelingUrl),
     preliminary_start_at: dateValue(contest?.preliminaryStartAt),
     preliminary_end_at: dateValue(contest?.preliminaryEndAt),
     preliminary_result_at: dateValue(contest?.preliminaryResultAt),
@@ -154,6 +157,8 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
 
 function toPayload(values: ContestFormValues): ContestWritePayload {
   const hasPreliminary = values.has_preliminary;
+  const hasPreliminaryLabeling =
+    hasPreliminary && values.has_preliminary_labeling === true;
 
   return {
     slug: values.slug.trim(),
@@ -164,11 +169,12 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     opened_at: toIso(values.opened_at),
     registration_deadline_at: toIso(values.registration_deadline_at),
     has_preliminary: hasPreliminary,
+    has_preliminary_labeling: hasPreliminaryLabeling,
     preliminary_start_at: hasPreliminary ? toIso(values.preliminary_start_at) : null,
     preliminary_end_at: hasPreliminary ? toIso(values.preliminary_end_at) : null,
     preliminary_result_at: hasPreliminary ? toIso(values.preliminary_result_at) : null,
     preliminary_rules: hasPreliminary ? values.preliminary_rules?.trim() || null : null,
-    preliminary_labeling_url: hasPreliminary
+    preliminary_labeling_url: hasPreliminaryLabeling
       ? values.preliminary_labeling_url?.trim() || null
       : null,
     final_start_at: toIso(values.final_start_at),
@@ -199,6 +205,10 @@ export default function ContestForm({
     Form.useWatch("preliminary_rules", form) ?? initialContest?.preliminaryRules ?? "";
   const hasPreliminary =
     Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
+  const hasPreliminaryLabeling =
+    Form.useWatch("has_preliminary_labeling", form) ??
+    initialContest?.hasPreliminaryLabeling ??
+    Boolean(initialContest?.preliminaryLabelingUrl);
   const openedAt = Form.useWatch("opened_at", form);
   const registrationDeadlineAt = Form.useWatch("registration_deadline_at", form);
   const preliminaryStartAt = Form.useWatch("preliminary_start_at", form);
@@ -337,12 +347,25 @@ export default function ContestForm({
             </Form.Item>
 
             <Form.Item
-              name="preliminary_labeling_url"
-              label="레이블링 링크"
-              rules={[{ type: "url", message: "올바른 URL을 입력해 주세요." }]}
+              name="has_preliminary_labeling"
+              label="레이블링 사용 여부"
+              valuePropName="checked"
             >
-              <Input placeholder="https://label.example.com/contests/wheat-2026" />
+              <Switch />
             </Form.Item>
+
+            {hasPreliminaryLabeling ? (
+              <Form.Item
+                name="preliminary_labeling_url"
+                label="레이블링 URL"
+                rules={[
+                  { required: true, message: "레이블링 URL을 입력해 주세요." },
+                  { type: "url", message: "올바른 URL을 입력해 주세요." },
+                ]}
+              >
+                <Input placeholder="https://label.example.com/contests/wheat-2026" />
+              </Form.Item>
+            ) : null}
           </>
         ) : null}
 

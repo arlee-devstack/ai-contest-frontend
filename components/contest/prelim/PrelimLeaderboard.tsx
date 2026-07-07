@@ -23,12 +23,16 @@ function normalizeLeaderboardData(
 ): PrelimLeaderboardResponse | null {
   if (!data) return null;
 
+  const hasPreliminaryLabeling =
+    data.has_preliminary_labeling ?? Boolean(data.leaderboards?.LABELING);
+
   return {
     contest_id: Number(data.contest_id ?? 0),
+    has_preliminary_labeling: hasPreliminaryLabeling,
     leaderboards: {
       AI: data.leaderboards?.AI ?? [],
       SPACE: data.leaderboards?.SPACE ?? [],
-      LABELING: data.leaderboards?.LABELING ?? [],
+      ...(hasPreliminaryLabeling ? { LABELING: data.leaderboards?.LABELING ?? [] } : {}),
       TOTAL: data.leaderboards?.TOTAL ?? [],
     },
     my_team: data.my_team ?? null,
@@ -66,7 +70,9 @@ export default function PrelimLeaderboard({
             리더보드
           </Title>
           <Text type="secondary">
-            총점 기준 순위와 퀴즈/라벨링 점수를 한 번에 확인할 수 있습니다.
+            {normalizedData?.has_preliminary_labeling
+              ? "총점 기준 순위와 퀴즈/라벨링 점수를 한 번에 확인할 수 있습니다."
+              : "총점 기준 순위와 퀴즈 점수를 한 번에 확인할 수 있습니다."}
           </Text>
         </div>
 
@@ -104,7 +110,12 @@ export default function PrelimLeaderboard({
         </Card>
       ) : (
         <>
-          {showMyTeam && <PrelimMyTeamCard myTeam={normalizedData.my_team} />}
+          {showMyTeam && (
+            <PrelimMyTeamCard
+              myTeam={normalizedData.my_team}
+              hasPreliminaryLabeling={normalizedData.has_preliminary_labeling}
+            />
+          )}
 
           {mergedRows.length === 0 ? (
             <Empty description="표시할 리더보드가 없습니다." />
@@ -112,6 +123,7 @@ export default function PrelimLeaderboard({
             <PrelimLeaderboardTable
               items={mergedRows}
               myTeamId={normalizedData.my_team?.team_id ?? null}
+              hasPreliminaryLabeling={normalizedData.has_preliminary_labeling}
             />
           )}
         </>
