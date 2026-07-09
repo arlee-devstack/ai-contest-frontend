@@ -18,7 +18,9 @@ export type RunRow = {
 export type SubmissionRow = {
   key: string;
   id: string;
-  score?: number;
+  publicScore?: number;
+  privateScore?: number;
+  finalScore?: number;
   status: "EVALUATING" | "SCORED" | "FAILED";
   createdAt: string;
 };

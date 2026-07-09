@@ -20,6 +20,8 @@ export type SubmissionHistoryItem = {
   scoring_finished_at: string | null;
   error_message: string | null;
   public_score: number | null;
+  private_score: number | null;
+  final_score: number | null;
 };
 
 export type CreateSubmissionResponse = {

@@ -16,10 +16,7 @@ import {
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useLeaderboard } from "@/lib/queries/useLeaderboard";
-import type {
-  LeaderboardEntry,
-  LeaderboardScope,
-} from "@/lib/api/leaderboard.client";
+import type { LeaderboardEntry } from "@/lib/api/leaderboard.client";
 import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
 import { useContest } from "@/lib/queries/useContest";
 import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
@@ -31,17 +28,11 @@ import PeriodBlockedState from "@/components/errors/PeriodBlockedState";
 const { Title, Text } = Typography;
 
 type StageTab = "PRELIM" | "FINAL";
+type FinalLeaderboardScope = "PUBLIC" | "FINAL";
 
 function formatScore(score?: number | null) {
   if (score === null || score === undefined) return "-";
   return Number(score).toFixed(4);
-}
-
-function formatDate(value?: string | null) {
-  if (!value) return "-";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString();
 }
 
 export default function ContestLeaderboardPage() {
@@ -49,24 +40,23 @@ export default function ContestLeaderboardPage() {
   const contestId = Number(params?.id);
 
   const [stage, setStage] = useState<StageTab>("PRELIM");
-  const [scope, setScope] = useState<LeaderboardScope>("PUBLIC");
+  const [scope, setScope] = useState<FinalLeaderboardScope>("PUBLIC");
   const { data: contest } = useContest(contestId);
   const phases = useContestPhases(contest);
   const { role } = useAuth();
   const isAdmin = role === "ADMIN";
   const activeStage: StageTab =
     contest?.hasPreliminary === false && stage === "PRELIM" ? "FINAL" : stage;
-  const activeScope: LeaderboardScope =
-    scope === "PRIVATE" && !isAdmin && !phases.canViewFinalPrivateLeaderboard
-      ? "PUBLIC"
-      : scope;
+  const canViewFinalScores = isAdmin || phases.canViewFinalPrivateLeaderboard;
+  const activeScope: FinalLeaderboardScope =
+    scope === "FINAL" && !canViewFinalScores ? "PUBLIC" : scope;
 
   const hasPreliminary = contest?.hasPreliminary !== false;
   const isFinal = activeStage === "FINAL";
   const canFetchFinalLeaderboard =
     isFinal &&
     (isAdmin || phases.canViewFinalPublicLeaderboard) &&
-    (activeScope === "PUBLIC" || isAdmin || phases.canViewFinalPrivateLeaderboard);
+    (activeScope === "PUBLIC" || canViewFinalScores);
 
   const { data, isLoading, isError, error, refetch } = useLeaderboard({
     contestId,
@@ -88,20 +78,31 @@ export default function ContestLeaderboardPage() {
       key: "team_name",
     },
     {
-      title: "점수",
-      dataIndex: "best_score",
-      key: "best_score",
-      width: 160,
+      title: "public score",
+      key: "public_score",
+      width: 150,
       align: "right",
-      render: (value: number | null) => formatScore(value),
+      render: (_, record) => formatScore(record.public_score ?? record.best_score),
     },
-    {
-      title: "제출 시간",
-      dataIndex: "updated_at",
-      key: "updated_at",
-      width: 220,
-      render: (value: string) => formatDate(value),
-    },
+    ...(activeScope === "FINAL"
+      ? [
+          {
+            title: "private score",
+            key: "private_score",
+            width: 150,
+            align: "right" as const,
+            render: (_: unknown, record: LeaderboardEntry) => formatScore(record.private_score),
+          },
+          {
+            title: "final score",
+            key: "final_score",
+            width: 150,
+            align: "right" as const,
+            render: (_: unknown, record: LeaderboardEntry) =>
+              formatScore(record.final_score ?? record.best_score),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -184,13 +185,13 @@ export default function ContestLeaderboardPage() {
               <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                 <Segmented
                   value={activeScope}
-                  onChange={(value) => setScope(value as LeaderboardScope)}
+                  onChange={(value) => setScope(value as FinalLeaderboardScope)}
                   options={[
-                    { label: "Public", value: "PUBLIC" },
+                    { label: "public", value: "PUBLIC" },
                     {
-                      label: "Final",
-                      value: "PRIVATE",
-                      disabled: !isAdmin && !phases.canViewFinalPrivateLeaderboard,
+                      label: "final",
+                      value: "FINAL",
+                      disabled: !canViewFinalScores,
                     },
                   ]}
                 />
@@ -211,7 +212,7 @@ export default function ContestLeaderboardPage() {
                 ) : (
                   <Table<LeaderboardEntry>
                     rowKey={(record) =>
-                      `${record.contest_id}-${record.team_id}-${record.leaderboard_id}`
+                      `${record.contest_id}-${record.team_id}-${record.final_leaderboard_id ?? record.private_leaderboard_id ?? record.public_leaderboard_id ?? record.leaderboard_id ?? record.rank}`
                     }
                     columns={columns}
                     dataSource={data.items}

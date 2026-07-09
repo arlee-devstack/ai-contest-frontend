@@ -1,16 +1,25 @@
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
-export type LeaderboardScope = "PUBLIC" | "PRIVATE";
+export type LeaderboardScope = "PUBLIC" | "PRIVATE" | "FINAL";
 
 export type LeaderboardEntry = {
   rank: number;
-  leaderboard_id: number;
+  leaderboard_id?: number;
   contest_id: number;
   team_id: number;
   team_name: string;
   scope: LeaderboardScope;
-  best_submission_id: number | null;
   best_score: number | null;
+  public_score: number | null;
+  private_score: number | null;
+  final_score: number | null;
+  public_leaderboard_id: number | null;
+  private_leaderboard_id: number | null;
+  final_leaderboard_id: number | null;
+  public_submission_id: number | null;
+  private_submission_id: number | null;
+  final_submission_id: number | null;
+  best_submission_id?: number | null;
   last_scored_at: string | null;
   updated_at: string;
 };

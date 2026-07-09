@@ -576,7 +576,7 @@ export default function ContestAdminDetail() {
                         한 줄 소개: {contest?.summary || "-"}
                       </Typography.Text>
                       <Typography.Text>
-                        약관: {contest?.termsContent ? `${contest.termsTitle || "제목 없음"} (버전 ${contest.termsVersion})` : "없음"}
+                        약관: {contest?.termsContent ? ` (버전 )` : "없음"}
                       </Typography.Text>
                     </Space>
                   </Card>

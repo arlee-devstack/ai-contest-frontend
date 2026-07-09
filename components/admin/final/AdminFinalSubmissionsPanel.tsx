@@ -38,10 +38,13 @@ type AdminFinalSubmissionItem = {
   submitted_files_json?: Record<string, unknown> | null;
   public_score?: number | null;
   private_score?: number | null;
+  final_score?: number | null;
   public_score_details_json?: string | null;
   private_score_details_json?: string | null;
+  final_score_details_json?: string | null;
   public_score_created_at?: string | null;
   private_score_created_at?: string | null;
+  final_score_created_at?: string | null;
 };
 
 type AdminFinalTeamSubmissionStatus = {
@@ -57,6 +60,8 @@ type AdminFinalTeamSubmissionStatus = {
   best_public_submission_id?: number | null;
   best_private_score?: number | null;
   best_private_submission_id?: number | null;
+  best_final_score?: number | null;
+  best_final_submission_id?: number | null;
   last_scored_at?: string | null;
 };
 
@@ -168,7 +173,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
     [rows]
   );
   const scoredTeamCount = useMemo(
-    () => rows.filter((row) => row.last_scored_at || row.best_public_score != null || row.best_private_score != null).length,
+    () => rows.filter((row) => row.last_scored_at || row.best_public_score != null || row.best_private_score != null || row.best_final_score != null).length,
     [rows]
   );
   const totalSubmissionCount = useMemo(
@@ -254,6 +259,20 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
         </Space>
       ),
     },
+    {
+      title: "최고 Final",
+      key: "bestFinal",
+      width: 120,
+      sorter: (a, b) => compareNullableScore(a.best_final_score, b.best_final_score),
+      render: (_, row) => (
+        <Space orientation="vertical" size={0}>
+          <Typography.Text strong>{formatScore(row.best_final_score)}</Typography.Text>
+          {row.best_final_submission_id ? (
+            <Typography.Text type="secondary">#{row.best_final_submission_id}</Typography.Text>
+          ) : null}
+        </Space>
+      ),
+    },
     { title: "최근 채점", dataIndex: "last_scored_at", width: 170, render: formatDateTime },
   ];
 
@@ -274,6 +293,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
     { title: "제출 시각", dataIndex: "submitted_at", width: 190, render: formatDateTime },
     { title: "Public", dataIndex: "public_score", width: 110, render: formatScore },
     { title: "Private", dataIndex: "private_score", width: 110, render: formatScore },
+    { title: "Final", dataIndex: "final_score", width: 110, render: formatScore },
     { title: "파일명", dataIndex: "filename", width: 220 },
   ];
 
@@ -346,6 +366,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
               <Descriptions.Item label="최근 채점">{formatDateTime(selectedTeam.last_scored_at)}</Descriptions.Item>
               <Descriptions.Item label="최고 Public">{formatScore(selectedTeam.best_public_score)}</Descriptions.Item>
               <Descriptions.Item label="최고 Private">{formatScore(selectedTeam.best_private_score)}</Descriptions.Item>
+              <Descriptions.Item label="최고 Final">{formatScore(selectedTeam.best_final_score)}</Descriptions.Item>
             </Descriptions>
 
             {selectedTeam.submission_count === 0 ? (
@@ -377,6 +398,9 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
                         <Descriptions.Item label="Private 점수 생성">
                           {formatDateTime(submission.private_score_created_at)}
                         </Descriptions.Item>
+                        <Descriptions.Item label="Final 점수 생성">
+                          {formatDateTime(submission.final_score_created_at)}
+                        </Descriptions.Item>
                         <Descriptions.Item label="대표 파일 키" span={2}>
                           {submission.primary_submission_file_key || "-"}
                         </Descriptions.Item>
@@ -386,6 +410,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
                         <Descriptions.Item label="Storage Path" span={2}>
                           {submission.storage_path || "-"}
                         </Descriptions.Item>
+
                       </Descriptions>
                       <Typography.Text strong>제출 파일</Typography.Text>
                       <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
@@ -400,6 +425,11 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
                       <Typography.Text strong>Private Score Details</Typography.Text>
                       <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                         {prettyJson(submission.private_score_details_json)}
+                      </pre>
+
+                      <Typography.Text strong>Final Score Details</Typography.Text>
+                      <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                        {prettyJson(submission.final_score_details_json)}
                       </pre>
                     </Space>
                   ),

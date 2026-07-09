@@ -28,7 +28,9 @@ export function mapSubmissionRows(
   return submissionHistory.map((item) => ({
     key: String(item.id),
     id: String(item.id),
-    score: item.public_score ?? undefined,
+    publicScore: item.public_score ?? undefined,
+    privateScore: item.private_score ?? undefined,
+    finalScore: item.final_score ?? undefined,
     status:
       item.status === "SUCCESS"
         ? "SCORED"

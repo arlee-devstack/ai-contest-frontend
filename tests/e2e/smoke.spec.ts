@@ -12,6 +12,7 @@ const contest = {
   opened_at: "2026-01-01T00:00:00.000Z",
   registration_deadline_at: "2026-12-31T23:59:59.000Z",
   has_preliminary: true,
+  has_preliminary_labeling: true,
   preliminary_start_at: "2026-01-01T00:00:00.000Z",
   preliminary_end_at: "2026-12-31T23:59:59.000Z",
   preliminary_result_at: "2026-12-31T23:59:59.000Z",
@@ -175,6 +176,8 @@ async function mockApi(page: Page) {
           scoring_finished_at: now,
           error_message: null,
           public_score: 0.95,
+          private_score: 0.93,
+          final_score: 0.94,
         },
       ]);
     }
