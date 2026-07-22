@@ -11,6 +11,7 @@ import {
   Skeleton,
   Button,
   Tooltip,
+  Image,
 } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -261,7 +262,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
             background: spaceBackground,
             boxShadow: "0 18px 44px rgba(15, 23, 42, 0.08)",
           }}
-          styles={{ body: { padding: 28 } }}
+          styles={{ body: { padding: data?.posterUrl ? 24 : 28 } }}
         >
           <div
             aria-hidden
@@ -294,63 +295,67 @@ export default function ContestShell({ children }: { children: React.ReactNode }
               gutter={[24, 24]}
               style={{ position: "relative" }}
             >
-              <Space orientation="vertical" size={10}>
-                <Space
-                  style={{
-                    width: "fit-content",
-                    border: "1px solid rgba(255, 255, 255, 0.18)",
-                    borderRadius: 999,
-                    padding: "5px 12px",
-                    background: "rgba(255, 255, 255, 0.1)",
-                    color: "#ffffff",
-                  }}
-                >
-                  <ClockCircleOutlined />
-                  <Text strong style={{ color: "#ffffff" }}>
-                    {dday.label}
-                  </Text>
-                  <Text style={{ color: "rgba(255, 255, 255, 0.72)" }}>{dday.value}</Text>
+              {data?.posterUrl ? (
+                <Col xs={24} md={8} lg={7}>
+                  <div className="contest-hero-poster-frame">
+                    <Image
+                      src={data.posterUrl}
+                      alt={`${data.title} 포스터`}
+                      width="100%"
+                      height="100%"
+                      className="contest-hero-poster-image"
+                      preview={{ mask: "클릭하여 확대" }}
+                    />
+                  </div>
+                </Col>
+              ) : null}
+
+              <Col xs={24} md={data?.posterUrl ? 16 : 24} lg={data?.posterUrl ? 17 : 24}>
+                <Space orientation="vertical" size={14} style={{ width: "100%" }}>
+                  <Space
+                    style={{
+                      width: "fit-content",
+                      border: "1px solid rgba(255, 255, 255, 0.18)",
+                      borderRadius: 999,
+                      padding: "5px 12px",
+                      background: "rgba(255, 255, 255, 0.1)",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <ClockCircleOutlined />
+                    <Text strong style={{ color: "#ffffff" }}>{dday.label}</Text>
+                    <Text style={{ color: "rgba(255, 255, 255, 0.72)" }}>{dday.value}</Text>
+                  </Space>
+
+                  <Title level={1} style={{ margin: 0, color: "#ffffff", fontSize: 32, lineHeight: 1.25 }}>
+                    {data?.bannerText ?? data?.title ?? "Banner"}
+                  </Title>
+
+                  <Paragraph style={{ marginBottom: 2, maxWidth: 760, color: "rgba(255, 255, 255, 0.76)", fontSize: 16 }}>
+                    {data?.summary ?? "대회 소개 문구를 준비 중입니다."}
+                  </Paragraph>
+
+                  <Button
+                    type={applyDisabled ? "default" : "primary"}
+                    size="large"
+                    disabled={applyDisabled}
+                    className={applyDisabled ? "contest-hero-disabled-button" : undefined}
+                    style={{
+                      width: "fit-content",
+                      minWidth: 140,
+                      borderRadius: 999,
+                      fontWeight: 700,
+                      borderColor: applyDisabled ? "rgba(255, 255, 255, 0.48)" : undefined,
+                      background: applyDisabled ? "rgba(255, 255, 255, 0.22)" : undefined,
+                      color: applyDisabled ? "rgba(255, 255, 255, 0.82)" : undefined,
+                      boxShadow: applyDisabled ? "none" : "0 10px 24px rgba(0, 65, 144, 0.22)",
+                    }}
+                    onClick={() => router.push(`/contests/${id}/apply`)}
+                  >
+                    {applyLabel}
+                  </Button>
                 </Space>
-
-                <Title level={2} style={{ margin: 0, color: "#ffffff" }}>
-                  {data?.bannerText ?? data?.title ?? "Banner"}
-                </Title>
-
-                <Paragraph
-                  style={{
-                    marginBottom: 0,
-                    maxWidth: 760,
-                    color: "rgba(255, 255, 255, 0.76)",
-                  }}
-                >
-                  {data?.summary ?? "대회 소개 문구를 준비 중입니다."}
-                </Paragraph>
-              </Space>
-
-              <Button
-                type={applyDisabled ? "default" : "primary"}
-                size="large"
-                disabled={applyDisabled}
-                className={applyDisabled ? "contest-hero-disabled-button" : undefined}
-                style={{
-                  minWidth: 140,
-                  borderRadius: 999,
-                  fontWeight: 700,
-                  borderColor: applyDisabled
-                    ? "rgba(255, 255, 255, 0.48)"
-                    : undefined,
-                  background: applyDisabled
-                    ? "rgba(255, 255, 255, 0.22)"
-                    : undefined,
-                  color: applyDisabled ? "rgba(255, 255, 255, 0.82)" : undefined,
-                  boxShadow: applyDisabled
-                    ? "none"
-                    : "0 10px 24px rgba(0, 65, 144, 0.22)",
-                }}
-                onClick={() => router.push(`/contests/${id}/apply`)}
-              >
-                {applyLabel}
-              </Button>
+              </Col>
             </Row>
           )}
         </Card>

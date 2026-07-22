@@ -25,6 +25,7 @@ type ContestApiRow = {
 export type ContestWritePayload = {
   slug: string;
   title: string;
+  poster_url?: string | null;
   summary: string | null;
   description: string | null;
   description_format: DescriptionFormat;
@@ -49,6 +50,14 @@ export type ContestWritePayload = {
   terms_content: string | null;
   terms_version: string;
 };
+
+export type ContestPosterUploadResponse = { url: string; key: string; filename: string; content_type: string; size: number };
+
+export async function uploadContestPoster(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiFetchClient<ContestPosterUploadResponse>("/api/uploads/contest-poster", { method: "POST", body: formData });
+}
 
 export type ListAdminContestsResponse = {
   items: AdminContestRow[];

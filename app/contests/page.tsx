@@ -354,7 +354,9 @@ export default function ContestsPage() {
                         position: "relative",
                         minHeight: 148,
                         padding: 18,
-                        background: spaceBackground,
+                        background: c.posterUrl
+                          ? `linear-gradient(rgba(7, 18, 37, 0.28), rgba(7, 18, 37, 0.42)), url("${c.posterUrl}") center / cover no-repeat`
+                          : spaceBackground,
                         overflow: "hidden",
                       }}
                     >

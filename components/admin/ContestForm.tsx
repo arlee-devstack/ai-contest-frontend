@@ -1,10 +1,12 @@
 "use client";
 
 import dayjs, { type Dayjs } from "dayjs";
+import { useEffect, useState } from "react";
 import localeData from "dayjs/plugin/localeData";
 import weekday from "dayjs/plugin/weekday";
 import {
   Alert,
+  App,
   Button,
   DatePicker,
   Divider,
@@ -15,8 +17,10 @@ import {
   Space,
   Switch,
   TimePicker,
+  Upload,
 } from "antd";
-import type { ContestWritePayload } from "@/lib/api/admin.client";
+import { DeleteOutlined, InboxOutlined, SwapOutlined } from "@ant-design/icons";
+import { uploadContestPoster, type ContestWritePayload } from "@/lib/api/admin.client";
 import type { ContestDetail, DescriptionFormat } from "@/lib/api/contests.client";
 import RichTextEditor from "@/components/editor/RichTextEditor";
 
@@ -24,6 +28,8 @@ dayjs.extend(weekday);
 dayjs.extend(localeData);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const POSTER_MAX_SIZE = 5 * 1024 * 1024;
+const POSTER_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"]);
 
 type ContestFormValues = {
   title: string;
@@ -197,7 +203,12 @@ export default function ContestForm({
   onSubmit,
   onCancel,
 }: ContestFormProps) {
+  const { message } = App.useApp();
   const [form] = Form.useForm<ContestFormValues>();
+  const [posterUrl, setPosterUrl] = useState<string | null>(initialContest?.posterUrl ?? null);
+  const [posterPreview, setPosterPreview] = useState<string | null>(initialContest?.posterUrl ?? null);
+  const [posterChanged, setPosterChanged] = useState(!initialContest);
+  const [posterUploading, setPosterUploading] = useState(false);
   const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
   const termsContent =
     Form.useWatch("terms_content", form) ?? initialContest?.termsContent ?? "";
@@ -218,12 +229,54 @@ export default function ContestForm({
   const finalEndAt = Form.useWatch("final_end_at", form);
   const finalPrevious = hasPreliminary ? preliminaryResultAt : registrationDeadlineAt;
 
+  useEffect(() => {
+    return () => {
+      if (posterPreview?.startsWith("blob:")) URL.revokeObjectURL(posterPreview);
+    };
+  }, [posterPreview]);
+
+  const selectPoster = async (file: File) => {
+    if (!POSTER_TYPES.has(file.type)) {
+      message.error("PNG, JPG, JPEG, WebP, GIF 이미지만 업로드할 수 있습니다.");
+      return;
+    }
+    if (file.size > POSTER_MAX_SIZE) {
+      message.error("포스터 이미지는 5MB 이하만 업로드할 수 있습니다.");
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setPosterPreview(localPreview);
+    setPosterUploading(true);
+    try {
+      const uploaded = await uploadContestPoster(file);
+      setPosterUrl(uploaded.url);
+      setPosterChanged(true);
+      message.success("포스터를 업로드했습니다.");
+    } catch (error) {
+      setPosterPreview(posterUrl);
+      message.error(error instanceof Error ? error.message : "포스터 업로드에 실패했습니다.");
+    } finally {
+      setPosterUploading(false);
+    }
+  };
+
+  const removePoster = () => {
+    setPosterUrl(null);
+    setPosterPreview(null);
+    setPosterChanged(true);
+  };
+
   return (
     <Form<ContestFormValues>
       form={form}
       layout="vertical"
       initialValues={initialValues(initialContest)}
-      onFinish={(values) => onSubmit(toPayload(values))}
+      onFinish={(values) => {
+        const payload = toPayload(values);
+        if (posterChanged) payload.poster_url = posterUrl;
+        onSubmit(payload);
+      }}
     >
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Alert
@@ -248,6 +301,49 @@ export default function ContestForm({
             showCount
             placeholder="대회 목록과 상세 상단에 표시할 짧은 소개 문구를 입력하세요."
           />
+        </Form.Item>
+
+        <Form.Item label="대회 포스터" extra="PNG, JPG, JPEG, WebP, GIF · 최대 5MB">
+          {posterPreview ? (
+            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={posterPreview}
+                alt="대회 포스터 미리보기"
+                style={{ width: "100%", maxWidth: 420, maxHeight: 280, objectFit: "cover", borderRadius: 12, border: "1px solid #d9d9d9" }}
+              />
+              <Space wrap>
+                <Upload
+                  accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                  showUploadList={false}
+                  disabled={posterUploading || submitting}
+                  beforeUpload={(file) => {
+                    void selectPoster(file);
+                    return Upload.LIST_IGNORE;
+                  }}
+                >
+                  <Button icon={<SwapOutlined />} loading={posterUploading}>이미지 교체</Button>
+                </Upload>
+                <Button danger icon={<DeleteOutlined />} onClick={removePoster} disabled={posterUploading || submitting}>
+                  포스터 제거
+                </Button>
+              </Space>
+            </Space>
+          ) : (
+            <Upload.Dragger
+              accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+              showUploadList={false}
+              disabled={posterUploading || submitting}
+              beforeUpload={(file) => {
+                void selectPoster(file);
+                return Upload.LIST_IGNORE;
+              }}
+            >
+              <p className="ant-upload-drag-icon"><InboxOutlined /></p>
+              <p className="ant-upload-text">클릭하거나 이미지를 이곳에 끌어다 놓으세요.</p>
+              <p className="ant-upload-hint">선택 즉시 업로드되며 저장 전 미리보기를 확인할 수 있습니다.</p>
+            </Upload.Dragger>
+          )}
         </Form.Item>
 
         <Form.Item
@@ -477,7 +573,7 @@ export default function ContestForm({
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           {onCancel ? <Button onClick={onCancel}>취소</Button> : null}
-          <Button type="primary" htmlType="submit" loading={submitting}>
+          <Button type="primary" htmlType="submit" loading={submitting || posterUploading} disabled={posterUploading}>
             {submitLabel}
           </Button>
         </div>

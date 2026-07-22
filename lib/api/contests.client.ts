@@ -7,6 +7,7 @@ type ContestDetailApi = {
   id: number;
   slug: string;
   title: string;
+  poster_url?: string | null;
   summary: string | null;
   description: string | null;
   description_format: DescriptionFormat;
@@ -38,6 +39,7 @@ type ContestItemApi = {
   id: number;
   slug: string;
   title: string;
+  poster_url?: string | null;
   summary: string | null;
   description: string | null;
   description_format: DescriptionFormat;
@@ -69,6 +71,7 @@ export type ContestDetail = {
   id: number;
   slug: string;
   title: string;
+  posterUrl?: string | null;
   summary?: string;
   description?: string;
   descriptionFormat: DescriptionFormat;
@@ -101,6 +104,7 @@ export type ContestItem = {
   id: number;
   slug: string;
   title: string;
+  posterUrl?: string | null;
   summary?: string;
   description?: string;
   descriptionFormat: DescriptionFormat;
@@ -152,6 +156,7 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     id: api.id,
     slug: api.slug,
     title: api.title,
+    posterUrl: api.poster_url ?? null,
     summary: api.summary ?? undefined,
     description: api.description ?? undefined,
     descriptionFormat: api.description_format ?? "markdown",
@@ -186,6 +191,7 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     id: api.id,
     slug: api.slug,
     title: api.title,
+    posterUrl: api.poster_url ?? null,
     summary: api.summary ?? undefined,
     description: api.description ?? undefined,
     descriptionFormat: api.description_format ?? "markdown",
