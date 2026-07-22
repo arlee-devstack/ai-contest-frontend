@@ -48,8 +48,6 @@ export default function FinalSubmitTab({
   disabledMessage,
 }: Props) {
   const [submitLoading, setSubmitLoading] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState("");
 
   const submissions: SubmissionRow[] = mapSubmissionRows(submissionHistory);
 
@@ -76,9 +74,6 @@ export default function FinalSubmitTab({
 
     try {
       setSubmitLoading(true);
-      setSubmitSuccess(false);
-      setSubmitMessage("");
-
       const result = await createSubmission({
         contestId,
         teamId: participation.team_id,
@@ -87,16 +82,10 @@ export default function FinalSubmitTab({
       const successMsg =
         result?.message || "제출 요청이 정상적으로 완료되었습니다.";
 
-      setSubmitSuccess(true);
-      setSubmitMessage(successMsg);
-
       message.success(successMsg);
 
       await refetchSubmissionHistory();
     } catch (error: unknown) {
-      setSubmitSuccess(false);
-      setSubmitMessage(error instanceof Error ? error.message : "제출에 실패했습니다.");
-
       showApiError(message, error, "제출에 실패했습니다.");
     } finally {
       setSubmitLoading(false);
@@ -114,9 +103,9 @@ export default function FinalSubmitTab({
       },
     },
     {
-      title: "Score",
-      dataIndex: "score",
-      key: "score",
+      title: "Public Score",
+      dataIndex: "publicScore",
+      key: "publicScore",
       render: (v: number) => (typeof v === "number" ? v : "-"),
     },
     { title: "Created", dataIndex: "createdAt", key: "createdAt" },
@@ -138,7 +127,7 @@ export default function FinalSubmitTab({
                 오늘 제출 횟수: <b>{todayCount}</b> / {dailyLimit}
               </li>
               <li>
-                최근 점수: <b>{latestScore ?? "-"}</b>
+                최근 공개 점수: <b>{latestScore ?? "-"}</b>
               </li>
             </ul>
           </Card>
@@ -152,24 +141,6 @@ export default function FinalSubmitTab({
             </ul>
           </Card>
         </div>
-
-        {submitLoading && (
-          <Alert
-            type="info"
-            showIcon
-            message="제출 진행 중"
-            description="현재 제출 요청을 처리하고 있습니다. 잠시만 기다려주세요."
-          />
-        )}
-
-        {submitSuccess && !submitLoading && (
-          <Alert
-            type="success"
-            showIcon
-            message="제출 완료"
-            description={submitMessage || "제출 요청이 정상적으로 완료되었습니다."}
-          />
-        )}
 
         {disabled && disabledMessage ? (
           <Alert type="warning" showIcon message={disabledMessage} />

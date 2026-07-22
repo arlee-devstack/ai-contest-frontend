@@ -533,6 +533,11 @@ export default function ContestAdminDetail() {
       ]
     : [];
 
+  const visibleActiveTab =
+    contest?.hasPreliminary === false && activeTab === "prelim"
+      ? "overview"
+      : activeTab;
+
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
@@ -545,7 +550,7 @@ export default function ContestAdminDetail() {
 
       <Card style={{ borderRadius: 12 }} bodyStyle={{ padding: 16 }}>
         <Tabs
-          activeKey={activeTab}
+          activeKey={visibleActiveTab}
           onChange={(k) => handleTabChange(k as AdminContestTab)}
           items={[
             {
@@ -744,10 +749,12 @@ export default function ContestAdminDetail() {
                 </Space>
               ),
             },
-            {
-              key: "prelim",
-              label: "예선",
-              children: (
+            ...(contest?.hasPreliminary !== false
+              ? [
+                  {
+                    key: "prelim",
+                    label: "예선",
+                    children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
                   <Card title="예선 안내 / 레이블링 설정" style={{ borderRadius: 12 }}>
                     <Form<PrelimSettingsFormValues>
@@ -797,8 +804,10 @@ export default function ContestAdminDetail() {
                   </Card>
                   <PrelimQuizPanel contestId={Number(contestId)} />
                 </Space>
-              ),
-            },
+                    ),
+                  },
+                ]
+              : []),
             { key: "final", label: "본선", children: <AdminFinalSubmissionsPanel contestId={Number(contestId)} /> },
           ]}
         />

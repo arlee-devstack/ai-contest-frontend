@@ -1,10 +1,23 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export const runtime = "nodejs";
 
 export async function GET() {
   const result = await apiFetch(`/auth/me`, { method: "GET" });
+
+  if (!result.ok) {
+    return withSetCookies(
+      NextResponse.json(result.error, { status: result.status || 500 }),
+      result.setCookies
+    );
+  }
+  return withSetCookies(NextResponse.json(result.data), result.setCookies);
+}
+
+export async function PATCH(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const result = await apiFetch(`/auth/me`, { method: "PATCH", body });
 
   if (!result.ok) {
     return withSetCookies(
