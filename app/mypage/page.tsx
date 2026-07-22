@@ -66,6 +66,55 @@ function memberTypeText(value: MyContestItem["member_type"]) {
   return "-";
 }
 
+function formatScore(value: number | null | undefined) {
+  if (value == null) return "-";
+  return new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 6 }).format(value);
+}
+
+function ScoreDetail({ label, value }: { label: string; value: number | null }) {
+  if (value == null) return null;
+  return (
+    <Text type="secondary" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+      {label} {formatScore(value)}
+    </Text>
+  );
+}
+
+function renderPrelimScore(scores: MyContestItem["scores"]) {
+  const prelim = scores?.prelim;
+  if (!prelim) return <Text type="secondary">미공개</Text>;
+
+  return (
+    <Space orientation="vertical" size={0}>
+      <Text strong>{formatScore(prelim.total_score)}</Text>
+      <Space size={8} wrap>
+        <ScoreDetail label="AI" value={prelim.ai_score} />
+        <ScoreDetail label="SPACE" value={prelim.space_score} />
+        <ScoreDetail label="라벨링" value={prelim.labeling_score} />
+      </Space>
+    </Space>
+  );
+}
+
+function renderFinalScore(scores: MyContestItem["scores"]) {
+  const finalScores = scores?.final;
+  if (!finalScores) return <Text type="secondary">미공개</Text>;
+
+  const representativeScore =
+    finalScores.final_score ?? finalScores.private_score ?? finalScores.public_score;
+
+  return (
+    <Space orientation="vertical" size={0}>
+      <Text strong>{formatScore(representativeScore)}</Text>
+      <Space size={8} wrap>
+        <ScoreDetail label="Public" value={finalScores.public_score} />
+        <ScoreDetail label="Private" value={finalScores.private_score} />
+        <ScoreDetail label="Final" value={finalScores.final_score} />
+      </Space>
+    </Space>
+  );
+}
+
 export default function MyPage() {
   const queryClient = useQueryClient();
   const [nameForm] = Form.useForm<NameFormValues>();
@@ -132,6 +181,20 @@ export default function MyPage() {
       key: "member_type",
       width: 110,
       render: memberTypeText,
+    },
+    {
+      title: "예선 총점",
+      dataIndex: "scores",
+      key: "prelim_score",
+      width: 190,
+      render: renderPrelimScore,
+    },
+    {
+      title: "본선 점수",
+      dataIndex: "scores",
+      key: "final_score",
+      width: 220,
+      render: renderFinalScore,
     },
   ];
 
@@ -287,6 +350,7 @@ export default function MyPage() {
                 columns={contestColumns}
                 dataSource={contests ?? []}
                 loading={contestsLoading}
+                scroll={{ x: 1050 }}
                 pagination={{ pageSize: 5, showSizeChanger: false }}
                 locale={{ emptyText: <Empty description="참가한 경진대회가 없습니다." /> }}
               />

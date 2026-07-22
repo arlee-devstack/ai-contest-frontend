@@ -95,6 +95,25 @@ async function mockApi(page: Page) {
           team_id: 10,
           member_type: "LEADER",
           role: "FINALIST",
+          scores: {
+            prelim: {
+              ai_score: 8,
+              space_score: 7,
+              labeling_score: 4.5,
+              total_score: 19.5,
+              correct_count: 15,
+              wrong_count: 5,
+              total_count: 20,
+              duration_seconds: 300,
+            },
+            final: {
+              public_score: 0.8,
+              private_score: null,
+              final_score: null,
+              last_scored_at: now,
+              updated_at: now,
+            },
+          },
         },
       ]);
     }
@@ -249,6 +268,9 @@ test("renders notice, qna, and my page flows", async ({ page }) => {
 
   await page.goto("/mypage");
   await expect(page.getByText("관리자님의 활동을 한눈에 확인하세요.")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "예선 총점" })).toBeVisible();
+  await expect(page.getByText("19.5", { exact: true })).toBeVisible();
+  await expect(page.getByText("Public 0.8", { exact: true })).toBeVisible();
   await expect(page.getByText("데이터셋 문의")).toBeVisible();
 });
 
