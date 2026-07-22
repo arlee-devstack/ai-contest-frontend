@@ -6,6 +6,7 @@ import { ConfigProvider, theme, App as AntdApp } from "antd";
 import { Noto_Sans_KR } from "next/font/google";
 import QueryProvider from "@/providers/QueryProvider";
 import AppShell from "@/components/layout/AppShell";
+import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
 
 const noto = Noto_Sans_KR({
   subsets: ["latin"],
@@ -85,7 +86,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           <AntdApp>
             <QueryProvider>
-              <AppShell>{children}</AppShell>
+              <MaintenanceGate>
+                <AppShell>{children}</AppShell>
+              </MaintenanceGate>
             </QueryProvider>
           </AntdApp>
         </ConfigProvider>

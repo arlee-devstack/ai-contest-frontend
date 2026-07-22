@@ -5,6 +5,7 @@ import {
   MessageOutlined,
   NotificationOutlined,
   TrophyOutlined,
+  ToolOutlined,
 } from "@ant-design/icons";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -34,6 +35,11 @@ export default function AdminShell({
       key: "/admin/qna",
       icon: <MessageOutlined />,
       label: <Link href="/admin/qna">QnA 관리</Link>,
+    },
+    {
+      key: "/admin/maintenance",
+      icon: <ToolOutlined />,
+      label: <Link href="/admin/maintenance">시스템 점검</Link>,
     },
   ];
 

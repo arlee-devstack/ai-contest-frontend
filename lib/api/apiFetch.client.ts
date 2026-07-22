@@ -48,6 +48,20 @@ type ApiFetchClientInit = RequestInit & {
 };
 
 let isRedirectingToLoginRequired = false;
+let isRedirectingToMaintenance = false;
+
+async function handleMaintenanceResponse(res: Response) {
+  if (typeof window === "undefined" || res.status !== 503 || isRedirectingToMaintenance) return;
+  const payload = await res.clone().json().catch(() => null);
+  if (!payload || payload.code !== "SYSTEM_MAINTENANCE" || window.location.pathname === "/maintenance") return;
+
+  isRedirectingToMaintenance = true;
+  sessionStorage.setItem(
+    "maintenance_return_to",
+    window.location.pathname + window.location.search
+  );
+  window.location.href = "/maintenance";
+}
 
 function isAuthStatusRequest(input: RequestInfo | URL) {
   const path =
@@ -106,6 +120,8 @@ export async function apiFetchRawClient(
     headers: requestHeaders,
     credentials: "include",
   });
+
+  await handleMaintenanceResponse(res);
 
   if (!res.ok) {
     handleUnauthorizedResponse(res, { logoutOnUnauthorized });

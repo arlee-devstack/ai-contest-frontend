@@ -70,6 +70,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const displayName =
     me?.user?.name || me?.user?.username || me?.user?.email || "User";
 
+  if (pathname === "/maintenance") return <>{children}</>;
+
   return (
     <Layout style={{ minHeight: "100vh", background: "var(--bg-soft)" }}>
       <Header
