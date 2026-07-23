@@ -3,16 +3,12 @@ import "./globals.css";
 import "antd/dist/reset.css";
 import "./antd-overrides.css";
 import { ConfigProvider, theme, App as AntdApp } from "antd";
-import { Noto_Sans_KR } from "next/font/google";
 import QueryProvider from "@/providers/QueryProvider";
 import AppShell from "@/components/layout/AppShell";
 import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
 
-const noto = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
-  display: "swap",
-});
+const fontFamily =
+  '"Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
 
 export const metadata: Metadata = {
   title: "AI Contest",
@@ -24,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className={noto.className} suppressHydrationWarning>
+    <html lang="ko" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <script
           dangerouslySetInnerHTML={{
@@ -36,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           theme={{
             algorithm: theme.defaultAlgorithm,
             token: {
-              fontFamily: noto.style.fontFamily,
+              fontFamily,
               colorPrimary: "#004190",
               colorInfo: "#1387C8",
               colorLink: "#004190",

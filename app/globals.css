@@ -22,6 +22,8 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
+  font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo",
+    "Malgun Gothic", system-ui, sans-serif;
 }
 
 /* 공통 컨테이너 */

@@ -7,6 +7,7 @@ const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS ?? "")
   .filter(Boolean);
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   experimental: {
     proxyClientMaxBodySize: 100 * 1024 * 1024,
   },
