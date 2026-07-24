@@ -91,7 +91,7 @@ function isWebReadableStream(
     typeof ReadableStream !== "undefined" &&
     (value instanceof ReadableStream ||
       Object.prototype.toString.call(value) ===
-        "[object ReadableStream]")
+      "[object ReadableStream]")
   );
 }
 
@@ -125,104 +125,17 @@ async function encodeRequestBody(
   }
 
   /*
-   * 전달받은 content-length는 원본 body 기준일 수 있다.
-   * FormData 재인코딩이나 JSON 직렬화 후 길이가 달라질 수 있으므로
-   * undici가 실제 body 기준으로 계산하게 한다.
+   * raw stream은 브라우저가 보낸 body를 그대로 전달하므로
+   * 전달받은 Content-Length를 유지한다.
+   *
+   * 재직렬화되는 body만 기존 Content-Length를 제거한다.
    */
-  headers.delete("content-length");
+  const isStreamingBody =
+    rawBody instanceof Readable ||
+    isWebReadableStream(rawBody);
 
-  if (typeof rawBody === "string") {
-    headers.set(
-      "content-type",
-      headers.get("content-type") ?? "application/json"
-    );
-
-    return {
-      body: rawBody,
-      kind: "string",
-    };
-  }
-
-  if (isFormData(rawBody)) {
-    /*
-     * FormData를 새로운 multipart body로 직렬화한다.
-     * 이때 생성된 boundary는 기존 Content-Type과 다를 수 있으므로
-     * 반드시 encoded Response의 Content-Type으로 덮어쓴다.
-     */
-    const encodedResponse = new Response(rawBody);
-    const encodedContentType =
-      encodedResponse.headers.get("content-type");
-
-    if (
-      !encodedContentType ||
-      !encodedContentType
-        .toLowerCase()
-        .includes("multipart/form-data") ||
-      !encodedContentType.toLowerCase().includes("boundary=")
-    ) {
-      throw new Error(
-        "Failed to generate multipart/form-data boundary"
-      );
-    }
-
-    const arrayBuffer = await encodedResponse.arrayBuffer();
-    const encodedBody = new Uint8Array(arrayBuffer);
-
-    headers.set("content-type", encodedContentType);
-
-    return {
-      body: encodedBody,
-      kind: "form-data",
-    };
-  }
-
-  if (rawBody instanceof URLSearchParams) {
-    headers.set(
-      "content-type",
-      headers.get("content-type") ??
-        "application/x-www-form-urlencoded;charset=UTF-8"
-    );
-
-    return {
-      body: rawBody.toString(),
-      kind: "url-search-params",
-    };
-  }
-
-  if (isBlob(rawBody)) {
-    const encodedBody = new Uint8Array(
-      await rawBody.arrayBuffer()
-    );
-
-    if (rawBody.type) {
-      headers.set(
-        "content-type",
-        headers.get("content-type") ?? rawBody.type
-      );
-    }
-
-    return {
-      body: encodedBody,
-      kind: "blob",
-    };
-  }
-
-  if (rawBody instanceof ArrayBuffer) {
-    return {
-      body: new Uint8Array(rawBody),
-      kind: "array-buffer",
-    };
-  }
-
-  if (ArrayBuffer.isView(rawBody)) {
-    return {
-      body: new Uint8Array(
-        rawBody.buffer,
-        rawBody.byteOffset,
-        rawBody.byteLength
-      ),
-      kind: "array-buffer-view",
-    };
+  if (!isStreamingBody) {
+    headers.delete("content-length");
   }
 
   if (rawBody instanceof Readable) {
@@ -241,6 +154,126 @@ async function encodeRequestBody(
     };
   }
 
+  if (typeof rawBody === "string") {
+    headers.set(
+      "content-type",
+      headers.get("content-type") ?? "application/json"
+    );
+
+    return {
+      body: rawBody,
+      kind: "string",
+    };
+  }
+
+  if (isFormData(rawBody)) {
+    const encodedResponse = new Response(rawBody);
+    const encodedContentType =
+      encodedResponse.headers.get("content-type");
+
+    if (
+      !encodedContentType ||
+      !encodedContentType
+        .toLowerCase()
+        .includes("multipart/form-data") ||
+      !encodedContentType.toLowerCase().includes("boundary=")
+    ) {
+      throw new Error(
+        "Failed to generate multipart/form-data boundary"
+      );
+    }
+
+    const encodedBody = new Uint8Array(
+      await encodedResponse.arrayBuffer()
+    );
+
+    headers.set("content-type", encodedContentType);
+    headers.set(
+      "content-length",
+      String(encodedBody.byteLength)
+    );
+
+    return {
+      body: encodedBody,
+      kind: "form-data",
+    };
+  }
+
+  if (rawBody instanceof URLSearchParams) {
+    const encodedBody = rawBody.toString();
+
+    headers.set(
+      "content-type",
+      headers.get("content-type") ??
+      "application/x-www-form-urlencoded;charset=UTF-8"
+    );
+
+    headers.set(
+      "content-length",
+      String(Buffer.byteLength(encodedBody))
+    );
+
+    return {
+      body: encodedBody,
+      kind: "url-search-params",
+    };
+  }
+
+  if (isBlob(rawBody)) {
+    const encodedBody = new Uint8Array(
+      await rawBody.arrayBuffer()
+    );
+
+    if (rawBody.type) {
+      headers.set(
+        "content-type",
+        headers.get("content-type") ?? rawBody.type
+      );
+    }
+
+    headers.set(
+      "content-length",
+      String(encodedBody.byteLength)
+    );
+
+    return {
+      body: encodedBody,
+      kind: "blob",
+    };
+  }
+
+  if (rawBody instanceof ArrayBuffer) {
+    const encodedBody = new Uint8Array(rawBody);
+
+    headers.set(
+      "content-length",
+      String(encodedBody.byteLength)
+    );
+
+    return {
+      body: encodedBody,
+      kind: "array-buffer",
+    };
+  }
+
+  if (ArrayBuffer.isView(rawBody)) {
+    const encodedBody = new Uint8Array(
+      rawBody.buffer,
+      rawBody.byteOffset,
+      rawBody.byteLength
+    );
+
+    headers.set(
+      "content-length",
+      String(encodedBody.byteLength)
+    );
+
+    return {
+      body: encodedBody,
+      kind: "array-buffer-view",
+    };
+  }
+
   const jsonBody = JSON.stringify(rawBody);
 
   if (jsonBody === undefined) {
@@ -256,12 +289,16 @@ async function encodeRequestBody(
     headers.get("content-type") ?? "application/json"
   );
 
+  headers.set(
+    "content-length",
+    String(Buffer.byteLength(jsonBody))
+  );
+
   return {
     body: jsonBody,
     kind: "json",
   };
 }
-
 function convertHeadersToRecord(
   source: Headers
 ): Record<string, string> {
@@ -499,12 +536,12 @@ export async function apiFetch<T>(
       typeof payload === "object" && payload !== null
         ? (payload as ErrorPayload)
         : {
-            message:
-              typeof payload === "string" &&
+          message:
+            typeof payload === "string" &&
               payload.length > 0
-                ? payload
-                : `Backend request failed with status ${response.statusCode}`,
-          };
+              ? payload
+              : `Backend request failed with status ${response.statusCode}`,
+        };
 
     /*
      * redirect인 경우 원인을 로그뿐 아니라 호출자에게도 명확하게 전달한다.
