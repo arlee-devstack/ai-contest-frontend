@@ -3062,6 +3062,7 @@ __metadata:
     react-dom: "npm:^19.2.4"
     tailwindcss: "npm:^4"
     typescript: "npm:^5"
+    undici: "npm:^6.25.0"
   languageName: unknown
   linkType: soft
 
