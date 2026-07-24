@@ -28,7 +28,7 @@ dayjs.extend(weekday);
 dayjs.extend(localeData);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const POSTER_MAX_SIZE = 5 * 1024 * 1024;
+const POSTER_MAX_SIZE = 15 * 1024 * 1024;
 const POSTER_TYPES = new Set(["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"]);
 
 type ContestFormValues = {
@@ -241,7 +241,7 @@ export default function ContestForm({
       return;
     }
     if (file.size > POSTER_MAX_SIZE) {
-      message.error("포스터 이미지는 5MB 이하만 업로드할 수 있습니다.");
+      message.error("포스터 이미지는 15MB 이하만 업로드할 수 있습니다.");
       return;
     }
 
@@ -303,7 +303,7 @@ export default function ContestForm({
           />
         </Form.Item>
 
-        <Form.Item label="대회 포스터" extra="PNG, JPG, JPEG, WebP, GIF · 최대 5MB">
+        <Form.Item label="대회 포스터" extra="PNG, JPG, JPEG, WebP, GIF · 최대 15MB">
           {posterPreview ? (
             <Space orientation="vertical" size={12} style={{ width: "100%" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
