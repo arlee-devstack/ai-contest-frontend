@@ -22,7 +22,12 @@ import type { UploadProps } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { checkTeamName, checkMemberEmail, submitApplicationForm } from "@/lib/api/apply.client";
-import { getApiErrorCode, showApiError } from "@/lib/api/errors";
+import {
+  getApiErrorCode,
+  getBlockedParticipantEmails,
+  isBlocklistError,
+  showApiError,
+} from "@/lib/api/errors";
 import { useMe } from "@/lib/queries/useMe";
 import { agreeContestTerms, getContestTerms } from "@/lib/api/contests.client";
 import { useContest } from "@/lib/queries/useContest";
@@ -298,6 +303,29 @@ function ApplyPageContent() {
         await refetchTerms();
         setStep(1);
         message.warning("경진대회 약관 동의가 필요합니다.");
+        return;
+      }
+
+      if (isBlocklistError(error)) {
+        const blockedEmails = getBlockedParticipantEmails(error);
+        if (blockedEmails.length > 0) {
+          const blocked = new Set(blockedEmails);
+          const fields: Parameters<typeof form.setFields>[0] = [];
+          if (blocked.has(values.leader.email.trim().toLowerCase())) {
+            fields.push({ name: ["leader", "email"], errors: ["이 팀장은 참가 차단 대상입니다."] });
+          }
+          (values.members ?? []).forEach((member, index) => {
+            if (blocked.has(member.email.trim().toLowerCase())) {
+              fields.push({ name: ["members", index, "email"], errors: ["이 팀원은 참가 차단 대상입니다."] });
+            }
+          });
+          form.setFields(fields);
+          setStep(0);
+          message.error("참가가 제한된 팀원: " + blockedEmails.join(", "));
+          return;
+        }
+
+        message.error("팀원 중 참가가 제한된 사용자가 있습니다. 관리자에게 문의해 주세요.");
         return;
       }
 

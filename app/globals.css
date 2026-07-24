@@ -61,6 +61,42 @@ body {
   height: 100%;
 }
 
+.notice-editor-content img[data-size="small"] {
+  width: min(280px, 100%);
+}
+
+.notice-editor-content img[data-size="medium"] {
+  width: min(480px, 100%);
+}
+
+.notice-editor-content img[data-size="large"] {
+  width: min(720px, 100%);
+}
+
+.notice-editor-content img[data-size="full"],
+.notice-editor-content img:not([data-size]) {
+  width: 100%;
+}
+
+.notice-editor-content img[data-layout="half"] {
+  display: inline-block;
+  width: calc(50% - 8px);
+  margin: 8px 8px 8px 0;
+  vertical-align: top;
+}
+
+.notice-editor-content img[data-layout="half"] + img[data-layout="half"] {
+  margin-right: 0;
+}
+
+@media (max-width: 640px) {
+  .notice-editor-content img[data-layout="half"] {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+  }
+}
+
 @media (max-width: 767px) {
   .contest-hero-poster-frame {
     width: min(100%, 300px);

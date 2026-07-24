@@ -3,6 +3,7 @@
 import {
   App,
   Card,
+  Collapse,
   Form,
   Segmented,
   Space,
@@ -29,6 +30,7 @@ import type { Key } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 import AdminFinalSubmissionsPanel from "./final/AdminFinalSubmissionsPanel";
+import ContestBlocklistPanel from "./blocklist/ContestBlocklistPanel";
 import ContestForm from "@/components/admin/ContestForm";
 import RichTextEditor from "@/components/editor/RichTextEditor";
 import { deleteAdminContest, updateAdminContest, type ContestWritePayload } from "@/lib/api/admin.client";
@@ -47,6 +49,7 @@ const ADMIN_CONTEST_TABS: AdminContestTab[] = [
 ];
 
 function getTab(value: string | null): AdminContestTab {
+  if (value === "blocklist") return "participants";
   return ADMIN_CONTEST_TABS.includes(value as AdminContestTab)
     ? (value as AdminContestTab)
     : "overview";
@@ -295,6 +298,7 @@ export default function ContestAdminDetail() {
   const [maxParticipants, setMaxParticipants] = useState<number | null>(null);
   const [finalTeamLimit, setFinalTeamLimit] = useState<number | null>(null);
   const [selectedTeamIds, setSelectedTeamIds] = useState<Key[]>([]);
+  const [blocklistOpen, setBlocklistOpen] = useState(false);
 
   const handleTabChange = (tab: AdminContestTab) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -745,6 +749,24 @@ export default function ContestAdminDetail() {
                         setPageSize(ps);
                       },
                     }}
+                  />
+                  <Collapse
+                    onChange={(keys) => {
+                      const nextKeys = Array.isArray(keys) ? keys : [keys];
+                      setBlocklistOpen(nextKeys.includes("blocklist"));
+                    }}
+                    items={[
+                      {
+                        key: "blocklist",
+                        label: "참가 차단 관리",
+                        children: (
+                          <ContestBlocklistPanel
+                            contestId={numericContestId}
+                            enabled={blocklistOpen}
+                          />
+                        ),
+                      },
+                    ]}
                   />
                 </Space>
               ),
