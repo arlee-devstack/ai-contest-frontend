@@ -61,6 +61,48 @@ export function isPeriodError(error: unknown) {
   );
 }
 
+function getObject(value: unknown) {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+export function getBlockedParticipantEmails(error: unknown): string[] {
+  if (!(error instanceof ApiError)) return [];
+
+  const payload = getObject(error.payload);
+  const detail = getObject(payload?.detail);
+  const emails = new Set<string>();
+
+  for (const source of [payload, detail]) {
+    if (!source) continue;
+    for (const key of ["blocked_email", "attempted_email"]) {
+      const value = source[key];
+      if (typeof value === "string" && value.includes("@")) emails.add(value.trim().toLowerCase());
+    }
+    for (const key of ["blocked_emails", "blocked_members"]) {
+      const value = source[key];
+      if (!Array.isArray(value)) continue;
+      for (const item of value) {
+        const email = typeof item === "string"
+          ? item
+          : typeof item === "object" && item !== null
+            ? (item as Record<string, unknown>).email
+            : undefined;
+        if (typeof email === "string" && email.includes("@")) emails.add(email.trim().toLowerCase());
+      }
+    }
+  }
+  return [...emails];
+}
+
+export function isBlocklistError(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 403) return false;
+  const code = getApiErrorCode(error);
+  if (code && /BLOCK(?:ED|LIST)/i.test(code)) return true;
+  return /신청이 제한|차단/.test(getApiErrorMessage(error, ""));
+}
+
 export function showApiError(
   messageApi: MessageInstance,
   error: unknown,

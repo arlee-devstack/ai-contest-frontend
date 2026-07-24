@@ -1,6 +1,6 @@
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
-import Image from "@tiptap/extension-image";
+import { RichEditorImage } from "./imageExtension";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 
@@ -11,7 +11,7 @@ export const editorExtensions = [
     },
   }),
   Underline,
-  Image.configure({
+  RichEditorImage.configure({
     inline: false,
     allowBase64: false,
     HTMLAttributes: {

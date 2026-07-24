@@ -12,6 +12,8 @@ export default function RichTextEditor({
   readOnly = false,
   minHeight = 360,
 }: RichTextEditorProps) {
+  const editorHeight = minHeight * 2;
+
   const editor = useEditor({
     immediatelyRender: false,
     editable: !readOnly,
@@ -41,12 +43,15 @@ export default function RichTextEditor({
   }, [editor, readOnly]);
 
   return (
-    <div className="notice-editor">
+    <div
+      className={`notice-editor ${readOnly ? "read-only" : ""}`}
+      style={readOnly ? undefined : { height: editorHeight }}
+    >
       {!readOnly && <EditorToolbar editor={editor} />}
 
       <div
         className={`notice-editor-body ${readOnly ? "read-only" : ""}`}
-        style={{ minHeight }}
+        style={readOnly ? { minHeight } : undefined}
       >
         <EditorContent editor={editor} />
       </div>
@@ -54,6 +59,12 @@ export default function RichTextEditor({
       <style jsx global>{`
         .notice-editor {
           width: 100%;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .notice-editor:not(.read-only) {
+          min-height: 280px;
         }
 
         .notice-editor .notice-editor-body {
@@ -63,6 +74,12 @@ export default function RichTextEditor({
           background: #fff;
           padding: 22px 28px;
           transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .notice-editor:not(.read-only) .notice-editor-body {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
         }
 
         .notice-editor .notice-editor-body.read-only {
@@ -76,7 +93,7 @@ export default function RichTextEditor({
         }
 
         .notice-editor-content {
-          min-height: inherit;
+          min-height: 100%;
           outline: none;
           font-size: 14px;
           line-height: 1.75;
@@ -139,6 +156,47 @@ export default function RichTextEditor({
           height: auto;
           border-radius: 10px;
           margin: 12px 0;
+          vertical-align: top;
+        }
+
+        .notice-editor-content img[data-size="small"] {
+          width: min(280px, 100%);
+        }
+
+        .notice-editor-content img[data-size="medium"] {
+          width: min(480px, 100%);
+        }
+
+        .notice-editor-content img[data-size="large"] {
+          width: min(720px, 100%);
+        }
+
+        .notice-editor-content img[data-size="full"],
+        .notice-editor-content img:not([data-size]) {
+          width: 100%;
+        }
+
+        .notice-editor-content img[data-layout="half"] {
+          display: inline-block;
+          width: calc(50% - 8px);
+          margin: 8px 8px 8px 0;
+        }
+
+        .notice-editor-content img[data-layout="half"] + img[data-layout="half"] {
+          margin-right: 0;
+        }
+
+        .notice-editor-content .ProseMirror-selectednode {
+          outline: 2px solid #1677ff;
+          outline-offset: 3px;
+        }
+
+        @media (max-width: 640px) {
+          .notice-editor-content img[data-layout="half"] {
+            display: block;
+            width: 100%;
+            margin: 12px 0;
+          }
         }
 
         .notice-editor-content a {

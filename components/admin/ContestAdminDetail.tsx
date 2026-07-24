@@ -607,14 +607,14 @@ export default function ContestAdminDetail() {
 
                   {contest?.termsContent ? (
                     <Card title="약관" style={{ borderRadius: 12 }}>
-                      <div dangerouslySetInnerHTML={{ __html: contest.termsContent }} />
+                      <div className="notice-editor-content" dangerouslySetInnerHTML={{ __html: contest.termsContent }} />
                       <Typography.Text type="secondary">버전: {contest.termsVersion}</Typography.Text>
                     </Card>
                   ) : null}
 
                   <Card title="설명" style={{ borderRadius: 12 }}>
                     {contest?.descriptionFormat === "html" ? (
-                      <div dangerouslySetInnerHTML={{ __html: contest.description ?? "" }} />
+                      <div className="notice-editor-content" dangerouslySetInnerHTML={{ __html: contest.description ?? "" }} />
                     ) : (
                       <Typography.Paragraph style={{ whiteSpace: "pre-wrap" }}>
                         {contest?.description || "설명이 없습니다."}

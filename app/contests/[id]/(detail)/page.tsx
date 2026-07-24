@@ -185,7 +185,7 @@ export default function ContestOverviewPage() {
           개요
         </Title>
         {contest?.descriptionFormat === "html" ? (
-          <div dangerouslySetInnerHTML={{ __html: contest.description ?? "" }} />
+          <div className="notice-editor-content" dangerouslySetInnerHTML={{ __html: contest.description ?? "" }} />
         ) : (
           <Paragraph style={{ whiteSpace: "pre-wrap", marginBottom: 0 }}>
             {contest?.description || "대회 설명을 준비 중입니다."}
