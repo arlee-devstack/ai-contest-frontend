@@ -154,6 +154,48 @@ async function mockApi(page: Page) {
     if (path === "/api/proxy/qna") return json(route, [qnaItem]);
     if (path === "/api/proxy/qna/1") return json(route, qnaItem);
 
+    if (path === "/api/proxy/contests/1/prelim-quizzes/access") {
+      const quizType = url.searchParams.get("quizType") === "SPACE" ? "SPACE" : "AI";
+      return json(route, {
+        can_access: true,
+        reason: null,
+        quiz_id: quizType === "AI" ? 11 : 12,
+        quiz_type: quizType,
+        title: quizType + " 퀴즈",
+        description: quizType + " 예선 문제",
+        duration_seconds: quizType === "AI" ? 600 : 300,
+      });
+    }
+
+    if (path === "/api/proxy/contests/1/prelim-quizzes/start") {
+      const quizType = (route.request().postDataJSON() as { quiz_type?: string }).quiz_type === "SPACE"
+        ? "SPACE"
+        : "AI";
+      return json(route, {
+        submission_id: quizType === "AI" ? 101 : 102,
+        quiz_id: quizType === "AI" ? 11 : 12,
+        quiz_type: quizType,
+        title: quizType + " 퀴즈",
+        description: quizType + " 예선 문제",
+        started_at: "2099-01-01T00:00:00.000Z",
+        expires_at: "2099-01-01T00:10:00.000Z",
+        duration_seconds: quizType === "AI" ? 600 : 300,
+        questions: [
+          {
+            id: 1001,
+            question_text: "배점이 다른 테스트 문제",
+            image_url: null,
+            order_no: 1,
+            points: 5,
+            choices: [
+              { id: 1, choice_text: "정답", order_no: 1 },
+              { id: 2, choice_text: "오답", order_no: 2 },
+            ],
+          },
+        ],
+      });
+    }
+
     if (path === "/api/proxy/contests/1/prelim-leaderboard") {
       return json(route, {
         contest_id: 1,
@@ -259,6 +301,17 @@ test("renders contest detail tabs with mocked contest data", async ({ page }) =>
   await expect(page.getByText("Notebook").or(page.getByText("제출"))).toBeVisible();
 });
 
+test("shows independent quiz durations and question points", async ({ page }) => {
+  await page.goto("/contests/1/prelim?tab=quiz");
+  await expect(page.getByText("제한시간: 10분", { exact: true })).toBeVisible();
+  await expect(page.getByText("제한시간: 5분", { exact: true })).toBeVisible();
+
+  await page.goto("/contests/1/prelim/quiz/ai");
+  await expect(page.getByText("제한시간: 10:00", { exact: true })).toBeVisible();
+  await expect(page.getByText("5점", { exact: true })).toBeVisible();
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+});
+
 test("renders notice, qna, and my page flows", async ({ page }) => {
   await page.goto("/contests/1/notices");
   await expect(page.getByText("예선 일정 안내")).toBeVisible();
@@ -281,4 +334,76 @@ test("renders admin contest management", async ({ page }) => {
 
   await page.goto("/admin/contests/1");
   await expect(page.getByRole("tab", { name: "참가자" })).toBeVisible();
+});
+
+test("deletes only the selected quiz submission after confirmation", async ({ page }) => {
+  let aiSubmissionExists = true;
+  let deleteCalls = 0;
+  let aiAnalyticsCalls = 0;
+
+  const quizzes = [
+    { id: 11, contest_id: 1, quiz_type: "AI", title: "AI 퀴즈", description: "AI 문제", duration_seconds: 600, is_active: true, created_at: now, updated_at: now },
+    { id: 12, contest_id: 1, quiz_type: "SPACE", title: "SPACE 퀴즈", description: "천문우주 문제", duration_seconds: 300, is_active: true, created_at: now, updated_at: now },
+  ];
+
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes", (route) =>
+    json(route, quizzes)
+  );
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes/11/questions", (route) =>
+    json(route, [{ id: 1100, question_text: "AI 분석 문제", image_key: null, image_url: null, order_no: 1, points: 5, is_active: true, choices: [{ id: 11000, choice_text: "정답", order_no: 1, is_correct: true }] }])
+  );
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes/12/questions", (route) =>
+    json(route, [{ id: 1200, question_text: "SPACE 분석 문제", image_key: null, image_url: null, order_no: 1, points: 3, is_active: true, choices: [{ id: 12000, choice_text: "정답", order_no: 1, is_correct: true }] }])
+  );
+
+  const submission = (isAi: boolean) => ({
+    submission_id: isAi ? 501 : 601, team_id: isAi ? 51 : 61, team_name: isAi ? "AI Team" : "SPACE Team",
+    user_id: isAi ? 501 : 601, user_name: isAi ? "AI 사용자" : "SPACE 사용자",
+    user_email: isAi ? "ai" + ".com" : "space" + ".com", status: "SUBMITTED",
+    score: isAi ? 5 : 3, correct_count: 1, wrong_count: 0, total_count: 1, duration_seconds: 120,
+    started_at: now, submitted_at: now, answers: [],
+  });
+  const analytics = (isAi: boolean) => {
+    const submissions = isAi && !aiSubmissionExists ? [] : [submission(isAi)];
+    return { contest_id: 1, quiz_id: isAi ? 11 : 12, quiz_type: isAi ? "AI" : "SPACE",
+      title: isAi ? "AI 퀴즈" : "SPACE 퀴즈", total_questions: 1,
+      submission_count: submissions.length, graded_submission_count: submissions.length,
+      average_score: submissions.length ? (isAi ? 5 : 3) : null,
+      average_correct_count: submissions.length ? 1 : null, average_duration_seconds: submissions.length ? 120 : null,
+      questions: [], submissions };
+  };
+
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes/11/analytics", (route) => {
+    aiAnalyticsCalls += 1;
+    return json(route, analytics(true));
+  });
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes/12/analytics", (route) =>
+    json(route, analytics(false))
+  );
+  await page.route("**/api/proxy/admin/contests/1/prelim-quizzes/11/submissions/501", async (route) => {
+    deleteCalls += 1;
+    aiSubmissionExists = false;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto("/admin/contests/1");
+  await page.getByRole("tab", { name: "예선" }).click();
+  await expect(page.getByText("AI Team")).toBeVisible();
+
+  await page.getByRole("button", { name: "제출 삭제" }).click();
+  await expect(page.getByText("예선 퀴즈 제출을 삭제하시겠습니까?")).toBeVisible();
+  await expect(page.getByText("ai" + ".com")).toBeVisible();
+  await page.getByRole("button", { name: "취소", exact: true }).click();
+  expect(deleteCalls).toBe(0);
+
+  await page.getByRole("button", { name: "제출 삭제" }).click();
+  await page.getByRole("button", { name: "삭제", exact: true }).click();
+  await expect(page.getByText("예선 퀴즈 제출을 삭제했습니다. 해당 참가자는 다시 응시할 수 있습니다.")).toBeVisible();
+  await expect(page.getByText("AI Team")).not.toBeVisible();
+  expect(deleteCalls).toBe(1);
+  expect(aiAnalyticsCalls).toBeGreaterThanOrEqual(2);
+
+  await page.getByText("항공우주 퀴즈", { exact: true }).last().click();
+  await expect(page.getByText("SPACE Team")).toBeVisible();
 });

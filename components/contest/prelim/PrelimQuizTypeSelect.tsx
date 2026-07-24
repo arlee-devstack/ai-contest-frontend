@@ -4,7 +4,11 @@ import { Card, Col, Row, Button, Typography, Space, Tag, message } from "antd";
 import { useRouter } from "next/navigation";
 import { usePrelimQuizAccess } from "@/lib/queries/usePrelimQuizAccess";
 import { getApiErrorMessage, isPeriodError } from "@/lib/api/errors";
-import type { QuizType, StudentPrelimQuizAccess } from "./types";
+import {
+  DEFAULT_STUDENT_QUIZ_DURATION_SECONDS,
+  type QuizType,
+  type StudentPrelimQuizAccess,
+} from "./types";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -12,6 +16,12 @@ interface Props {
   contestId: string;
   disabled?: boolean;
   disabledMessage?: string;
+}
+
+function formatDuration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return remainder === 0 ? minutes + "분" : minutes + "분 " + remainder + "초";
 }
 
 const reasonTextMap: Record<string, string> = {
@@ -52,6 +62,10 @@ function QuizTypeCard({
         <Paragraph style={{ marginBottom: 0, minHeight: 44 }}>
           {access?.description || `${type} 관련 예선 문제를 풉니다.`}
         </Paragraph>
+
+        <Text type="secondary">
+          제한시간: {formatDuration(access?.duration_seconds ?? DEFAULT_STUDENT_QUIZ_DURATION_SECONDS)}
+        </Text>
 
         {error && isPeriodError(error) ? (
           <Text type="danger">

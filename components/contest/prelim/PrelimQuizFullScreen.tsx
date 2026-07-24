@@ -3,6 +3,7 @@
 import {
   Layout,
   Card,
+  Button,
   Row,
   Col,
   Typography,
@@ -21,7 +22,11 @@ import { useContest } from "@/lib/queries/useContest";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { useAuth } from "@/lib/useAuth";
 import { getApiErrorCode, getApiErrorMessage, showApiError } from "@/lib/api/errors";
-import { getPrelimQuizAccess, getPrelimQuizSubmission } from "@/lib/api/prelimQuiz.client";
+import {
+  getPrelimQuizAccess,
+  getPrelimQuizSubmission,
+  normalizePrelimQuizStartResponse,
+} from "@/lib/api/prelimQuiz.client";
 import type {
   QuizType,
   StudentPrelimQuizStartResponse,
@@ -207,6 +212,7 @@ export default function PrelimQuizFullScreen() {
     useState<StudentPrelimQuizStartResponse | null>(null);
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [savingQuestionId, setSavingQuestionId] = useState<number | null>(null);
+  const [activeQuestionId, setActiveQuestionId] = useState<number | null>(null);
 
   const saveMutation = useSavePrelimAnswer();
   const submitMutation = useSubmitPrelimQuiz();
@@ -228,7 +234,9 @@ export default function PrelimQuizFullScreen() {
       if (!raw) return false;
 
       try {
-        const parsed: StudentPrelimQuizStartResponse = JSON.parse(raw);
+        const parsed = normalizePrelimQuizStartResponse(
+          JSON.parse(raw) as StudentPrelimQuizStartResponse
+        );
         const expiresTime = parseServerDate(parsed?.expires_at);
 
         if (!parsed?.submission_id || !expiresTime || expiresTime <= Date.now()) {
@@ -418,7 +426,24 @@ export default function PrelimQuizFullScreen() {
     };
   }, [contestId, isAdmin, quizType, startData?.submission_id]);
 
-  const questions = startData?.questions ?? [];
+  const questions = useMemo(() => startData?.questions ?? [], [startData?.questions]);
+  const activeQuestionIndex = questions.findIndex(
+    (question) => question.id === activeQuestionId
+  );
+  const normalizedActiveQuestionIndex =
+    activeQuestionIndex >= 0 ? activeQuestionIndex : 0;
+  const activeQuestion = questions[normalizedActiveQuestionIndex];
+
+  useEffect(() => {
+    if (questions.length === 0) {
+      setActiveQuestionId(null);
+      return;
+    }
+
+    if (!questions.some((question) => question.id === activeQuestionId)) {
+      setActiveQuestionId(questions[0].id);
+    }
+  }, [activeQuestionId, questions]);
 
   const answeredCount = useMemo(() => {
     return Object.values(answers).filter((choiceIds) => choiceIds.length > 0).length;
@@ -493,10 +518,7 @@ export default function PrelimQuizFullScreen() {
   };
 
   const handleGoQuestion = (questionId: number) => {
-    const el = document.getElementById(`question-${questionId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    setActiveQuestionId(questionId);
   };
 
   const securityEnabled = !isAdmin;
@@ -528,21 +550,61 @@ export default function PrelimQuizFullScreen() {
             description={startData.description}
             quizType={quizType}
             secondsLeft={secondsLeft ?? 0}
+            durationSeconds={startData.duration_seconds}
           />
 
           <Row gutter={16} align="top">
             <Col xs={24} lg={18}>
               <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-                {questions.map((question) => (
-                  <div key={question.id} id={`question-${question.id}`}>
+                {activeQuestion ? (
+                  <>
                     <PrelimQuizQuestionCard
-                      question={question}
-                      selectedChoiceIds={answers[question.id]}
-                      saving={savingQuestionId === question.id}
+                      question={activeQuestion}
+                      selectedChoiceIds={answers[activeQuestion.id]}
+                      saving={savingQuestionId === activeQuestion.id}
                       onSelect={handleSelect}
                     />
-                  </div>
-                ))}
+
+                    <Row justify="space-between" align="middle" gutter={[12, 12]}>
+                      <Col>
+                        <Button
+                          disabled={normalizedActiveQuestionIndex === 0}
+                          onClick={() =>
+                            handleGoQuestion(
+                              questions[normalizedActiveQuestionIndex - 1].id
+                            )
+                          }
+                        >
+                          이전 문제
+                        </Button>
+                      </Col>
+
+                      <Col>
+                        <Text type="secondary">
+                          {normalizedActiveQuestionIndex + 1} / {questions.length}
+                        </Text>
+                      </Col>
+
+                      <Col>
+                        <Button
+                          type="primary"
+                          disabled={
+                            normalizedActiveQuestionIndex === questions.length - 1
+                          }
+                          onClick={() =>
+                            handleGoQuestion(
+                              questions[normalizedActiveQuestionIndex + 1].id
+                            )
+                          }
+                        >
+                          다음 문제
+                        </Button>
+                      </Col>
+                    </Row>
+                  </>
+                ) : (
+                  <Card>표시할 문제가 없습니다.</Card>
+                )}
               </Space>
             </Col>
 
@@ -555,6 +617,7 @@ export default function PrelimQuizFullScreen() {
                 <PrelimQuizSidebar
                   questions={questions}
                   answers={answers}
+                  activeQuestionId={activeQuestion?.id}
                   onGoQuestion={handleGoQuestion}
                 />
               </Sider>

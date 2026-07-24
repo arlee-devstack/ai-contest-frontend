@@ -1,5 +1,8 @@
 export type QuizType = "AI" | "SPACE";
 
+export const DEFAULT_STUDENT_QUIZ_DURATION_SECONDS = 300;
+export const DEFAULT_STUDENT_QUESTION_POINTS = 1;
+
 export type PrelimAccessReason =
   | "ONLY_TEAM_LEADER"
   | "QUIZ_NOT_FOUND"
@@ -14,6 +17,7 @@ export interface StudentPrelimQuizAccess {
   quiz_type: QuizType;
   title: string;
   description: string;
+  duration_seconds?: number | null;
 }
 
 export interface StudentPrelimQuizChoice {
@@ -27,6 +31,7 @@ export interface StudentPrelimQuizQuestion {
   question_text: string;
   image_url?: string | null;
   order_no: number;
+  points: number;
   choices: StudentPrelimQuizChoice[];
 }
 
@@ -45,6 +50,9 @@ export interface StudentPrelimQuizStartResponse {
   duration_seconds: number;
   questions: StudentPrelimQuizQuestion[];
 }
+
+export type PrelimQuizAccessResponse = StudentPrelimQuizAccess;
+export type PrelimQuizStartResponse = StudentPrelimQuizStartResponse;
 
 export interface SavePrelimAnswerPayload {
   choice_ids: number[];

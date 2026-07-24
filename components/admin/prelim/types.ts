@@ -2,6 +2,14 @@ export type PrelimQuizKind = "AI" | "AEROSPACE";
 export type ApiQuizType = "AI" | "SPACE";
 
 export type QuizStatus = "DRAFT" | "COMPLETED";
+export const DEFAULT_PRELIM_QUIZ_DURATION_SECONDS = 300;
+export const DEFAULT_PRELIM_QUESTION_POINTS = 1;
+
+export function positiveIntegerOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : fallback;
+}
 
 // =========================
 // UI 전용 타입
@@ -19,6 +27,7 @@ export interface PrelimQuestion {
   image_key?: string | null;
   image_url?: string | null;
   order_no: number;
+  points: number;
   is_active?: boolean;
   choices: PrelimChoice[];
 }
@@ -28,6 +37,7 @@ export interface PrelimQuiz {
   kind: PrelimQuizKind;
   title: string;
   description: string;
+  duration_seconds: number;
   status: QuizStatus;
   updatedAt: string;
   questions: PrelimQuestion[];
@@ -50,6 +60,7 @@ export interface ApiPrelimQuestion {
   image_key?: string | null;
   image_url?: string | null;
   order_no: number;
+  points?: number | null;
   is_active: boolean;
   choices: ApiPrelimChoice[];
 }
@@ -60,6 +71,7 @@ export interface ApiPrelimQuiz {
   quiz_type: ApiQuizType;
   title: string;
   description: string | null;
+  duration_seconds?: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -82,6 +94,7 @@ export interface SavePrelimQuestionPayload {
   image_key?: string | null;
   image_url?: string | null;
   order_no: number;
+  points: number;
   is_active: boolean;
   choices: SavePrelimChoicePayload[];
 }
@@ -89,9 +102,18 @@ export interface SavePrelimQuestionPayload {
 export interface SavePrelimQuizPayload {
   title: string;
   description: string;
+  duration_seconds: number;
   is_active: boolean;
   questions: SavePrelimQuestionPayload[];
 }
+
+export type PrelimQuizQuestionCreate = Omit<SavePrelimQuestionPayload, "id">;
+export type PrelimQuizQuestionUpdate = SavePrelimQuestionPayload;
+export type PrelimQuizCreate = Omit<SavePrelimQuizPayload, "questions"> & {
+  quiz_type: ApiQuizType;
+  questions: PrelimQuizQuestionCreate[];
+};
+export type PrelimQuizUpdate = SavePrelimQuizPayload;
 
 // =========================
 // util

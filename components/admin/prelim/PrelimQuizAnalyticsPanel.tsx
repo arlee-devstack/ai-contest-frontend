@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Col,
+  Descriptions,
   Empty,
   Modal,
   Row,
@@ -20,9 +21,15 @@ import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined } from "@ant-design/icons";
 import { Column } from "@ant-design/charts";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getPrelimQuizAnalytics } from "@/lib/api/prelim.client";
-import type {
-  PrelimQuiz,
+import {
+  deletePrelimQuizSubmission,
+  getPrelimQuizAnalytics,
+} from "@/lib/api/prelim.client";
+import { getApiErrorMessage, showApiError } from "@/lib/api/errors";
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  positiveIntegerOr,
+  type PrelimQuiz,
   PrelimQuizAnalytics,
   PrelimQuizAnalyticsQuestion,
   PrelimQuizAnalyticsSubmission,
@@ -64,10 +71,12 @@ function formatDateTime(value: string | null | undefined) {
   return date.toLocaleString("ko-KR");
 }
 
-function getScoreText(submission: PrelimQuizAnalyticsSubmission) {
-  if (submission.score == null && submission.correct_count == null) return "미채점";
-  const correct = submission.correct_count ?? submission.score ?? 0;
-  return `${formatNumber(correct, 1)} / ${submission.total_count}`;
+function getScoreText(
+  submission: PrelimQuizAnalyticsSubmission,
+  totalPoints: number
+) {
+  if (submission.score == null) return "미채점";
+  return formatNumber(submission.score, 1) + " / " + totalPoints;
 }
 
 export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) {
@@ -80,8 +89,23 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
   const [loading, setLoading] = useState(false);
   const [selectedSubmission, setSelectedSubmission] =
     useState<PrelimQuizAnalyticsSubmission | null>(null);
+  const [submissionToDelete, setSubmissionToDelete] =
+    useState<PrelimQuizAnalyticsSubmission | null>(null);
+  const [deletingSubmissionId, setDeletingSubmissionId] =
+    useState<number | null>(null);
+  const [submissionPage, setSubmissionPage] = useState(1);
+  const [submissionPageSize, setSubmissionPageSize] = useState(10);
 
   const selectedQuiz = quizzes[selectedKind];
+  const totalPoints = useMemo(
+    () =>
+      selectedQuiz?.questions.reduce(
+        (sum, question) =>
+          sum + positiveIntegerOr(question.points, DEFAULT_PRELIM_QUESTION_POINTS),
+        0
+      ) ?? 0,
+    [selectedQuiz]
+  );
   const questionById = useMemo(() => {
     const map = new Map<number, PrelimQuizAnalyticsQuestion>();
     analytics?.questions.forEach((question) => map.set(question.question_id, question));
@@ -124,8 +148,10 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
       const data = await getPrelimQuizAnalytics(contestId, selectedQuiz.id);
       setAnalytics(data);
       setSelectedSubmission(null);
+      return data;
     } catch (error) {
       message.error(error instanceof Error ? error.message : "예선 통계를 불러오지 못했습니다.");
+      return null;
     } finally {
       setLoading(false);
     }
@@ -134,6 +160,58 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
   useEffect(() => {
     void loadAnalytics();
   }, [loadAnalytics]);
+
+  useEffect(() => {
+    setSubmissionPage(1);
+    setSubmissionToDelete(null);
+  }, [selectedKind]);
+
+  const adjustSubmissionPage = (submissionCount: number) => {
+    const lastPage = Math.max(1, Math.ceil(submissionCount / submissionPageSize));
+    setSubmissionPage((current) => Math.min(current, lastPage));
+  };
+
+  const handleDeleteSubmission = async () => {
+    if (!submissionToDelete || !selectedQuiz?.id || deletingSubmissionId !== null) {
+      return;
+    }
+
+    const submissionId = submissionToDelete.submission_id;
+    setDeletingSubmissionId(submissionId);
+
+    try {
+      await deletePrelimQuizSubmission(contestId, selectedQuiz.id, submissionId);
+      setSubmissionToDelete(null);
+      if (selectedSubmission?.submission_id === submissionId) {
+        setSelectedSubmission(null);
+      }
+
+      const refreshed = await loadAnalytics();
+      adjustSubmissionPage(refreshed?.submissions.length ?? 0);
+      message.success(
+        "예선 퀴즈 제출을 삭제했습니다. 해당 참가자는 다시 응시할 수 있습니다."
+      );
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+
+      if (status === 404) {
+        message.warning(
+          "이미 삭제되었거나 찾을 수 없는 제출입니다. 목록을 새로고침했습니다."
+        );
+        setSubmissionToDelete(null);
+        const refreshed = await loadAnalytics();
+        adjustSubmissionPage(refreshed?.submissions.length ?? 0);
+      } else {
+        showApiError(
+          message,
+          error,
+          getApiErrorMessage(error, "예선 퀴즈 제출 삭제에 실패했습니다.")
+        );
+      }
+    } finally {
+      setDeletingSubmissionId(null);
+    }
+  };
 
   const getChoiceOrderText = useCallback(
     (questionId: number, choiceIds: number[]) => {
@@ -189,9 +267,29 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
       width: 130,
       render: (value: string) => <Tag color={value === "SUBMITTED" ? "blue" : "gold"}>{value}</Tag>,
     },
-    { title: "점수", key: "score", width: 120, render: (_, row) => getScoreText(row) },
+    { title: "점수", key: "score", width: 120, render: (_, row) => getScoreText(row, totalPoints) },
     { title: "소요 시간", dataIndex: "duration_seconds", width: 130, render: formatDuration },
     { title: "제출 시각", dataIndex: "submitted_at", width: 190, render: formatDateTime },
+    {
+      title: "관리",
+      key: "actions",
+      width: 120,
+      fixed: "right",
+      render: (_, row) => (
+        <Button
+          danger
+          size="small"
+          loading={deletingSubmissionId === row.submission_id}
+          disabled={submissionToDelete !== null || deletingSubmissionId !== null}
+          onClick={(event) => {
+            event.stopPropagation();
+            setSubmissionToDelete(row);
+          }}
+        >
+          제출 삭제
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -211,6 +309,7 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
         <Space orientation="vertical" size={16} style={{ width: "100%" }}>
           <Segmented
             value={selectedKind}
+            disabled={submissionToDelete !== null || deletingSubmissionId !== null}
             onChange={(value) => setSelectedKind(value as PrelimQuizKind)}
             options={availableKinds.map((kind) => ({ label: KIND_LABEL[kind], value: kind }))}
           />
@@ -290,8 +389,16 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
                   columns={submissionColumns}
                   dataSource={analytics.submissions}
                   loading={loading}
-                  pagination={{ pageSize: 10, showSizeChanger: true }}
-                  scroll={{ x: 980 }}
+                  pagination={{
+                    current: submissionPage,
+                    pageSize: submissionPageSize,
+                    showSizeChanger: true,
+                    onChange: (page, pageSize) => {
+                      setSubmissionPage(page);
+                      setSubmissionPageSize(pageSize);
+                    },
+                  }}
+                  scroll={{ x: 1100 }}
                   onRow={(record) => ({
                     style: { cursor: "pointer" },
                     onClick: () => setSelectedSubmission(record),
@@ -322,7 +429,7 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
               <Tag color="blue">{selectedSubmission.status}</Tag>
               <Text>{selectedSubmission.user_name}</Text>
               <Text type="secondary">{selectedSubmission.user_email}</Text>
-              <Text type="secondary">점수 {getScoreText(selectedSubmission)}</Text>
+              <Text type="secondary">점수 {getScoreText(selectedSubmission, totalPoints)}</Text>
               <Text type="secondary">소요 시간 {formatDuration(selectedSubmission.duration_seconds)}</Text>
             </Space>
 
@@ -357,6 +464,54 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
                 },
               ]}
             />
+          </Space>
+        ) : null}
+      </Modal>
+
+      <Modal
+        title="예선 퀴즈 제출을 삭제하시겠습니까?"
+        open={!!submissionToDelete}
+        onCancel={() => {
+          if (deletingSubmissionId === null) {
+            setSubmissionToDelete(null);
+          }
+        }}
+        onOk={() => void handleDeleteSubmission()}
+        okText="삭제"
+        cancelText="취소"
+        okButtonProps={{ danger: true }}
+        confirmLoading={deletingSubmissionId !== null}
+        cancelButtonProps={{ disabled: deletingSubmissionId !== null }}
+        closable={deletingSubmissionId === null}
+        maskClosable={deletingSubmissionId === null}
+        destroyOnHidden
+      >
+        {submissionToDelete ? (
+          <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+            <Text>
+              제출 답안과 채점 결과가 모두 삭제되며, 해당 참가자는 이 퀴즈에
+              다시 응시할 수 있습니다. 이 작업은 되돌릴 수 없습니다.
+            </Text>
+            <Descriptions size="small" column={1} bordered>
+              <Descriptions.Item label="팀명">
+                {submissionToDelete.team_name}
+              </Descriptions.Item>
+              <Descriptions.Item label="사용자">
+                {submissionToDelete.user_name || submissionToDelete.user_email}
+              </Descriptions.Item>
+              <Descriptions.Item label="이메일">
+                {submissionToDelete.user_email}
+              </Descriptions.Item>
+              <Descriptions.Item label="퀴즈">
+                {KIND_LABEL[selectedKind]}
+              </Descriptions.Item>
+              <Descriptions.Item label="점수">
+                {getScoreText(submissionToDelete, totalPoints)}
+              </Descriptions.Item>
+              <Descriptions.Item label="제출 시간">
+                {formatDateTime(submissionToDelete.submitted_at)}
+              </Descriptions.Item>
+            </Descriptions>
           </Space>
         ) : null}
       </Modal>

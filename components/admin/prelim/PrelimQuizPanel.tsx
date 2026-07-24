@@ -6,7 +6,13 @@ import PrelimQuizCard from "./PrelimQuizCard";
 import PrelimQuizFormModal from "./PrelimQuizFormModal";
 import PrelimLeaderboard from "@/components/contest/prelim/PrelimLeaderboard";
 import PrelimQuizAnalyticsPanel from "./PrelimQuizAnalyticsPanel";
-import type { PrelimQuiz, PrelimQuizKind } from "./types";
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  DEFAULT_PRELIM_QUIZ_DURATION_SECONDS,
+  positiveIntegerOr,
+  type PrelimQuiz,
+  type PrelimQuizKind,
+} from "./types";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import {
   createPrelimQuiz,
@@ -127,6 +133,10 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           kind,
           title: quiz.title,
           description: quiz.description ?? "",
+          duration_seconds: positiveIntegerOr(
+            quiz.duration_seconds,
+            DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+          ),
           status:
             quiz.title?.trim() &&
               (quiz.description ?? "").trim() &&
@@ -140,6 +150,10 @@ export default function PrelimQuizPanel({ contestId }: Props) {
             image_key: q.image_key ?? null,
             image_url: q.image_url ?? null,
             order_no: q.order_no,
+            points: positiveIntegerOr(
+              q.points,
+              DEFAULT_PRELIM_QUESTION_POINTS
+            ),
             is_active: q.is_active ?? true,
             choices: q.choices.map((c) => ({
               id: String(c.id),
@@ -194,11 +208,19 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           title: quiz.title,
           description: quiz.description,
           is_active: true,
+          duration_seconds: positiveIntegerOr(
+            quiz.duration_seconds,
+            DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+          ),
           questions: quiz.questions.map((question, qIdx) => ({
             question_text: question.question_text,
             image_key: question.image_key ?? null,
             image_url: question.image_url ?? null,
             order_no: question.order_no ?? qIdx + 1,
+            points: positiveIntegerOr(
+              question.points,
+              DEFAULT_PRELIM_QUESTION_POINTS
+            ),
             choices: question.choices.map((choice, cIdx) => ({
               choice_text: choice.choice_text,
               order_no: choice.order_no ?? cIdx + 1,
@@ -212,6 +234,10 @@ export default function PrelimQuizPanel({ contestId }: Props) {
         await updatePrelimQuiz(contestId, quizId, {
           title: quiz.title,
           description: quiz.description,
+          duration_seconds: positiveIntegerOr(
+            quiz.duration_seconds,
+            DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+          ),
           is_active: true,
           questions: quiz.questions.map((question, qIdx) => ({
             id: question.id ? Number(question.id) : undefined,
@@ -219,6 +245,10 @@ export default function PrelimQuizPanel({ contestId }: Props) {
             image_key: question.image_key ?? null,
             image_url: question.image_url ?? null,
             order_no: question.order_no ?? qIdx + 1,
+            points: positiveIntegerOr(
+              question.points,
+              DEFAULT_PRELIM_QUESTION_POINTS
+            ),
             is_active: question.is_active ?? true,
             choices: question.choices.map((choice, cIdx) => ({
               id: choice.id ? Number(choice.id) : undefined,

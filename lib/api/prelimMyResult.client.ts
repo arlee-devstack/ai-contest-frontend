@@ -14,6 +14,7 @@ export interface PrelimMyResultQuestion {
   question_text: string;
   image_url: string | null;
   order_no: number;
+  points?: number | null;
   selected_choice_ids: number[];
   correct_choice_ids: number[];
   is_correct: boolean;

@@ -5,6 +5,7 @@ import {
   Divider,
   Form,
   Input,
+  InputNumber,
   Modal,
   Space,
   Steps,
@@ -16,7 +17,15 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import PrelimQuestionList from "./PrelimQuestionList";
 import PrelimQuestionStepForm from "./PrelimQuestionStepForm";
-import type { PrelimQuestion, PrelimQuiz, PrelimQuizKind, QuizStatus } from "./types";
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  DEFAULT_PRELIM_QUIZ_DURATION_SECONDS,
+  positiveIntegerOr,
+  type PrelimQuestion,
+  type PrelimQuiz,
+  type PrelimQuizKind,
+  type QuizStatus,
+} from "./types";
 
 const { Text } = Typography;
 
@@ -31,6 +40,7 @@ interface Props {
 interface QuizMetaFormValues {
   title: string;
   description: string;
+  duration_seconds: number;
 }
 
 function makeId() {
@@ -67,6 +77,10 @@ export default function PrelimQuizFormModal({
     metaForm.setFieldsValue({
       title: initialValue?.title ?? "",
       description: initialValue?.description ?? "",
+      duration_seconds: positiveIntegerOr(
+        initialValue?.duration_seconds,
+        DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+      ),
     });
 
     const resetTimer = window.setTimeout(() => {
@@ -140,6 +154,7 @@ export default function PrelimQuizFormModal({
     question_text: string;
     image_key?: string | null;
     image_url?: string | null;
+    points: number;
     choices: { choice_text: string; is_correct: boolean }[];
   }) => {
     if (editingQuestion) {
@@ -151,6 +166,7 @@ export default function PrelimQuizFormModal({
           question_text: payload.question_text,
           image_key: payload.image_key ?? null,
           image_url: payload.image_url ?? null,
+          points: positiveIntegerOr(payload.points, DEFAULT_PRELIM_QUESTION_POINTS),
           choices: payload.choices.map((choice, index) => ({
             id: question.choices[index]?.id ?? makeId(),
             choice_text: choice.choice_text,
@@ -168,6 +184,7 @@ export default function PrelimQuizFormModal({
         image_key: payload.image_key ?? null,
         image_url: payload.image_url ?? null,
         order_no: questions.length + 1,
+        points: positiveIntegerOr(payload.points, DEFAULT_PRELIM_QUESTION_POINTS),
         choices: payload.choices.map((choice, index) => ({
           id: makeId(),
           choice_text: choice.choice_text,
@@ -184,10 +201,14 @@ export default function PrelimQuizFormModal({
   };
 
   const handleFinalSave = async () => {
-    await metaForm.validateFields(["title", "description"]);
+    await metaForm.validateFields(["title", "description", "duration_seconds"]);
 
     const title = metaForm.getFieldValue("title") ?? "";
     const description = metaForm.getFieldValue("description") ?? "";
+    const durationSeconds = positiveIntegerOr(
+      metaForm.getFieldValue("duration_seconds"),
+      DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+    );
 
     if (!title.trim()) {
       message.error("퀴즈 제목을 입력해 주세요.");
@@ -212,6 +233,7 @@ export default function PrelimQuizFormModal({
       title,
       description,
       status,
+      duration_seconds: durationSeconds,
       updatedAt: new Date().toLocaleString("ko-KR"),
       questions: normalizeQuestions(questions),
     };
@@ -229,6 +251,23 @@ export default function PrelimQuizFormModal({
             rules={[{ required: true, message: "퀴즈 제목을 입력해 주세요." }]}
           >
             <Input placeholder={`${quizTypeLabel} 제목`} />
+          </Form.Item>
+
+          <Form.Item
+            label="제한시간"
+            name="duration_seconds"
+            initialValue={DEFAULT_PRELIM_QUIZ_DURATION_SECONDS}
+            rules={[
+              { required: true, message: "제한시간을 입력해 주세요." },
+              { type: "integer", min: 1, message: "제한시간은 1초 이상의 정수여야 합니다." },
+            ]}
+          >
+            <InputNumber
+              min={1}
+              precision={0}
+              addonAfter="초"
+              style={{ width: "100%" }}
+            />
           </Form.Item>
 
           <Form.Item
@@ -278,6 +317,16 @@ export default function PrelimQuizFormModal({
               <Text type="secondary">총 문항 수</Text>
               <div><Text strong>{questions.length}개</Text></div>
             </div>
+
+            <div>
+              <Text type="secondary">제한시간</Text>
+              <div><Text strong>{metaForm.getFieldValue("duration_seconds") ?? DEFAULT_PRELIM_QUIZ_DURATION_SECONDS}초</Text></div>
+            </div>
+
+            <div>
+              <Text type="secondary">총점</Text>
+              <div><Text strong>{questions.reduce((sum, question) => sum + positiveIntegerOr(question.points, DEFAULT_PRELIM_QUESTION_POINTS), 0)}점</Text></div>
+            </div>
           </Space>
         </Card>
 
@@ -301,6 +350,7 @@ export default function PrelimQuizFormModal({
                       {item.order_no}. {item.question_text}
                     </Text>
                     <Text type="secondary">정답: {correctText}</Text>
+                    <Text type="secondary">배점: {positiveIntegerOr(item.points, DEFAULT_PRELIM_QUESTION_POINTS)}점</Text>
                   </Space>
                 </List.Item>
               );

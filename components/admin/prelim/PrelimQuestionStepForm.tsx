@@ -4,6 +4,7 @@ import {
   Modal,
   Form,
   Input,
+  InputNumber,
   Checkbox,
   Space,
   Upload,
@@ -12,7 +13,7 @@ import {
   message,
 } from "antd";
 import { useEffect, useState } from "react";
-import type { PrelimQuestion } from "./types";
+import { DEFAULT_PRELIM_QUESTION_POINTS, type PrelimQuestion } from "./types";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 
 const CHOICE_COUNT = 5;
@@ -54,12 +55,14 @@ interface Props {
     question_text: string;
     image_key?: string | null;
     image_url?: string | null;
+    points: number;
     choices: { choice_text: string; is_correct: boolean }[];
   }) => void;
 }
 
 interface FormValues {
   question_text: string;
+  points: number;
   choice1: string;
   choice2: string;
   choice3: string;
@@ -88,6 +91,7 @@ export default function PrelimQuestionStepForm({
 
         form.setFieldsValue({
           question_text: initialValue.question_text,
+          points: initialValue.points ?? DEFAULT_PRELIM_QUESTION_POINTS,
           choice1: initialValue.choices[0]?.choice_text || "",
           choice2: initialValue.choices[1]?.choice_text || "",
           choice3: initialValue.choices[2]?.choice_text || "",
@@ -106,7 +110,10 @@ export default function PrelimQuestionStepForm({
         );
       } else {
         form.resetFields();
-        form.setFieldsValue({ correctIndexes: [] });
+        form.setFieldsValue({
+          points: DEFAULT_PRELIM_QUESTION_POINTS,
+          correctIndexes: [],
+        });
         setUploadedImage(null);
       }
     }
@@ -143,6 +150,7 @@ export default function PrelimQuestionStepForm({
       question_text: values.question_text,
       image_key: uploadedImage?.key ?? null,
       image_url: uploadedImage?.url ?? null,
+      points: values.points,
       choices: CHOICE_NUMBERS.map((choiceNumber) => ({
         choice_text: values[`choice${choiceNumber}` as keyof FormValues] as string,
         is_correct: values.correctIndexes.includes(choiceNumber),
@@ -161,6 +169,23 @@ export default function PrelimQuestionStepForm({
       destroyOnHidden
     >
       <Form form={form} layout="vertical">
+        <Form.Item
+          label="배점"
+          name="points"
+          initialValue={DEFAULT_PRELIM_QUESTION_POINTS}
+          rules={[
+            { required: true, message: "배점을 입력해 주세요." },
+            { type: "integer", min: 1, message: "배점은 1 이상의 정수여야 합니다." },
+          ]}
+        >
+          <InputNumber
+            min={1}
+            precision={0}
+            addonAfter="점"
+            style={{ width: "100%" }}
+          />
+        </Form.Item>
+
         <Form.Item
           label="문제 내용"
           name="question_text"

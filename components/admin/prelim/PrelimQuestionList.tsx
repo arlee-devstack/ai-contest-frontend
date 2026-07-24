@@ -2,7 +2,11 @@
 
 import { Button, Popconfirm, Space, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import type { PrelimQuestion } from "./types";
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  positiveIntegerOr,
+  type PrelimQuestion,
+} from "./types";
 
 const { Text } = Typography;
 
@@ -44,6 +48,13 @@ export default function PrelimQuestionList({
           {value}
         </Text>
       ),
+    },
+    {
+      title: "배점",
+      dataIndex: "points",
+      key: "points",
+      width: 90,
+      render: (value) => positiveIntegerOr(value, DEFAULT_PRELIM_QUESTION_POINTS) + "점",
     },
     {
       title: "정답",
@@ -111,7 +122,16 @@ export default function PrelimQuestionList({
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <Text strong>문항 목록</Text>
+        <Space>
+          <Text strong>문항 목록</Text>
+          <Text type="secondary">
+            총점 {questions.reduce(
+              (sum, question) =>
+                sum + positiveIntegerOr(question.points, DEFAULT_PRELIM_QUESTION_POINTS),
+              0
+            )}점
+          </Text>
+        </Space>
         <Button type="primary" onClick={onAdd}>
           문항 추가
         </Button>

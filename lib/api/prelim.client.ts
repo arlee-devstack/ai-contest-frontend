@@ -1,7 +1,10 @@
 "use client";
 
 import { apiFetchClient } from "./apiFetch.client";
-import type {
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  DEFAULT_PRELIM_QUIZ_DURATION_SECONDS,
+  positiveIntegerOr,
   ApiPrelimQuestion,
   ApiPrelimQuiz,
   ApiQuizType,
@@ -10,6 +13,27 @@ import type {
 } from "@/components/admin/prelim/types";
 
 const BASE = "/api/proxy/admin/contests";
+
+function withQuestionDefaults<T extends { points?: number | null }>(question: T) {
+  return {
+    ...question,
+    points: positiveIntegerOr(question.points, DEFAULT_PRELIM_QUESTION_POINTS),
+  };
+}
+
+function withQuizDefaults<T extends {
+  duration_seconds?: number | null;
+  questions: { points?: number | null }[];
+}>(quiz: T) {
+  return {
+    ...quiz,
+    duration_seconds: positiveIntegerOr(
+      quiz.duration_seconds,
+      DEFAULT_PRELIM_QUIZ_DURATION_SECONDS
+    ),
+    questions: quiz.questions.map(withQuestionDefaults),
+  };
+}
 
 export async function listPrelimQuizzes(contestId: number) {
   return apiFetchClient<ApiPrelimQuiz[]>(
@@ -24,12 +48,14 @@ export async function createPrelimQuiz(
     quiz_type: ApiQuizType;
     title: string;
     description: string;
+    duration_seconds: number;
     is_active: boolean;
     questions: {
       question_text: string;
       image_key?: string | null;
       image_url?: string | null;
       order_no: number;
+      points: number;
       choices: {
         choice_text: string;
         order_no: number;
@@ -42,7 +68,7 @@ export async function createPrelimQuiz(
     `${BASE}/${contestId}/prelim-quizzes`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withQuizDefaults(payload)),
     }
   );
 }
@@ -63,7 +89,7 @@ export async function updatePrelimQuiz(
     `${BASE}/${contestId}/prelim-quizzes/${quizId}`,
     {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withQuizDefaults(payload)),
     }
   );
 }
@@ -90,6 +116,7 @@ export async function createPrelimQuestion(
     image_key?: string | null;
     image_url?: string | null;
     order_no: number;
+    points: number;
     choices: {
       choice_text: string;
       order_no: number;
@@ -101,10 +128,21 @@ export async function createPrelimQuestion(
     `${BASE}/${contestId}/prelim-quizzes/${quizId}/questions`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(withQuestionDefaults(payload)),
     }
   );
 }
+export async function deletePrelimQuizSubmission(
+  contestId: number,
+  quizId: number,
+  submissionId: number
+): Promise<void> {
+  await apiFetchClient<void>(
+    BASE + "/" + contestId + "/prelim-quizzes/" + quizId + "/submissions/" + submissionId,
+    { method: "DELETE" }
+  );
+}
+
 export async function getPrelimQuizAnalytics(contestId: number, quizId: number) {
   return apiFetchClient<PrelimQuizAnalytics>(
     `${BASE}/${contestId}/prelim-quizzes/${quizId}/analytics`,

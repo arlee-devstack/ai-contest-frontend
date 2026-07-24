@@ -1,7 +1,10 @@
 "use client";
 
 import { Card, Checkbox, Image, Space, Typography } from "antd";
-import type { StudentPrelimQuizQuestion } from "./types";
+import {
+  DEFAULT_STUDENT_QUESTION_POINTS,
+  type StudentPrelimQuizQuestion,
+} from "./types";
 
 const { Text, Paragraph } = Typography;
 
@@ -21,6 +24,9 @@ export default function PrelimQuizQuestionCard({
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Paragraph strong style={{ marginBottom: 0 }}>
           {question.order_no}. {question.question_text}
+          <Text type="secondary" style={{ marginLeft: 8 }}>
+            {question.points ?? DEFAULT_STUDENT_QUESTION_POINTS}점
+          </Text>
         </Paragraph>
 
         {question.image_url && (

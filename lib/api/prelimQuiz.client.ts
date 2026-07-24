@@ -1,14 +1,41 @@
 "use client";
 
 import { apiFetchClient } from "./apiFetch.client";
-import type {
-  QuizType,
+import {
+  DEFAULT_STUDENT_QUESTION_POINTS,
+  DEFAULT_STUDENT_QUIZ_DURATION_SECONDS,
+  type QuizType,
   SavePrelimAnswerResponse,
   StudentPrelimQuizAccess,
   StudentPrelimQuizStartResponse,
   StudentPrelimQuizSubmission,
   SubmitPrelimQuizResponse,
 } from "@/components/contest/prelim/types";
+
+function positiveIntegerOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? value
+    : fallback;
+}
+
+export function normalizePrelimQuizStartResponse(
+  response: StudentPrelimQuizStartResponse
+): StudentPrelimQuizStartResponse {
+  return {
+    ...response,
+    duration_seconds: positiveIntegerOr(
+      response.duration_seconds,
+      DEFAULT_STUDENT_QUIZ_DURATION_SECONDS
+    ),
+    questions: response.questions.map((question) => ({
+      ...question,
+      points: positiveIntegerOr(
+        question.points,
+        DEFAULT_STUDENT_QUESTION_POINTS
+      ),
+    })),
+  };
+}
 
 /**
  * 학생용 예선 퀴즈 API (BFF 경유)
@@ -21,10 +48,18 @@ export async function getPrelimQuizAccess(
   contestId: number | string,
   quizType: QuizType
 ) {
-  return apiFetchClient<StudentPrelimQuizAccess>(
+  const response = await apiFetchClient<StudentPrelimQuizAccess>(
     `/api/proxy/contests/${contestId}/prelim-quizzes/access?quizType=${quizType}`,
     { method: "GET" }
   );
+
+  return {
+    ...response,
+    duration_seconds: positiveIntegerOr(
+      response.duration_seconds,
+      DEFAULT_STUDENT_QUIZ_DURATION_SECONDS
+    ),
+  };
 }
 
 export async function startPrelimQuiz(
@@ -33,13 +68,15 @@ export async function startPrelimQuiz(
     quiz_type: QuizType;
   }
 ) {
-  return apiFetchClient<StudentPrelimQuizStartResponse>(
+  const response = await apiFetchClient<StudentPrelimQuizStartResponse>(
     `/api/proxy/contests/${contestId}/prelim-quizzes/start`,
     {
       method: "POST",
       body: JSON.stringify(payload),
     }
   );
+
+  return normalizePrelimQuizStartResponse(response);
 }
 
 export async function savePrelimAnswer(

@@ -1,7 +1,13 @@
 "use client";
 
 import { Button, Card, Space, Tag, Typography } from "antd";
-import type { PrelimQuiz, QuizStatus } from "./types";
+import {
+  DEFAULT_PRELIM_QUESTION_POINTS,
+  DEFAULT_PRELIM_QUIZ_DURATION_SECONDS,
+  positiveIntegerOr,
+  type PrelimQuiz,
+  type QuizStatus,
+} from "./types";
 
 const { Text, Title } = Typography;
 
@@ -10,6 +16,12 @@ interface Props {
   quiz: PrelimQuiz | null;
   onClickCreate: () => void;
   onClickEdit: () => void;
+}
+
+function formatDuration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return remainder === 0 ? minutes + "분" : minutes + "분 " + remainder + "초";
 }
 
 function getStatusMeta(status: QuizStatus | "NOT_CREATED") {
@@ -50,6 +62,20 @@ export default function PrelimQuizCard({
           <Text type="secondary">문항 수</Text>
           <div>
             <Text>{quiz?.questions?.length ?? 0}개</Text>
+          </div>
+        </div>
+
+        <div>
+          <Text type="secondary">제한시간</Text>
+          <div>
+            <Text>{quiz ? formatDuration(positiveIntegerOr(quiz.duration_seconds, DEFAULT_PRELIM_QUIZ_DURATION_SECONDS)) : "-"}</Text>
+          </div>
+        </div>
+
+        <div>
+          <Text type="secondary">총점</Text>
+          <div>
+            <Text>{quiz ? quiz.questions.reduce((sum, question) => sum + positiveIntegerOr(question.points, DEFAULT_PRELIM_QUESTION_POINTS), 0) : 0}점</Text>
           </div>
         </div>
 

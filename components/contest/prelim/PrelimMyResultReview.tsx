@@ -120,6 +120,7 @@ function QuestionDetail({ question }: { question: PrelimMyResultQuestion }) {
       title={
         <Space wrap>
           <Text strong>{question.order_no}번 문항</Text>
+          <Tag>{question.points ?? 1}점</Tag>
           <Tag color={question.is_correct ? "green" : "red"}>
             {question.is_correct ? "정답" : "오답"}
           </Tag>
@@ -179,6 +180,15 @@ function ResultContent({ quizzes }: { quizzes: PrelimMyResultQuiz[] }) {
     );
   }
 
+  const totalPoints = selectedQuiz.questions.reduce(
+    (sum, question) => sum + (
+      typeof question.points === "number" && Number.isInteger(question.points) && question.points > 0
+        ? question.points
+        : 1
+    ),
+    0
+  );
+
   const selectedQuestion =
     selectedQuiz.questions.find((question) => question.id === selectedQuestionId) ??
     selectedQuiz.questions[0];
@@ -206,7 +216,11 @@ function ResultContent({ quizzes }: { quizzes: PrelimMyResultQuiz[] }) {
               <Space orientation="vertical" size={12} style={{ width: "100%" }}>
                 <Row gutter={[16, 16]}>
                   <Col xs={8}>
-                    <Statistic title="점수" value={formatScore(selectedQuiz.score)} />
+                    <Statistic
+                      title="점수"
+                      value={formatScore(selectedQuiz.score)}
+                      suffix={" / " + totalPoints + "점"}
+                    />
                   </Col>
                   <Col xs={8}>
                     <Statistic

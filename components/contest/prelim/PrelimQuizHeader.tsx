@@ -16,11 +16,13 @@ export default function PrelimQuizHeader({
   description,
   quizType,
   secondsLeft,
+  durationSeconds,
 }: {
   title: string;
   description: string;
   quizType: string;
   secondsLeft: number;
+  durationSeconds: number;
 }) {
   const danger = secondsLeft <= 30;
 
@@ -41,6 +43,8 @@ export default function PrelimQuizHeader({
         <Paragraph type="secondary" style={{ marginBottom: 0 }}>
           {description}
         </Paragraph>
+
+        <Text type="secondary">제한시간: {formatTime(durationSeconds)}</Text>
 
         <Text strong type={danger ? "danger" : undefined}>
           남은 시간: {formatTime(secondsLeft)}
