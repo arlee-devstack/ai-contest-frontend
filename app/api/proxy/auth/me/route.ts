@@ -3,8 +3,11 @@ import { apiFetch, withSetCookies } from "@/lib/api/apiFetch.server";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  const result = await apiFetch(`/auth/me`, { method: "GET" });
+export async function GET(req: NextRequest) {
+  const result = await apiFetch(`/auth/me`, {
+    method: "GET",
+    headers: { cookie: req.headers.get("cookie") ?? "" },
+  });
 
   if (!result.ok) {
     return withSetCookies(
@@ -17,7 +20,11 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const result = await apiFetch(`/auth/me`, { method: "PATCH", body });
+  const result = await apiFetch(`/auth/me`, {
+    method: "PATCH",
+    body,
+    headers: { cookie: req.headers.get("cookie") ?? "" },
+  });
 
   if (!result.ok) {
     return withSetCookies(

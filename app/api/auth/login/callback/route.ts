@@ -56,9 +56,10 @@ export async function GET(req: NextRequest) {
     },
     cache: "no-store",
     credentials: "include",
+    redirect: "manual",
   });
 
-  if (!tokenRes.ok) {
+  if (tokenRes.status < 300 || tokenRes.status >= 400) {
     return NextResponse.json({ message: "Token exchange failed" }, { status: 500 });
   }
 

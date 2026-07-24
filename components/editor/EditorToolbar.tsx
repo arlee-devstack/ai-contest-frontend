@@ -10,6 +10,7 @@ import {
   Undo2,
   Redo2,
   ImagePlus,
+  Columns2,
   Link as LinkIcon,
   List,
   ListOrdered,
@@ -19,6 +20,7 @@ import {
 import { Button, Select, Space, Tooltip } from "antd";
 import { useRef } from "react";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
+import type { EditorImageLayout, EditorImageSize } from "./imageExtension";
 
 type Props = {
   editor: Editor | null;
@@ -36,6 +38,9 @@ type ToolbarState = {
   link: boolean;
   bulletList: boolean;
   orderedList: boolean;
+  image: boolean;
+  imageSize: EditorImageSize;
+  imageLayout: EditorImageLayout;
   canUndo: boolean;
   canRedo: boolean;
 };
@@ -50,6 +55,9 @@ const emptyToolbarState: ToolbarState = {
   link: false,
   bulletList: false,
   orderedList: false,
+  image: false,
+  imageSize: "full",
+  imageLayout: "block",
   canUndo: false,
   canRedo: false,
 };
@@ -147,6 +155,11 @@ export default function EditorToolbar({ editor }: Props) {
               ? "h3"
               : "paragraph";
 
+        const imageAttributes = editor.getAttributes("image") as {
+          size?: EditorImageSize;
+          layout?: EditorImageLayout;
+        };
+
         return {
           headingValue,
           bold: editor.isActive("bold"),
@@ -157,6 +170,9 @@ export default function EditorToolbar({ editor }: Props) {
           link: editor.isActive("link"),
           bulletList: editor.isActive("bulletList"),
           orderedList: editor.isActive("orderedList"),
+          image: editor.isActive("image"),
+          imageSize: imageAttributes.size ?? "full",
+          imageLayout: imageAttributes.layout ?? "block",
           canUndo: editor.can().chain().focus().undo().run(),
           canRedo: editor.can().chain().focus().redo().run(),
         };
@@ -168,7 +184,12 @@ export default function EditorToolbar({ editor }: Props) {
   const insertImage = async (file: File) => {
     try {
       const uploaded = await uploadEditorFile(file);
-      editor.chain().focus().setImage({ src: uploaded.url, alt: file.name }).run();
+      editor.chain().focus().setImage({
+        src: uploaded.url,
+        alt: file.name,
+        size: "full",
+        layout: "block",
+      } as Parameters<typeof editor.commands.setImage>[0]).run();
     } catch (error) {
       console.error(error);
       alert("이미지 업로드 중 오류가 발생했습니다.");
@@ -193,6 +214,16 @@ export default function EditorToolbar({ editor }: Props) {
       .extendMarkRange("link")
       .setLink({ href, target: "_blank", rel: "noopener noreferrer" })
       .run();
+  };
+
+  const handleImageSizeChange = (size: EditorImageSize) => {
+    editor.chain().focus().updateAttributes("image", { size }).run();
+  };
+
+  const toggleHalfImageLayout = () => {
+    const nextLayout: EditorImageLayout =
+      toolbarState.imageLayout === "half" ? "block" : "half";
+    editor.chain().focus().updateAttributes("image", { layout: nextLayout }).run();
   };
 
   const handleHeadingChange = (value: HeadingOption) => {
@@ -346,6 +377,29 @@ export default function EditorToolbar({ editor }: Props) {
             onClick={() => imageInputRef.current?.click()}
             icon={<ImagePlus size={15} />}
           />
+
+          {toolbarState.image ? (
+            <>
+              <Select<EditorImageSize>
+                value={toolbarState.imageSize}
+                onChange={handleImageSizeChange}
+                size="middle"
+                style={{ width: 92 }}
+                options={[
+                  { label: "작게", value: "small" },
+                  { label: "보통", value: "medium" },
+                  { label: "크게", value: "large" },
+                  { label: "가득", value: "full" },
+                ]}
+              />
+              <IconButton
+                title="이미지 2열 배치"
+                active={toolbarState.imageLayout === "half"}
+                onClick={toggleHalfImageLayout}
+                icon={<Columns2 size={15} />}
+              />
+            </>
+          ) : null}
         </Space>
       </div>
 
