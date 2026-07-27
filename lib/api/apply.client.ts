@@ -5,9 +5,7 @@ import { apiGetClient, apiFetchClient } from "@/lib/api/apiFetch.client";
 export type TeamNameCheckRes = { available: boolean };
 
 export type MemberEmailCheckRes = {
-  registered: boolean;
-  already_participating: boolean;
-  user_id: number | null;
+  available: boolean;
 };
 
 export async function checkTeamName(contestId: number, name: string) {

@@ -144,14 +144,9 @@ function ApplyPageContent() {
       return { idx, res: await checkMemberEmail(contestId, email) };
     },
     onSuccess: ({ idx, res }) => {
-      if (!res.registered) {
+      if (!res.available) {
         form.setFieldValue(["members", idx, "verified"], false);
-        message.error("가입되지 않은 이메일입니다.");
-        return;
-      }
-      if (res.already_participating) {
-        form.setFieldValue(["members", idx, "verified"], false);
-        message.error("이미 이 대회에 참여 중인 사용자입니다.");
+        message.error("등록할 수 없는 사용자입니다.");
         return;
       }
       form.setFieldValue(["members", idx, "verified"], true);
@@ -518,7 +513,11 @@ function ApplyPageContent() {
                               <Input />
                             </Form.Item>
 
-                            <Form.Item label="이메일" required>
+                            <Form.Item
+                              label="이메일"
+                              required
+                              tooltip="회원가입된 이메일만 등록할 수 있습니다."
+                            >
                               <Space.Compact style={{ width: "100%" }}>
                                 <Form.Item
                                   name={[field.name, "email"]}
