@@ -617,6 +617,7 @@ function ApplyPageContent() {
                 <>
                   <b>[{terms.title || "경진대회 약관"}]</b>
                   <div
+                    className="notice-editor-content"
                     style={{
                       marginTop: 8,
                       lineHeight: 1.7,

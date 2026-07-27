@@ -16,11 +16,15 @@ import {
   ListOrdered,
   ChevronDown,
   Unlink,
+  BookmarkPlus,
+  Trash2,
 } from "lucide-react";
 import { Button, Select, Space, Tooltip } from "antd";
 import { useRef } from "react";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import type { EditorImageLayout, EditorImageSize } from "./imageExtension";
+import { uploadEditorImage } from "./editorImageUpload";
+import { isDeletableMediaSelection } from "./mediaDeleteExtension";
 
 type Props = {
   editor: Editor | null;
@@ -41,6 +45,7 @@ type ToolbarState = {
   image: boolean;
   imageSize: EditorImageSize;
   imageLayout: EditorImageLayout;
+  deletableMedia: boolean;
   canUndo: boolean;
   canRedo: boolean;
 };
@@ -58,33 +63,31 @@ const emptyToolbarState: ToolbarState = {
   image: false,
   imageSize: "full",
   imageLayout: "block",
+  deletableMedia: false,
   canUndo: false,
   canRedo: false,
 };
-
-type EditorUploadResponse = {
-  url: string;
-  key: string;
-  filename: string;
-  content_type: string;
-  size: number;
-};
-
-async function uploadEditorFile(file: File): Promise<EditorUploadResponse> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  return apiFetchClient<EditorUploadResponse>("/api/uploads/editor-image", {
-    method: "POST",
-    body: formData,
-  });
-}
 
 function normalizeUrl(url: string) {
   const trimmed = url.trim();
   if (!trimmed) return "";
   if (/^(https?:|mailto:|tel:|#|\/)/i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+}
+
+type LinkPreviewResponse = {
+  url: string;
+  title: string;
+  description: string;
+  image_url: string | null;
+  site_name: string;
+};
+
+async function getLinkPreview(url: string) {
+  return apiFetchClient<LinkPreviewResponse>("/api/link-preview", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
 }
 
 function IconButton({
@@ -173,6 +176,7 @@ export default function EditorToolbar({ editor }: Props) {
           image: editor.isActive("image"),
           imageSize: imageAttributes.size ?? "full",
           imageLayout: imageAttributes.layout ?? "block",
+          deletableMedia: isDeletableMediaSelection(editor.state.selection),
           canUndo: editor.can().chain().focus().undo().run(),
           canRedo: editor.can().chain().focus().redo().run(),
         };
@@ -183,7 +187,7 @@ export default function EditorToolbar({ editor }: Props) {
 
   const insertImage = async (file: File) => {
     try {
-      const uploaded = await uploadEditorFile(file);
+      const uploaded = await uploadEditorImage(file);
       editor.chain().focus().setImage({
         src: uploaded.url,
         alt: file.name,
@@ -208,12 +212,58 @@ export default function EditorToolbar({ editor }: Props) {
       return;
     }
 
+    if (editor.state.selection.empty) {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "text",
+          text: href,
+          marks: [
+            {
+              type: "link",
+              attrs: { href, target: "_blank", rel: "noopener noreferrer" },
+            },
+          ],
+        })
+        .run();
+      return;
+    }
+
     editor
       .chain()
       .focus()
       .extendMarkRange("link")
       .setLink({ href, target: "_blank", rel: "noopener noreferrer" })
       .run();
+  };
+
+  const handleLinkBookmark = async () => {
+    const rawUrl = window.prompt("북마크로 만들 URL을 입력하세요.", "https://");
+    if (rawUrl === null) return;
+
+    const href = normalizeUrl(rawUrl);
+    if (!href) return;
+
+    try {
+      const preview = await getLinkPreview(href);
+      editor
+        .chain()
+        .focus()
+        .setLinkBookmark({
+          href: preview.url,
+          title: preview.title,
+          description: preview.description,
+          imageUrl: preview.image_url,
+          siteName: preview.site_name,
+        })
+        .run();
+    } catch (error) {
+      console.error(error);
+      window.alert(
+        error instanceof Error ? error.message : "링크 정보를 불러오지 못했습니다."
+      );
+    }
   };
 
   const handleImageSizeChange = (size: EditorImageSize) => {
@@ -373,10 +423,24 @@ export default function EditorToolbar({ editor }: Props) {
           />
 
           <IconButton
-            title="이미지 첨부"
+            title="이미지 첨부 (클립보드 붙여넣기 지원)"
             onClick={() => imageInputRef.current?.click()}
             icon={<ImagePlus size={15} />}
           />
+
+          <IconButton
+            title="북마크 카드 삽입"
+            onClick={() => void handleLinkBookmark()}
+            icon={<BookmarkPlus size={15} />}
+          />
+
+          {toolbarState.deletableMedia ? (
+            <IconButton
+              title="선택한 카드 삭제"
+              onClick={() => editor.chain().focus().deleteSelection().run()}
+              icon={<Trash2 size={15} />}
+            />
+          ) : null}
 
           {toolbarState.image ? (
             <>

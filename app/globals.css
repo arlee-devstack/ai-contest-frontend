@@ -125,3 +125,116 @@ body {
     max-height: 400px;
   }
 }
+
+.notice-editor-content div[data-youtube-video] {
+  position: relative;
+  width: min(100%, 720px);
+  aspect-ratio: 16 / 9;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.notice-editor-content div[data-youtube-video] iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.notice-editor-content .link-bookmark {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  width: min(100%, 760px);
+  min-height: 128px;
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.notice-editor-content .link-bookmark:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+  transform: translateY(-1px);
+}
+
+.notice-editor-content .link-bookmark-thumbnail {
+  min-height: 128px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.notice-editor-content .link-bookmark-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 128px;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.notice-editor-content .link-bookmark-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.notice-editor-content .link-bookmark-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 18px;
+}
+
+.notice-editor-content .link-bookmark-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notice-editor-content .link-bookmark-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notice-editor-content .link-bookmark-site {
+  overflow: hidden;
+  margin-top: 10px;
+  color: #004190;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .notice-editor-content .link-bookmark {
+    grid-template-columns: 1fr;
+  }
+
+  .notice-editor-content .link-bookmark-thumbnail {
+    aspect-ratio: 16 / 9;
+  }
+}

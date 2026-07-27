@@ -19,7 +19,7 @@ export default function PrelimGuidePanel({ rulesHtml }: PrelimGuidePanelProps) {
 
       {hasRules ? (
         <div
-          className="prelim-guide-content"
+          className="prelim-guide-content notice-editor-content"
           dangerouslySetInnerHTML={{ __html: rulesHtml ?? "" }}
         />
       ) : (

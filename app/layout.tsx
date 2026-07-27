@@ -7,6 +7,7 @@ import { ConfigProvider, theme, App as AntdApp } from "antd";
 import QueryProvider from "@/providers/QueryProvider";
 import AppShell from "@/components/layout/AppShell";
 import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
+import ExternalLinkWarning from "@/components/editor/ExternalLinkWarning";
 
 const fontFamily =
   '"Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif';
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         >
           <AntdApp>
+            <ExternalLinkWarning />
             <QueryProvider>
               <MaintenanceGate>
                 <AppShell>{children}</AppShell>
