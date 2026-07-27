@@ -290,6 +290,7 @@ export default function AdminQnaPage() {
             loading={isPending}
             columns={columns}
             dataSource={filtered}
+            locale={{ emptyText: "질문이 없습니다." }}
             pagination={{ pageSize: 10, showSizeChanger: false }}
             tableLayout="fixed"
           />

@@ -55,6 +55,13 @@ type UploadEvent = {
   fileList?: UploadFile[];
 };
 
+const applyFormValidateMessages = {
+  required: "${label}을(를) 입력해 주세요.",
+  types: {
+    email: "${label} 형식이 올바르지 않습니다.",
+  },
+};
+
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
@@ -389,6 +396,7 @@ function ApplyPageContent() {
         <Form
           form={form}
           layout="vertical"
+          validateMessages={applyFormValidateMessages}
           onFinish={onFinish}
           preserve={true} // ✅ Step 전환해도 값 유지
           initialValues={{
@@ -465,8 +473,19 @@ function ApplyPageContent() {
                 <Input disabled />
               </Form.Item>
 
-              <Form.Item name={["leader", "phone"]} label="연락처" rules={[{ required: true }]}>
-                <Input />
+              <Form.Item
+                name={["leader", "phone"]}
+                label={
+                  <span>
+                    연락처{" "}
+                    <Typography.Text type="secondary">
+                      (예: 010-XXXX-XXXX)
+                    </Typography.Text>
+                  </span>
+                }
+                rules={[{ required: true, message: "연락처를 입력해 주세요." }]}
+              >
+                <Input placeholder="010-XXXX-XXXX" />
               </Form.Item>
 
               <Form.Item
@@ -554,8 +573,19 @@ function ApplyPageContent() {
                               </div>
                             </Form.Item>
 
-                            <Form.Item name={[field.name, "phone"]} label="연락처" rules={[{ required: true }]}>
-                              <Input />
+                            <Form.Item
+                              name={[field.name, "phone"]}
+                              label={
+                                <span>
+                                  연락처{" "}
+                                  <Typography.Text type="secondary">
+                                    (예: 010-XXXX-XXXX)
+                                  </Typography.Text>
+                                </span>
+                              }
+                              rules={[{ required: true, message: "연락처를 입력해 주세요." }]}
+                            >
+                              <Input placeholder="010-XXXX-XXXX" />
                             </Form.Item>
 
                             <Form.Item

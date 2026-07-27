@@ -141,6 +141,7 @@ export default function QnaList({
           loading={loading}
           columns={columns}
           dataSource={filteredItems}
+          locale={{ emptyText: "질문이 없습니다." }}
           pagination={{
             pageSize: 10,
             showSizeChanger: false,

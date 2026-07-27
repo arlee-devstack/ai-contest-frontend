@@ -1,6 +1,7 @@
 "use client";
 
 import { EditorContent, useEditor } from "@tiptap/react";
+import { NoFormStyle } from "antd/es/form/context";
 import { useEffect } from "react";
 import { editorExtensions } from "./extensions";
 import EditorToolbar from "./EditorToolbar";
@@ -47,7 +48,11 @@ export default function RichTextEditor({
       className={`notice-editor ${readOnly ? "read-only" : ""}`}
       style={readOnly ? undefined : { height: editorHeight }}
     >
-      {!readOnly && <EditorToolbar editor={editor} />}
+      {!readOnly && (
+        <NoFormStyle status>
+          <EditorToolbar editor={editor} />
+        </NoFormStyle>
+      )}
 
       <div
         className={`notice-editor-body ${readOnly ? "read-only" : ""}`}

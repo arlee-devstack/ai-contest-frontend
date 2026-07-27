@@ -43,11 +43,16 @@ export default function QnaForm({
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
 
-  const content = Form.useWatch("content", form);
-
   const isEmptyHtml = (html?: string) => {
     if (!html) return true;
-    const text = html.replace(/<[^>]*>/g, "").trim();
+    if (/<(img|iframe)\b|data-link-bookmark|data-youtube-video/i.test(html)) {
+      return false;
+    }
+    const text = html
+      .replace(/<br\s*\/?>/gi, "")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/<[^>]*>/g, "")
+      .trim();
     return text.length === 0;
   };
 
@@ -81,15 +86,20 @@ export default function QnaForm({
         <Input placeholder="제목을 입력하세요" />
       </Form.Item>
 
-      <Form.Item label="내용" required>
-        <RichTextEditor
-          value={content}
-          onChange={(html) => form.setFieldValue("content", html)}
-        />
-      </Form.Item>
-
-      <Form.Item name="content" hidden rules={[{ required: true }]}>
-        <Input />
+      <Form.Item
+        label="내용"
+        name="content"
+        required
+        rules={[
+          {
+            validator: (_, value: string) =>
+              isEmptyHtml(value)
+                ? Promise.reject(new Error("내용을 입력해 주세요."))
+                : Promise.resolve(),
+          },
+        ]}
+      >
+        <RichTextEditor />
       </Form.Item>
 
       <Form.Item name="is_private" valuePropName="checked">
