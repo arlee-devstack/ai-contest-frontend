@@ -77,9 +77,15 @@ function phaseText(contest: ContestItem) {
   return contest.hasPreliminary ? "예선 + 본선" : "본선";
 }
 
-function pickOngoingContests(contests: ContestItem[]) {
+function pickActiveContests(contests: ContestItem[], now = Date.now()) {
   return contests
-    .filter((contest) => contest.status === "ONGOING")
+    .filter((contest) => {
+      if (contest.status === "ONGOING") return true;
+      if (contest.status !== "UPCOMING" || !contest.openedAt) return false;
+
+      const openedAt = new Date(contest.openedAt).getTime();
+      return Number.isFinite(openedAt) && openedAt <= now;
+    })
     .sort((a, b) => {
       const aTime = a.endAt
         ? new Date(a.endAt).getTime()
@@ -221,7 +227,7 @@ function ContestSkeletons() {
 export default function HomePage() {
   const { data, isLoading, isError } = useContests();
   const contests = data ?? [];
-  const ongoingContests = pickOngoingContests(contests);
+  const activeContests = pickActiveContests(contests);
   const ongoingCount = contests.filter(
     (contest) => contest.status === "ONGOING",
   ).length;
@@ -394,7 +400,7 @@ export default function HomePage() {
                 Active Competitions
               </Text>
               <Title level={3} style={{ margin: "4px 0 0", letterSpacing: 0 }}>
-                진행중인 경진대회
+                참여 가능한 경진대회
               </Title>
             </div>
             <Link href="/contests">
@@ -422,15 +428,15 @@ export default function HomePage() {
             </Card>
           )}
 
-          {!isLoading && !isError && ongoingContests.length === 0 && (
+          {!isLoading && !isError && activeContests.length === 0 && (
             <Card style={{ borderRadius: 8 }}>
-              <Empty description="진행중인 경진대회가 없습니다." />
+              <Empty description="참가 신청 및 진행중인 경진대회가 없습니다." />
             </Card>
           )}
 
-          {!isLoading && !isError && ongoingContests.length > 0 && (
+          {!isLoading && !isError && activeContests.length > 0 && (
             <Row gutter={[18, 18]}>
-              {ongoingContests.map((contest) => (
+              {activeContests.map((contest) => (
                 <Col key={contest.id} xs={24} md={12} xl={6}>
                   <ContestCard contest={contest} />
                 </Col>
