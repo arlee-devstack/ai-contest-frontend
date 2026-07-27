@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, Checkbox, Image, Space, Typography } from "antd";
+import MathContent from "@/components/math/MathContent";
 import {
   DEFAULT_STUDENT_QUESTION_POINTS,
   type StudentPrelimQuizQuestion,
@@ -23,7 +24,7 @@ export default function PrelimQuizQuestionCard({
     <Card>
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Paragraph strong style={{ marginBottom: 0 }}>
-          {question.order_no}. {question.question_text}
+          {question.order_no}. <MathContent>{question.question_text}</MathContent>
           <Text type="secondary" style={{ marginLeft: 8 }}>
             {question.points ?? DEFAULT_STUDENT_QUESTION_POINTS}점
           </Text>
@@ -47,7 +48,7 @@ export default function PrelimQuizQuestionCard({
           <Space orientation="vertical" size={12} style={{ width: "100%" }}>
             {question.choices.map((choice) => (
               <Checkbox key={choice.id} value={choice.id}>
-                {choice.order_no}. {choice.choice_text}
+                {choice.order_no}. <MathContent>{choice.choice_text}</MathContent>
               </Checkbox>
             ))}
           </Space>

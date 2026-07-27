@@ -9,12 +9,14 @@ import {
   Space,
   Upload,
   Button,
+  Card,
   Image,
   message,
 } from "antd";
 import { useEffect, useState } from "react";
 import { DEFAULT_PRELIM_QUESTION_POINTS, type PrelimQuestion } from "./types";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
+import MathContent from "@/components/math/MathContent";
 
 const CHOICE_COUNT = 5;
 const CHOICE_NUMBERS = Array.from({ length: CHOICE_COUNT }, (_, index) => index + 1);
@@ -78,6 +80,13 @@ export default function PrelimQuestionStepForm({
   onSubmit,
 }: Props) {
   const [form] = Form.useForm<FormValues>();
+  const questionText = Form.useWatch("question_text", form);
+  const choice1 = Form.useWatch("choice1", form);
+  const choice2 = Form.useWatch("choice2", form);
+  const choice3 = Form.useWatch("choice3", form);
+  const choice4 = Form.useWatch("choice4", form);
+  const choice5 = Form.useWatch("choice5", form);
+  const choiceTexts = [choice1, choice2, choice3, choice4, choice5];
   const [uploadedImage, setUploadedImage] =
     useState<UploadedQuestionImage | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -189,10 +198,22 @@ export default function PrelimQuestionStepForm({
         <Form.Item
           label="문제 내용"
           name="question_text"
+          extra="인라인 수식은 \( ... \), 블록 수식은 \[ ... \] 형식으로 입력하세요."
           rules={[{ required: true, message: "문제 내용을 입력해 주세요." }]}
         >
-          <Input.TextArea rows={4} placeholder="문제 내용을 입력하세요." />
+          <Input.TextArea
+            rows={4}
+            placeholder={"예: 함수 \\( f(x)=x^2 \\)의 값을 구하세요."}
+          />
         </Form.Item>
+
+        {questionText?.trim() && (
+          <Form.Item label="문제 미리보기">
+            <Card size="small">
+              <MathContent>{questionText}</MathContent>
+            </Card>
+          </Form.Item>
+        )}
 
         <Form.Item label="문제 이미지">
           <Space orientation="vertical" size={12} style={{ width: "100%" }}>
@@ -232,6 +253,14 @@ export default function PrelimQuestionStepForm({
               key={choiceNumber}
               label={`선택지 ${choiceNumber}`}
               name={`choice${choiceNumber}`}
+              extra={
+                choiceTexts[choiceNumber - 1]?.trim() ? (
+                  <span>
+                    미리보기:{" "}
+                    <MathContent>{choiceTexts[choiceNumber - 1]}</MathContent>
+                  </span>
+                ) : undefined
+              }
               rules={[
                 {
                   required: true,
@@ -239,7 +268,7 @@ export default function PrelimQuestionStepForm({
                 },
               ]}
             >
-              <Input />
+              <Input placeholder={"일반 텍스트 또는 \\( x^2 \\)"} />
             </Form.Item>
           ))}
         </Space>

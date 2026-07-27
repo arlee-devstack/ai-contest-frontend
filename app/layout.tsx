@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "antd/dist/reset.css";
+import "katex/dist/katex.min.css";
 import "./antd-overrides.css";
 import { ConfigProvider, theme, App as AntdApp } from "antd";
 import QueryProvider from "@/providers/QueryProvider";
