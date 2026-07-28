@@ -41,6 +41,7 @@ export type ContestWritePayload = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  uses_kubeflow?: boolean;
   start_at?: string | null;
   end_at?: string | null;
   is_active: boolean;
@@ -52,11 +53,28 @@ export type ContestWritePayload = {
 };
 
 export type ContestPosterUploadResponse = { url: string; key: string; filename: string; content_type: string; size: number };
+export type KubeflowSampleUploadResponse = {
+  contest_id: number;
+  url: string;
+  key: string;
+  filename: string;
+  content_type: string;
+  size: number;
+};
 
 export async function uploadContestPoster(file: File) {
   const formData = new FormData();
   formData.append("file", file);
   return apiFetchClient<ContestPosterUploadResponse>("/api/uploads/contest-poster", { method: "POST", body: formData });
+}
+
+export async function uploadKubeflowSample(contestId: number | string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiFetchClient<KubeflowSampleUploadResponse>(
+    "/api/proxy/admin/contests/" + contestId + "/kubeflow-sample/upload",
+    { method: "POST", body: formData }
+  );
 }
 
 export type ListAdminContestsResponse = {
@@ -110,8 +128,8 @@ export async function listAdminContests(params: {
   };
 }
 
-export async function createAdminContest(payload: ContestWritePayload) {
-  return apiFetchClient("/api/proxy/admin/contests", {
+export async function createAdminContest(payload: ContestWritePayload): Promise<{ id: number }> {
+  return apiFetchClient<{ id: number }>("/api/proxy/admin/contests", {
     method: "POST",
     body: JSON.stringify(payload),
   });

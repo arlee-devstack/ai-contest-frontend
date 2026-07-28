@@ -23,6 +23,9 @@ type ContestDetailApi = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  uses_kubeflow: boolean;
+  kubeflow_sample_file_url: string | null;
+  kubeflow_sample_filename: string | null;
   start_at: string | null;
   end_at: string | null;
   is_active: boolean;
@@ -55,6 +58,9 @@ type ContestItemApi = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  uses_kubeflow: boolean;
+  kubeflow_sample_file_url: string | null;
+  kubeflow_sample_filename: string | null;
   start_at: string | null;
   end_at: string | null;
   is_active: boolean;
@@ -87,6 +93,9 @@ export type ContestDetail = {
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
+  usesKubeflow: boolean;
+  kubeflowSampleFileUrl?: string;
+  kubeflowSampleFilename?: string;
   startAt?: string;
   endAt?: string;
   isActive: boolean;
@@ -120,6 +129,9 @@ export type ContestItem = {
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
+  usesKubeflow: boolean;
+  kubeflowSampleFileUrl?: string;
+  kubeflowSampleFilename?: string;
   startAt?: string;
   endAt?: string;
   isActive: boolean;
@@ -172,6 +184,9 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,
+    usesKubeflow: api.uses_kubeflow ?? false,
+    kubeflowSampleFileUrl: api.kubeflow_sample_file_url ?? undefined,
+    kubeflowSampleFilename: api.kubeflow_sample_filename ?? undefined,
     startAt: api.start_at ?? undefined,
     endAt: api.end_at ?? undefined,
     isActive: api.is_active,
@@ -207,6 +222,9 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,
+    usesKubeflow: api.uses_kubeflow ?? false,
+    kubeflowSampleFileUrl: api.kubeflow_sample_file_url ?? undefined,
+    kubeflowSampleFilename: api.kubeflow_sample_filename ?? undefined,
     startAt: api.start_at ?? undefined,
     endAt: api.end_at ?? undefined,
     isActive: api.is_active,

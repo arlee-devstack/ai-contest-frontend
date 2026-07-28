@@ -33,7 +33,7 @@ import AdminFinalSubmissionsPanel from "./final/AdminFinalSubmissionsPanel";
 import ContestBlocklistPanel from "./blocklist/ContestBlocklistPanel";
 import ContestForm from "@/components/admin/ContestForm";
 import RichTextEditor from "@/components/editor/RichTextEditor";
-import { deleteAdminContest, updateAdminContest, type ContestWritePayload } from "@/lib/api/admin.client";
+import { deleteAdminContest, updateAdminContest, uploadKubeflowSample, type ContestWritePayload } from "@/lib/api/admin.client";
 import { useContest } from "@/lib/queries/useContest";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -111,6 +111,7 @@ function contestToWritePayload(
     final_start_at: contest.finalStartAt ?? null,
     final_end_at: contest.finalEndAt ?? null,
     final_result_at: contest.finalResultAt ?? null,
+    uses_kubeflow: contest.usesKubeflow,
     is_active: contest.isActive,
     submission_limit_count: contest.submissionLimitCount,
     submission_limit_reset_time: contest.submissionLimitResetTime,
@@ -307,8 +308,11 @@ export default function ContestAdminDetail() {
   };
 
   const updateMutation = useMutation({
-    mutationFn: (payload: ContestWritePayload) =>
-      updateAdminContest(numericContestId, payload),
+    mutationFn: async ({ payload, sampleFile }: { payload: ContestWritePayload; sampleFile?: File }) => {
+      const updated = await updateAdminContest(numericContestId, payload);
+      if (sampleFile) await uploadKubeflowSample(numericContestId, sampleFile);
+      return updated;
+    },
     onSuccess: () => {
       message.success("경진대회를 수정했습니다.");
       setEditOpen(false);
@@ -345,15 +349,15 @@ export default function ContestAdminDetail() {
 
     const hasPreliminaryLabeling = values.has_preliminary_labeling === true;
 
-    updateMutation.mutate(
-      contestToWritePayload(contest, {
+    updateMutation.mutate({
+      payload: contestToWritePayload(contest, {
         has_preliminary_labeling: hasPreliminaryLabeling,
         preliminary_rules: values.preliminary_rules?.trim() || null,
         preliminary_labeling_url: hasPreliminaryLabeling
           ? values.preliminary_labeling_url?.trim() || null
           : null,
-      })
-    );
+      }),
+    });
   };
 
   const load = useCallback(async (opts?: { resetPage?: boolean }) => {
@@ -848,7 +852,7 @@ export default function ContestAdminDetail() {
             initialContest={contest}
             submitLabel="수정 저장"
             submitting={updateMutation.isPending}
-            onSubmit={(payload) => updateMutation.mutate(payload)}
+            onSubmit={(payload, sampleFile) => updateMutation.mutate({ payload, sampleFile })}
             onCancel={() => setEditOpen(false)}
           />
         ) : null}

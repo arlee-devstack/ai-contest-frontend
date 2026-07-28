@@ -19,7 +19,7 @@ import {
   TimePicker,
   Upload,
 } from "antd";
-import { DeleteOutlined, InboxOutlined, SwapOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownloadOutlined, InboxOutlined, SwapOutlined } from "@ant-design/icons";
 import { uploadContestPoster, type ContestWritePayload } from "@/lib/api/admin.client";
 import type { ContestDetail, DescriptionFormat } from "@/lib/api/contests.client";
 import RichTextEditor from "@/components/editor/RichTextEditor";
@@ -50,6 +50,7 @@ type ContestFormValues = {
   final_start_at?: Dayjs;
   final_end_at?: Dayjs;
   final_result_at?: Dayjs;
+  uses_kubeflow: boolean;
   submission_limit_count: number;
   submission_limit_reset_time?: Dayjs;
   terms_title?: string;
@@ -61,7 +62,7 @@ type ContestFormProps = {
   initialContest?: ContestDetail;
   submitting?: boolean;
   submitLabel: string;
-  onSubmit: (payload: ContestWritePayload) => void;
+  onSubmit: (payload: ContestWritePayload, kubeflowSampleFile?: File) => void;
   onCancel?: () => void;
 };
 
@@ -153,6 +154,7 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     final_start_at: dateValue(contest?.finalStartAt),
     final_end_at: dateValue(contest?.finalEndAt),
     final_result_at: dateValue(contest?.finalResultAt),
+    uses_kubeflow: contest?.usesKubeflow ?? false,
     submission_limit_count: contest?.submissionLimitCount ?? 5,
     submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
     terms_title: contest?.termsTitle ?? "",
@@ -186,6 +188,7 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     final_start_at: toIso(values.final_start_at),
     final_end_at: toIso(values.final_end_at),
     final_result_at: toIso(values.final_result_at),
+    uses_kubeflow: values.uses_kubeflow,
     is_active: values.is_active,
     submission_limit_count: values.submission_limit_count ?? 5,
     submission_limit_reset_time:
@@ -209,6 +212,7 @@ export default function ContestForm({
   const [posterPreview, setPosterPreview] = useState<string | null>(initialContest?.posterUrl ?? null);
   const [posterChanged, setPosterChanged] = useState(!initialContest);
   const [posterUploading, setPosterUploading] = useState(false);
+  const [kubeflowSampleFile, setKubeflowSampleFile] = useState<File>();
   const description = Form.useWatch("description", form) ?? initialContest?.description ?? "";
   const termsContent =
     Form.useWatch("terms_content", form) ?? initialContest?.termsContent ?? "";
@@ -220,6 +224,8 @@ export default function ContestForm({
     Form.useWatch("has_preliminary_labeling", form) ??
     initialContest?.hasPreliminaryLabeling ??
     Boolean(initialContest?.preliminaryLabelingUrl);
+  const usesKubeflow =
+    Form.useWatch("uses_kubeflow", form) ?? initialContest?.usesKubeflow ?? false;
   const openedAt = Form.useWatch("opened_at", form);
   const registrationDeadlineAt = Form.useWatch("registration_deadline_at", form);
   const preliminaryStartAt = Form.useWatch("preliminary_start_at", form);
@@ -275,7 +281,7 @@ export default function ContestForm({
       onFinish={(values) => {
         const payload = toPayload(values);
         if (posterChanged) payload.poster_url = posterUrl;
-        onSubmit(payload);
+        onSubmit(payload, values.uses_kubeflow ? kubeflowSampleFile : undefined);
       }}
     >
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
@@ -557,6 +563,51 @@ export default function ContestForm({
             />
           </Form.Item>
         </Space>
+
+        <Divider>본선 Kubeflow</Divider>
+
+        <Form.Item
+          name="uses_kubeflow"
+          label="Kubeflow 사용"
+          valuePropName="checked"
+          extra="비활성화하여 저장하면 서버에 저장된 샘플 파일 정보도 초기화됩니다."
+        >
+          <Switch onChange={(checked) => { if (!checked) setKubeflowSampleFile(undefined); }} />
+        </Form.Item>
+
+        {usesKubeflow ? (
+          <Form.Item label="Kubeflow 샘플 파일" extra="빈 파일은 업로드할 수 없으며 최대 크기는 50MB입니다.">
+            {initialContest?.kubeflowSampleFilename ? (
+              <Alert
+                type="success"
+                showIcon
+                message={"업로드된 파일: " + initialContest.kubeflowSampleFilename}
+                action={initialContest.kubeflowSampleFileUrl ? (
+                  <Button size="small" icon={<DownloadOutlined />} href={initialContest.kubeflowSampleFileUrl} target="_blank" rel="noopener noreferrer">
+                    다운로드
+                  </Button>
+                ) : undefined}
+                style={{ marginBottom: 12 }}
+              />
+            ) : null}
+            <Upload.Dragger
+              maxCount={1}
+              fileList={kubeflowSampleFile ? [{ uid: "kubeflow-sample", name: kubeflowSampleFile.name, size: kubeflowSampleFile.size, type: kubeflowSampleFile.type }] : []}
+              beforeUpload={(file) => {
+                if (!file.name.trim()) { message.error("파일명이 없는 파일은 업로드할 수 없습니다."); return Upload.LIST_IGNORE; }
+                if (file.size === 0) { message.error("빈 파일은 업로드할 수 없습니다."); return Upload.LIST_IGNORE; }
+                if (file.size > 50 * 1024 * 1024) { message.error("Kubeflow 샘플 파일은 50MB 이하만 업로드할 수 있습니다."); return Upload.LIST_IGNORE; }
+                setKubeflowSampleFile(file);
+                return false;
+              }}
+              onRemove={() => { setKubeflowSampleFile(undefined); return true; }}
+            >
+              <p className="ant-upload-drag-icon"><InboxOutlined /></p>
+              <p className="ant-upload-text">샘플 파일을 선택하거나 이곳에 끌어다 놓으세요.</p>
+              <p className="ant-upload-hint">{initialContest ? "수정 저장 후 선택한 파일이 업로드됩니다." : "대회 생성 후 선택한 파일이 자동으로 업로드됩니다."}</p>
+            </Upload.Dragger>
+          </Form.Item>
+        ) : null}
 
         <Space wrap size={12} style={{ width: "100%" }}>
           <Form.Item

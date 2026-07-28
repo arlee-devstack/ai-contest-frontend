@@ -25,6 +25,8 @@ const { Paragraph, Text, Title } = Typography;
 
 type Props = {
   kubeflowBaseUrl?: string;
+  sampleFileUrl?: string;
+  sampleFilename?: string;
   disabled?: boolean;
   disabledMessage?: string;
 };
@@ -145,6 +147,8 @@ SUBMISSION_MOUNT = "/home/jovyan/submission"`}</pre>
 
 export default function FinalPipelineTab({
   kubeflowBaseUrl,
+  sampleFileUrl,
+  sampleFilename,
   disabled,
   disabledMessage,
 }: Props) {
@@ -195,14 +199,14 @@ export default function FinalPipelineTab({
                 icon={<DownloadOutlined />}
                 size="large"
                 block
-                href="/samples/student-pipeline-sample.zip"
+                href={sampleFileUrl}
+                disabled={!sampleFileUrl}
               >
-                Sample Pipeline 다운로드
+                샘플 파일 다운로드
               </Button>
 
               <Paragraph type="secondary" style={{ margin: 0 }}>
-                ZIP에는 <Text strong>sample_pipeline.py</Text>와{" "}
-                <Text strong>sample_pipeline.yaml</Text>이 포함되어 있습니다.
+                {sampleFilename ? <>대회 샘플 파일: <Text strong>{sampleFilename}</Text></> : "관리자가 등록한 샘플 파일이 없습니다."}
               </Paragraph>
             </Space>
           </Col>

@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   createAdminContest,
   listAdminContests,
+  uploadKubeflowSample,
   type AdminContestRow,
   type ContestWritePayload,
 } from "@/lib/api/admin.client";
@@ -45,7 +46,11 @@ export default function ContestList() {
   const router = useRouter();
 
   const createMutation = useMutation({
-    mutationFn: (payload: ContestWritePayload) => createAdminContest(payload),
+    mutationFn: async ({ payload, sampleFile }: { payload: ContestWritePayload; sampleFile?: File }) => {
+      const contest = await createAdminContest(payload);
+      if (sampleFile) await uploadKubeflowSample(contest.id, sampleFile);
+      return contest;
+    },
     onSuccess: () => {
       message.success("경진대회를 생성했습니다.");
       setCreateOpen(false);
@@ -207,7 +212,7 @@ export default function ContestList() {
           <ContestForm
             submitLabel="생성"
             submitting={createMutation.isPending}
-            onSubmit={(payload) => createMutation.mutate(payload)}
+            onSubmit={(payload, sampleFile) => createMutation.mutate({ payload, sampleFile })}
             onCancel={() => setCreateOpen(false)}
           />
         </Modal>

@@ -69,19 +69,22 @@ export default function FinalPage() {
 
       <Card>
         <Tabs
-          defaultActiveKey="pipeline"
+          key={contest?.usesKubeflow ? "with-kubeflow" : "without-kubeflow"}
+          defaultActiveKey={contest?.usesKubeflow ? "pipeline" : "notebook"}
           items={[
-            {
+            ...(contest?.usesKubeflow ? [{
               key: "pipeline",
               label: "파이프라인",
               children: (
                 <FinalPipelineTab
                   kubeflowBaseUrl={KUBEFLOW_BASE_URL}
+                  sampleFileUrl={contest.kubeflowSampleFileUrl}
+                  sampleFilename={contest.kubeflowSampleFilename}
                   disabled={!isAdmin && !phases.canUseFinalWorkspace}
                   disabledMessage="본선 제출 기간이 종료되었습니다."
                 />
               ),
-            },
+            }] : []),
             {
               key: "notebook",
               label: "노트북",
