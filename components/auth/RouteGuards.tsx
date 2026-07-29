@@ -82,11 +82,12 @@ export function ContestRouteGuard({
 }) {
   const { role, isLoggedIn, isLoading: authLoading } = useAuth();
   const isAdmin = role === "ADMIN";
-  const isApplyPage = pathname.includes("/apply");
+  const isOverviewPage = pathname === `/contests/${contestId}`;
   const isPrelimPage = pathname.includes("/prelim");
   const isPrelimQuizPage = pathname.includes("/prelim/quiz");
   const isFinalPage = pathname.includes("/final");
-  const needsLogin = isApplyPage || isPrelimPage || isFinalPage;
+  // 개요 탭만 비로그인 접근을 허용하고, 나머지 탭(공지사항/QnA/리더보드/예선/본선)은 로그인을 유도한다.
+  const needsLogin = !isOverviewPage;
   const needsParticipation = isPrelimPage || isFinalPage;
 
   const {
