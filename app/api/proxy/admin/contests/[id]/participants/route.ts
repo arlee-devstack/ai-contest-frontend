@@ -21,11 +21,17 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q") ?? "";
   const page = req.nextUrl.searchParams.get("page") ?? "1";
   const page_size = req.nextUrl.searchParams.get("page_size") ?? "10";
+  const sort_by = req.nextUrl.searchParams.get("sort_by");
+  const sort_order = req.nextUrl.searchParams.get("sort_order");
+  const sortQuery =
+    sort_by === "prelim_score" || sort_by === "final_score"
+      ? `&sort_by=${sort_by}&sort_order=${sort_order === "asc" ? "asc" : "desc"}`
+      : "";
 
   const result = await apiFetch(
     `/admin/contests/${id}/participants?stage=${stage}&q=${encodeURIComponent(
       q
-    )}&page=${page}&page_size=${page_size}`,
+    )}&page=${page}&page_size=${page_size}${sortQuery}`,
     { method: "GET", auth: true }
   );
 
