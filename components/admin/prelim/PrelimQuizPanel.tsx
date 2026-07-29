@@ -84,6 +84,12 @@ function getApiErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function toExistingNumericId(id: string | undefined) {
+  if (!id || !/^\d+$/.test(id)) return undefined;
+  const parsed = Number(id);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
 export default function PrelimQuizPanel({ contestId }: Props) {
   const [quizzes, setQuizzes] =
     useState<Record<PrelimQuizKind, PrelimQuiz | null>>(initialMockQuizzes);
@@ -144,7 +150,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
               ? "COMPLETED"
               : "DRAFT",
           updatedAt: quiz.updated_at,
-          questions: questions.map((q) => ({
+          questions: [...questions].sort((a, b) => a.order_no - b.order_no).map((q) => ({
             id: String(q.id),
             question_text: q.question_text,
             image_key: q.image_key ?? null,
@@ -155,7 +161,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
               DEFAULT_PRELIM_QUESTION_POINTS
             ),
             is_active: q.is_active ?? true,
-            choices: q.choices.map((c) => ({
+            choices: [...q.choices].sort((a, b) => a.order_no - b.order_no).map((c) => ({
               id: String(c.id),
               choice_text: c.choice_text,
               order_no: c.order_no,
@@ -216,14 +222,14 @@ export default function PrelimQuizPanel({ contestId }: Props) {
             question_text: question.question_text,
             image_key: question.image_key ?? null,
             image_url: question.image_url ?? null,
-            order_no: question.order_no ?? qIdx + 1,
+            order_no: qIdx + 1,
             points: positiveIntegerOr(
               question.points,
               DEFAULT_PRELIM_QUESTION_POINTS
             ),
             choices: question.choices.map((choice, cIdx) => ({
               choice_text: choice.choice_text,
-              order_no: choice.order_no ?? cIdx + 1,
+              order_no: cIdx + 1,
               is_correct: choice.is_correct,
             })),
           })),
@@ -240,20 +246,20 @@ export default function PrelimQuizPanel({ contestId }: Props) {
           ),
           is_active: true,
           questions: quiz.questions.map((question, qIdx) => ({
-            id: question.id ? Number(question.id) : undefined,
+            id: toExistingNumericId(question.id),
             question_text: question.question_text,
             image_key: question.image_key ?? null,
             image_url: question.image_url ?? null,
-            order_no: question.order_no ?? qIdx + 1,
+            order_no: qIdx + 1,
             points: positiveIntegerOr(
               question.points,
               DEFAULT_PRELIM_QUESTION_POINTS
             ),
             is_active: question.is_active ?? true,
             choices: question.choices.map((choice, cIdx) => ({
-              id: choice.id ? Number(choice.id) : undefined,
+              id: toExistingNumericId(choice.id),
               choice_text: choice.choice_text,
-              order_no: choice.order_no ?? cIdx + 1,
+              order_no: cIdx + 1,
               is_correct: choice.is_correct,
             })),
           })),
@@ -265,7 +271,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
       message.success(
         quiz.kind === "AI"
           ? "AI 퀴즈가 저장되었습니다."
-          : "항공우주 퀴즈가 저장되었습니다."
+          : "천문우주 퀴즈가 저장되었습니다."
       );
 
       closeModal();
@@ -291,7 +297,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
             예선 퀴즈 관리
           </Title>
           <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            경진대회 #{contestId}의 AI 퀴즈와 항공우주 퀴즈를 생성하거나 수정할 수 있습니다.
+            경진대회 #{contestId}의 AI 퀴즈와 천문우주 퀴즈를 생성하거나 수정할 수 있습니다.
           </Paragraph>
         </div>
 
@@ -340,7 +346,7 @@ export default function PrelimQuizPanel({ contestId }: Props) {
 
         <Col xs={24} md={12}>
           <PrelimQuizCard
-            quizTypeLabel="항공우주 퀴즈"
+            quizTypeLabel="천문우주 퀴즈"
             quiz={quizzes.AEROSPACE}
             onClickCreate={() => openCreateModal("AEROSPACE")}
             onClickEdit={() => openEditModal("AEROSPACE")}

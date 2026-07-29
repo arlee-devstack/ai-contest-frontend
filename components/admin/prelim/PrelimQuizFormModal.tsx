@@ -27,6 +27,10 @@ import {
   type QuizStatus,
 } from "./types";
 import { richTextToPlainText } from "@/components/editor/htmlContent";
+import {
+  getPrelimChoiceValidationError,
+  normalizePrelimChoiceOrder,
+} from "./prelimChoiceUtils";
 
 const { Text } = Typography;
 
@@ -52,11 +56,19 @@ function normalizeQuestions(questions: PrelimQuestion[]): PrelimQuestion[] {
   return questions.map((question, qIndex) => ({
     ...question,
     order_no: qIndex + 1,
-    choices: question.choices.map((choice, cIndex) => ({
-      ...choice,
-      order_no: cIndex + 1,
-    })),
+    choices: normalizePrelimChoiceOrder(question.choices),
   }));
+}
+
+function getInvalidQuestionMessage(questions: PrelimQuestion[]) {
+  for (const question of questions) {
+    const error = getPrelimChoiceValidationError(question.choices);
+    if (error) {
+      return `${question.order_no}번 문항: ${error}`;
+    }
+  }
+
+  return null;
 }
 
 export default function PrelimQuizFormModal({
@@ -86,7 +98,7 @@ export default function PrelimQuizFormModal({
 
     const resetTimer = window.setTimeout(() => {
       setCurrentStep(0);
-      setQuestions(initialValue?.questions ?? []);
+      setQuestions(normalizeQuestions(initialValue?.questions ?? []));
       setEditingQuestion(null);
       setQuestionModalOpen(false);
     }, 0);
@@ -95,7 +107,7 @@ export default function PrelimQuizFormModal({
   }, [open, initialValue, metaForm]);
 
   const quizTypeLabel = useMemo(
-    () => (quizType === "AI" ? "AI 퀴즈" : "항공우주 퀴즈"),
+    () => (quizType === "AI" ? "AI 퀴즈" : "천문우주 퀴즈"),
     [quizType]
   );
 
@@ -156,7 +168,7 @@ export default function PrelimQuizFormModal({
     image_key?: string | null;
     image_url?: string | null;
     points: number;
-    choices: { choice_text: string; is_correct: boolean }[];
+    choices: { id?: string; choice_text: string; is_correct: boolean }[];
   }) => {
     if (editingQuestion) {
       const updated = questions.map((question) => {
@@ -169,7 +181,7 @@ export default function PrelimQuizFormModal({
           image_url: payload.image_url ?? null,
           points: positiveIntegerOr(payload.points, DEFAULT_PRELIM_QUESTION_POINTS),
           choices: payload.choices.map((choice, index) => ({
-            id: question.choices[index]?.id ?? makeId(),
+            id: choice.id ?? makeId(),
             choice_text: choice.choice_text,
             order_no: index + 1,
             is_correct: choice.is_correct,
@@ -220,6 +232,13 @@ export default function PrelimQuizFormModal({
     if (!description.trim()) {
       message.error("퀴즈 설명을 입력해 주세요.");
       setCurrentStep(0);
+      return;
+    }
+
+    const invalidQuestionMessage = getInvalidQuestionMessage(questions);
+    if (invalidQuestionMessage) {
+      message.error(invalidQuestionMessage);
+      setCurrentStep(1);
       return;
     }
 

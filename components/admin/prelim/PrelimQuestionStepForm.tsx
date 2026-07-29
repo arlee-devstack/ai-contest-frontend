@@ -8,16 +8,20 @@ import {
   Checkbox,
   Space,
   Card,
+  Button,
+  Typography,
 } from "antd";
 import { useEffect } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { DEFAULT_PRELIM_QUESTION_POINTS, type PrelimQuestion } from "./types";
 import MathContent from "@/components/math/MathContent";
 import RichMathContent from "@/components/math/RichMathContent";
 import RichTextEditor from "@/components/editor/RichTextEditor";
 import { escapeHtml } from "@/components/editor/htmlContent";
-
-const CHOICE_COUNT = 5;
-const CHOICE_NUMBERS = Array.from({ length: CHOICE_COUNT }, (_, index) => index + 1);
+import {
+  getPrelimChoiceValidationError,
+  MIN_PRELIM_CHOICE_COUNT,
+} from "./prelimChoiceUtils";
 
 interface Props {
   open: boolean;
@@ -28,19 +32,20 @@ interface Props {
     image_key?: string | null;
     image_url?: string | null;
     points: number;
-    choices: { choice_text: string; is_correct: boolean }[];
+    choices: { id?: string; choice_text: string; is_correct: boolean }[];
   }) => void;
+}
+
+interface ChoiceFormValue {
+  id?: string;
+  choice_text: string;
+  is_correct: boolean;
 }
 
 interface FormValues {
   question_text: string;
   points: number;
-  choice1: string;
-  choice2: string;
-  choice3: string;
-  choice4: string;
-  choice5: string;
-  correctIndexes: number[];
+  choices: ChoiceFormValue[];
 }
 
 export default function PrelimQuestionStepForm({
@@ -51,37 +56,33 @@ export default function PrelimQuestionStepForm({
 }: Props) {
   const [form] = Form.useForm<FormValues>();
   const questionText = Form.useWatch("question_text", form);
-  const choice1 = Form.useWatch("choice1", form);
-  const choice2 = Form.useWatch("choice2", form);
-  const choice3 = Form.useWatch("choice3", form);
-  const choice4 = Form.useWatch("choice4", form);
-  const choice5 = Form.useWatch("choice5", form);
-  const choiceTexts = [choice1, choice2, choice3, choice4, choice5];
+  const choices = Form.useWatch("choices", form) ?? [];
+
   useEffect(() => {
     if (open) {
       if (initialValue) {
-        const correctIndexes = initialValue.choices
-          .map((choice, index) => (choice.is_correct ? index + 1 : null))
-          .filter((choiceNumber): choiceNumber is number => choiceNumber !== null);
-
         form.setFieldsValue({
           question_text:
             initialValue.image_url && !initialValue.question_text.includes(initialValue.image_url)
               ? `<p>${escapeHtml(initialValue.question_text)}</p><p><img src="${escapeHtml(initialValue.image_url)}" alt="문제 이미지" data-size="large" data-layout="block"></p>`
               : initialValue.question_text,
           points: initialValue.points ?? DEFAULT_PRELIM_QUESTION_POINTS,
-          choice1: initialValue.choices[0]?.choice_text || "",
-          choice2: initialValue.choices[1]?.choice_text || "",
-          choice3: initialValue.choices[2]?.choice_text || "",
-          choice4: initialValue.choices[3]?.choice_text || "",
-          choice5: initialValue.choices[4]?.choice_text || "",
-          correctIndexes,
+          choices: [...initialValue.choices]
+            .sort((a, b) => a.order_no - b.order_no)
+            .map((choice) => ({
+              id: choice.id,
+              choice_text: choice.choice_text,
+              is_correct: choice.is_correct,
+            })),
         });
       } else {
         form.resetFields();
         form.setFieldsValue({
           points: DEFAULT_PRELIM_QUESTION_POINTS,
-          correctIndexes: [],
+          choices: Array.from({ length: MIN_PRELIM_CHOICE_COUNT }, () => ({
+            choice_text: "",
+            is_correct: false,
+          })),
         });
       }
     }
@@ -90,14 +91,23 @@ export default function PrelimQuestionStepForm({
   const handleOk = async () => {
     const values = await form.validateFields();
 
+    const choiceValidationError = getPrelimChoiceValidationError(values.choices);
+    if (choiceValidationError) {
+      form.setFields([
+        { name: ["choices"], errors: [choiceValidationError] },
+      ]);
+      return;
+    }
+
     onSubmit({
       question_text: values.question_text,
       image_key: null,
       image_url: null,
       points: values.points,
-      choices: CHOICE_NUMBERS.map((choiceNumber) => ({
-        choice_text: values[`choice${choiceNumber}` as keyof FormValues] as string,
-        is_correct: values.correctIndexes.includes(choiceNumber),
+      choices: values.choices.map((choice) => ({
+        id: choice.id,
+        choice_text: choice.choice_text.trim(),
+        is_correct: Boolean(choice.is_correct),
       })),
     });
   };
@@ -161,54 +171,100 @@ export default function PrelimQuestionStepForm({
           </Form.Item>
         )}
 
-        <Space orientation="vertical" size={0} style={{ width: "100%" }}>
-          {CHOICE_NUMBERS.map((choiceNumber) => (
-            <Form.Item
-              key={choiceNumber}
-              label={`선택지 ${choiceNumber}`}
-              name={`choice${choiceNumber}`}
-              extra={
-                choiceTexts[choiceNumber - 1]?.trim() ? (
-                  <span>
-                    미리보기:{" "}
-                    <MathContent>{choiceTexts[choiceNumber - 1]}</MathContent>
-                  </span>
-                ) : undefined
-              }
-              rules={[
-                {
-                  required: true,
-                  message: `선택지 ${choiceNumber}을 입력해 주세요.`,
-                },
-              ]}
-            >
-              <Input placeholder={"일반 텍스트 또는 \\( x^2 \\)"} />
-            </Form.Item>
-          ))}
-        </Space>
-
-        <Form.Item
-          label="정답 선택"
-          name="correctIndexes"
+        <Form.List
+          name="choices"
           rules={[
             {
-              type: "array",
-              min: 1,
-              required: true,
-              message: "정답을 하나 이상 선택해 주세요.",
+              validator: async (_, value: ChoiceFormValue[] | undefined) => {
+                const error = getPrelimChoiceValidationError(value ?? []);
+                if (error) throw new Error(error);
+              },
             },
           ]}
         >
-          <Checkbox.Group>
-            <Space orientation="vertical">
-              {CHOICE_NUMBERS.map((choiceNumber) => (
-                <Checkbox key={choiceNumber} value={choiceNumber}>
-                  선택지 {choiceNumber}
-                </Checkbox>
+          {(fields, { add, remove, move }, { errors }) => (
+            <Space orientation="vertical" size={12} style={{ width: "100%" }}>
+              <Space size={8}>
+                <Typography.Text strong>선택지</Typography.Text>
+                <Typography.Text type="secondary">
+                  최소 2개 · 정답을 하나 이상 선택
+                </Typography.Text>
+              </Space>
+
+              {fields.map((field, index) => (
+                <Card key={field.key} size="small">
+                  <Form.Item name={[field.name, "id"]} hidden>
+                    <Input />
+                  </Form.Item>
+
+                  <Space align="start" size={10} style={{ width: "100%" }}>
+                    <Form.Item
+                      name={[field.name, "is_correct"]}
+                      valuePropName="checked"
+                      style={{ marginTop: 5, marginBottom: 0 }}
+                    >
+                      <Checkbox aria-label={`선택지 ${index + 1} 정답`} />
+                    </Form.Item>
+
+                    <Form.Item
+                      label={`선택지 ${index + 1}`}
+                      name={[field.name, "choice_text"]}
+                      style={{ flex: 1, marginBottom: 0 }}
+                      extra={
+                        choices[index]?.choice_text?.trim() ? (
+                          <span>
+                            미리보기:{" "}
+                            <MathContent>{choices[index].choice_text}</MathContent>
+                          </span>
+                        ) : undefined
+                      }
+                      rules={[
+                        {
+                          required: true,
+                          whitespace: true,
+                          message: `선택지 ${index + 1}을 입력해 주세요.`,
+                        },
+                      ]}
+                    >
+                      <Input placeholder={"일반 텍스트 또는 \\( x^2 \\)"} />
+                    </Form.Item>
+
+                    <Space size={2} style={{ marginTop: 30 }}>
+                      <Button
+                        aria-label={`선택지 ${index + 1} 위로 이동`}
+                        icon={<ArrowUp size={15} />}
+                        disabled={index === 0}
+                        onClick={() => move(index, index - 1)}
+                      />
+                      <Button
+                        aria-label={`선택지 ${index + 1} 아래로 이동`}
+                        icon={<ArrowDown size={15} />}
+                        disabled={index === fields.length - 1}
+                        onClick={() => move(index, index + 1)}
+                      />
+                      <Button
+                        aria-label={`선택지 ${index + 1} 삭제`}
+                        danger
+                        icon={<Trash2 size={15} />}
+                        disabled={fields.length <= MIN_PRELIM_CHOICE_COUNT}
+                        onClick={() => remove(field.name)}
+                      />
+                    </Space>
+                  </Space>
+                </Card>
               ))}
+
+              <Button
+                block
+                icon={<Plus size={16} />}
+                onClick={() => add({ choice_text: "", is_correct: false })}
+              >
+                선택지 추가
+              </Button>
+              <Form.ErrorList errors={errors} />
             </Space>
-          </Checkbox.Group>
-        </Form.Item>
+          )}
+        </Form.List>
       </Form>
     </Modal>
   );

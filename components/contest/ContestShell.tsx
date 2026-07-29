@@ -373,7 +373,7 @@ export default function ContestShell({ children }: { children: React.ReactNode }
                   if (key === "overview") router.push(`/contests/${id}`);
                   if (key === "notices") router.push(`/contests/${id}/notices`);
                   if (key === "qna") router.push(`/contests/${id}/qna`);
-                  if (key === "prelim") router.push(`/contests/${id}/prelim?tab=quiz`);
+                  if (key === "prelim") router.push(`/contests/${id}/prelim?tab=guide`);
                   if (key === "final") router.push(`/contests/${id}/final`);
                   if (key === "leaderboard") router.push(`/contests/${id}/leaderboard`);
                 }}

@@ -404,6 +404,6 @@ test("deletes only the selected quiz submission after confirmation", async ({ pa
   expect(deleteCalls).toBe(1);
   expect(aiAnalyticsCalls).toBeGreaterThanOrEqual(2);
 
-  await page.getByText("항공우주 퀴즈", { exact: true }).last().click();
+  await page.getByText("천문우주 퀴즈", { exact: true }).last().click();
   await expect(page.getByText("SPACE Team")).toBeVisible();
 });

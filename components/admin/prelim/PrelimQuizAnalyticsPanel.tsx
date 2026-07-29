@@ -45,7 +45,7 @@ type Props = {
 
 const KIND_LABEL: Record<PrelimQuizKind, string> = {
   AI: "AI 퀴즈",
-  AEROSPACE: "항공우주 퀴즈",
+  AEROSPACE: "천문우주 퀴즈",
 };
 
 function formatPercent(value: number | null | undefined) {
