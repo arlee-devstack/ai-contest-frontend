@@ -1,6 +1,7 @@
 export interface RichTextEditorProps {
   value?: string;
-  onChange?: (html: string) => void; // ✅ optional로 변경
+  onChange?: (html: string) => void;
   readOnly?: boolean;
   minHeight?: number;
+  centerImages?: boolean;
 }

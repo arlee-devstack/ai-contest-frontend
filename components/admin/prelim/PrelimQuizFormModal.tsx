@@ -26,6 +26,7 @@ import {
   type PrelimQuizKind,
   type QuizStatus,
 } from "./types";
+import { richTextToPlainText } from "@/components/editor/htmlContent";
 
 const { Text } = Typography;
 
@@ -347,7 +348,7 @@ export default function PrelimQuizFormModal({
                 <List.Item>
                   <Space orientation="vertical" size={2} style={{ width: "100%" }}>
                     <Text strong>
-                      {item.order_no}. {item.question_text}
+                      {item.order_no}. {richTextToPlainText(item.question_text)}
                     </Text>
                     <Text type="secondary">정답: {correctText}</Text>
                     <Text type="secondary">배점: {positiveIntegerOr(item.points, DEFAULT_PRELIM_QUESTION_POINTS)}점</Text>

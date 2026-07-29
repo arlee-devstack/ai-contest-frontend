@@ -293,3 +293,16 @@ body {
     aspect-ratio: 16 / 9;
   }
 }
+.prelim-question-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 16px auto;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.prelim-question-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}

@@ -15,6 +15,12 @@ export const ClipboardImagePaste = Extension.create({
           handlePaste(view, event) {
             if (!editor.isEditable) return false;
 
+            // 문서, PDF, 웹페이지에서 복사한 내용은 텍스트와 이미지 파일을
+            // 클립보드에 함께 담기도 한다. 이 경우 텍스트를 우선해야
+            // 일반 문자열과 수식이 이미지 붙여넣기 처리에 가로막히지 않는다.
+            const clipboardText = event.clipboardData?.getData("text/plain");
+            if (clipboardText?.trim()) return false;
+
             const imageFile = Array.from(event.clipboardData?.files ?? []).find(
               (file) => file.type.startsWith("image/")
             );

@@ -7,6 +7,7 @@ import {
   positiveIntegerOr,
   type PrelimQuestion,
 } from "./types";
+import { richTextToPlainText } from "@/components/editor/htmlContent";
 
 const { Text } = Typography;
 
@@ -40,14 +41,17 @@ export default function PrelimQuestionList({
       dataIndex: "question_text",
       key: "question_text",
       ellipsis: true,
-      render: (value: string) => (
-        <Text
-          ellipsis={{ tooltip: value }}
-          style={{ display: "block", maxWidth: "100%" }}
-        >
-          {value}
-        </Text>
-      ),
+      render: (value: string) => {
+        const summary = richTextToPlainText(value);
+        return (
+          <Text
+            ellipsis={{ tooltip: summary }}
+            style={{ display: "block", maxWidth: "100%" }}
+          >
+            {summary}
+          </Text>
+        );
+      },
     },
     {
       title: "배점",

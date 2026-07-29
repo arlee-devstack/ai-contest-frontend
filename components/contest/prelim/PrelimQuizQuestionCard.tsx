@@ -2,6 +2,7 @@
 
 import { Card, Checkbox, Image, Space, Typography } from "antd";
 import MathContent from "@/components/math/MathContent";
+import RichMathContent from "@/components/math/RichMathContent";
 import {
   DEFAULT_STUDENT_QUESTION_POINTS,
   type StudentPrelimQuizQuestion,
@@ -24,11 +25,16 @@ export default function PrelimQuizQuestionCard({
     <Card>
       <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <Paragraph strong style={{ marginBottom: 0 }}>
-          {question.order_no}. <MathContent>{question.question_text}</MathContent>
+          {question.order_no}.
           <Text type="secondary" style={{ marginLeft: 8 }}>
             {question.points ?? DEFAULT_STUDENT_QUESTION_POINTS}점
           </Text>
         </Paragraph>
+
+        <RichMathContent
+          content={question.question_text}
+          className="prelim-question-content"
+        />
 
         {question.image_url && (
           <Image

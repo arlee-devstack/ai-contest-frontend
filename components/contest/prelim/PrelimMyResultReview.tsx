@@ -23,6 +23,8 @@ import type {
   PrelimMyResultQuiz,
 } from "@/lib/api/prelimMyResult.client";
 import { formatScore, formatSubmittedAt } from "./prelimLeaderboard.utils";
+import RichMathContent from "@/components/math/RichMathContent";
+import MathContent from "@/components/math/MathContent";
 
 const { Text } = Typography;
 
@@ -104,7 +106,7 @@ function ChoiceReviewList({ question }: { question: PrelimMyResultQuestion }) {
         <Card key={choice.id} size="small">
           <Space size={8} wrap>
             <Text strong>{choice.order_no}.</Text>
-            <Text>{choice.choice_text}</Text>
+            <Text><MathContent>{choice.choice_text}</MathContent></Text>
             {choice.is_selected && <Tag color="blue">내 선택</Tag>}
             {choice.is_correct && <Tag color="green">정답</Tag>}
           </Space>
@@ -130,9 +132,10 @@ function QuestionDetail({ question }: { question: PrelimMyResultQuestion }) {
       <Space orientation="vertical" size={18} style={{ width: "100%" }}>
         <Space orientation="vertical" size={10} style={{ width: "100%" }}>
           <Text type="secondary">문제</Text>
-          <Text strong style={{ fontSize: 18 }}>
-            {question.question_text}
-          </Text>
+          <RichMathContent
+            content={question.question_text}
+            className="prelim-question-content"
+          />
 
           {question.image_url && (
             <Image

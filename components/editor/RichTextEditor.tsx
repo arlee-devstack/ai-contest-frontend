@@ -12,6 +12,7 @@ export default function RichTextEditor({
   onChange,
   readOnly = false,
   minHeight = 360,
+  centerImages = false,
 }: RichTextEditorProps) {
   const editorHeight = minHeight * 2;
 
@@ -45,7 +46,9 @@ export default function RichTextEditor({
 
   return (
     <div
-      className={`notice-editor ${readOnly ? "read-only" : ""}`}
+      className={`notice-editor ${readOnly ? "read-only" : ""} ${
+        centerImages ? "center-images" : ""
+      }`}
       style={readOnly ? undefined : { height: editorHeight }}
     >
       {!readOnly && (
@@ -189,6 +192,16 @@ export default function RichTextEditor({
 
         .notice-editor-content img[data-layout="half"] + img[data-layout="half"] {
           margin-right: 0;
+        }
+
+        .notice-editor.center-images .notice-editor-content img {
+          display: block;
+          margin: 12px auto;
+        }
+
+        .notice-editor.center-images .notice-editor-content img[data-layout="half"] {
+          width: min(480px, 100%);
+          margin: 12px auto;
         }
 
         .notice-editor-content .ProseMirror-selectednode {

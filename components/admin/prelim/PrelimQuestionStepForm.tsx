@@ -7,47 +7,17 @@ import {
   InputNumber,
   Checkbox,
   Space,
-  Upload,
-  Button,
   Card,
-  Image,
-  message,
 } from "antd";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { DEFAULT_PRELIM_QUESTION_POINTS, type PrelimQuestion } from "./types";
-import { apiFetchClient } from "@/lib/api/apiFetch.client";
 import MathContent from "@/components/math/MathContent";
+import RichMathContent from "@/components/math/RichMathContent";
+import RichTextEditor from "@/components/editor/RichTextEditor";
+import { escapeHtml } from "@/components/editor/htmlContent";
 
 const CHOICE_COUNT = 5;
 const CHOICE_NUMBERS = Array.from({ length: CHOICE_COUNT }, (_, index) => index + 1);
-
-type PrelimQuestionImageUploadResponse = {
-  url: string;
-  key: string;
-  filename: string;
-  content_type: string;
-  size: number;
-};
-
-type UploadedQuestionImage = Pick<
-  PrelimQuestionImageUploadResponse,
-  "url" | "key" | "filename"
->;
-
-async function uploadPrelimQuestionImage(
-  file: File
-): Promise<PrelimQuestionImageUploadResponse> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  return apiFetchClient<PrelimQuestionImageUploadResponse>(
-    "/api/uploads/prelim-question-image",
-    {
-      method: "POST",
-      body: formData,
-    }
-  );
-}
 
 interface Props {
   open: boolean;
@@ -87,10 +57,6 @@ export default function PrelimQuestionStepForm({
   const choice4 = Form.useWatch("choice4", form);
   const choice5 = Form.useWatch("choice5", form);
   const choiceTexts = [choice1, choice2, choice3, choice4, choice5];
-  const [uploadedImage, setUploadedImage] =
-    useState<UploadedQuestionImage | null>(null);
-  const [uploadingImage, setUploadingImage] = useState(false);
-
   useEffect(() => {
     if (open) {
       if (initialValue) {
@@ -99,7 +65,10 @@ export default function PrelimQuestionStepForm({
           .filter((choiceNumber): choiceNumber is number => choiceNumber !== null);
 
         form.setFieldsValue({
-          question_text: initialValue.question_text,
+          question_text:
+            initialValue.image_url && !initialValue.question_text.includes(initialValue.image_url)
+              ? `<p>${escapeHtml(initialValue.question_text)}</p><p><img src="${escapeHtml(initialValue.image_url)}" alt="문제 이미지" data-size="large" data-layout="block"></p>`
+              : initialValue.question_text,
           points: initialValue.points ?? DEFAULT_PRELIM_QUESTION_POINTS,
           choice1: initialValue.choices[0]?.choice_text || "",
           choice2: initialValue.choices[1]?.choice_text || "",
@@ -108,57 +77,23 @@ export default function PrelimQuestionStepForm({
           choice5: initialValue.choices[4]?.choice_text || "",
           correctIndexes,
         });
-        setUploadedImage(
-          initialValue.image_key && initialValue.image_url
-            ? {
-                key: initialValue.image_key,
-                url: initialValue.image_url,
-                filename: "문제 이미지",
-              }
-            : null
-        );
       } else {
         form.resetFields();
         form.setFieldsValue({
           points: DEFAULT_PRELIM_QUESTION_POINTS,
           correctIndexes: [],
         });
-        setUploadedImage(null);
       }
     }
   }, [open, initialValue, form]);
-
-  const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      message.warning("이미지 파일만 업로드할 수 있습니다.");
-      return;
-    }
-
-    setUploadingImage(true);
-
-    try {
-      const uploaded = await uploadPrelimQuestionImage(file);
-      setUploadedImage({
-        key: uploaded.key,
-        url: uploaded.url,
-        filename: uploaded.filename,
-      });
-      message.success("문제 이미지가 업로드되었습니다.");
-    } catch (error) {
-      console.error(error);
-      message.error("문제 이미지 업로드에 실패했습니다.");
-    } finally {
-      setUploadingImage(false);
-    }
-  };
 
   const handleOk = async () => {
     const values = await form.validateFields();
 
     onSubmit({
       question_text: values.question_text,
-      image_key: uploadedImage?.key ?? null,
-      image_url: uploadedImage?.url ?? null,
+      image_key: null,
+      image_url: null,
       points: values.points,
       choices: CHOICE_NUMBERS.map((choiceNumber) => ({
         choice_text: values[`choice${choiceNumber}` as keyof FormValues] as string,
@@ -176,6 +111,7 @@ export default function PrelimQuestionStepForm({
       okText={initialValue ? "수정" : "추가"}
       cancelText="취소"
       destroyOnHidden
+      width={900}
     >
       <Form form={form} layout="vertical">
         <Form.Item
@@ -198,54 +134,32 @@ export default function PrelimQuestionStepForm({
         <Form.Item
           label="문제 내용"
           name="question_text"
-          extra="인라인 수식은 \( ... \), 블록 수식은 \[ ... \] 형식으로 입력하세요."
-          rules={[{ required: true, message: "문제 내용을 입력해 주세요." }]}
+          extra="인라인 수식은 \( ... \), 블록 수식은 \[ ... \] 형식으로 입력하세요. 이미지는 툴바에서 원하는 위치에 넣을 수 있으며 항상 중앙에 표시됩니다."
+          rules={[
+            {
+              validator: (_, value: string) => {
+                const hasImage = /<img\b/i.test(value || "");
+                const text = (value || "")
+                  .replace(/<[^>]*>/g, "")
+                  .replace(/&nbsp;/g, " ")
+                  .trim();
+                return hasImage || text
+                  ? Promise.resolve()
+                  : Promise.reject(new Error("문제 내용을 입력해 주세요."));
+              },
+            },
+          ]}
         >
-          <Input.TextArea
-            rows={4}
-            placeholder={"예: 함수 \\( f(x)=x^2 \\)의 값을 구하세요."}
-          />
+          <RichTextEditor minHeight={220} centerImages />
         </Form.Item>
 
         {questionText?.trim() && (
-          <Form.Item label="문제 미리보기">
+          <Form.Item label="수식 및 문항 미리보기">
             <Card size="small">
-              <MathContent>{questionText}</MathContent>
+              <RichMathContent content={questionText} className="prelim-question-content" />
             </Card>
           </Form.Item>
         )}
-
-        <Form.Item label="문제 이미지">
-          <Space orientation="vertical" size={12} style={{ width: "100%" }}>
-            {uploadedImage && (
-              <Image
-                alt="문제 이미지"
-                src={uploadedImage.url}
-                style={{ maxHeight: 240, objectFit: "contain" }}
-              />
-            )}
-
-            <Space wrap>
-              <Upload
-                accept="image/*"
-                beforeUpload={async (file) => {
-                  await handleImageUpload(file);
-                  return Upload.LIST_IGNORE;
-                }}
-                disabled={uploadingImage}
-                showUploadList={false}
-              >
-                <Button loading={uploadingImage}>이미지 업로드</Button>
-              </Upload>
-
-              {uploadedImage && (
-                <Button danger onClick={() => setUploadedImage(null)}>
-                  이미지 삭제
-                </Button>
-              )}
-            </Space>
-          </Space>
-        </Form.Item>
 
         <Space orientation="vertical" size={0} style={{ width: "100%" }}>
           {CHOICE_NUMBERS.map((choiceNumber) => (
