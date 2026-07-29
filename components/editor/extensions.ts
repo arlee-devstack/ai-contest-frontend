@@ -4,9 +4,11 @@ import { RichEditorImage } from "./imageExtension";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Youtube from "@tiptap/extension-youtube";
+import { TableKit } from "@tiptap/extension-table";
 import { LinkBookmark } from "./linkBookmarkExtension";
 import { ClipboardImagePaste } from "./clipboardImagePasteExtension";
 import { MediaDelete } from "./mediaDeleteExtension";
+import { MarkdownTablePaste } from "./markdownTablePasteExtension";
 
 export const editorExtensions = [
   StarterKit.configure({
@@ -47,6 +49,12 @@ export const editorExtensions = [
         "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
     },
   }),
+  TableKit.configure({
+    table: {
+      resizable: false,
+    },
+  }),
+  MarkdownTablePaste,
   Placeholder.configure({
     placeholder: "내용을 입력하세요...",
     emptyEditorClass: "is-editor-empty",

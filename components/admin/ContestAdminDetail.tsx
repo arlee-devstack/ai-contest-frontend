@@ -6,6 +6,7 @@ import {
   Collapse,
   Form,
   Segmented,
+  Select,
   Space,
   Tabs,
   Typography,
@@ -39,6 +40,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 type Stage = "prelim" | "final";
 type StageFilter = "all" | Stage;
+type ScoreSort = "none" | "prelim_score" | "final_score";
 type AdminContestTab = "overview" | "participants" | "prelim" | "final";
 
 const ADMIN_CONTEST_TABS: AdminContestTab[] = [
@@ -71,6 +73,9 @@ type ParticipantRow = {
   leader_phone?: string | null;
   leader_email?: string | null;
   stage: Stage;
+  prelim_score?: number | null;
+  preliminary_score?: number | null;
+  final_score?: number | null;
 };
 
 type ParticipantListOut = {
@@ -128,12 +133,17 @@ async function apiGetParticipantsByStage(opts: {
   q?: string;
   page: number;
   pageSize: number;
+  sortBy?: Exclude<ScoreSort, "none">;
 }): Promise<ParticipantListOut> {
   const sp = new URLSearchParams();
   sp.set("stage", opts.stage);
   sp.set("page", String(opts.page));
   sp.set("page_size", String(opts.pageSize));
   if (opts.q) sp.set("q", opts.q);
+  if (opts.sortBy) {
+    sp.set("sort_by", opts.sortBy);
+    sp.set("sort_order", "desc");
+  }
 
   return apiFetchClient<ParticipantListOut>(
     `/api/proxy/admin/contests/${opts.contestId}/participants?${sp.toString()}`,
@@ -147,6 +157,7 @@ async function apiGetParticipants(opts: {
   q?: string;
   page: number;
   pageSize: number;
+  sortBy?: Exclude<ScoreSort, "none">;
 }): Promise<ParticipantListOut> {
   if (opts.stage !== "all") {
     const otherStage: Stage = opts.stage === "prelim" ? "final" : "prelim";
@@ -177,6 +188,7 @@ async function apiGetParticipants(opts: {
       q: opts.q,
       page: 1,
       pageSize: fetchSize,
+      sortBy: opts.sortBy,
     }),
     apiGetParticipantsByStage({
       contestId: opts.contestId,
@@ -184,10 +196,21 @@ async function apiGetParticipants(opts: {
       q: opts.q,
       page: 1,
       pageSize: fetchSize,
+      sortBy: opts.sortBy,
     }),
   ]);
 
   const combined = [...final.items, ...prelim.items];
+  if (opts.sortBy) {
+    const sortBy = opts.sortBy;
+    combined.sort((a, b) => {
+      const aScore = getParticipantScore(a, sortBy);
+      const bScore = getParticipantScore(b, sortBy);
+      if (aScore == null) return bScore == null ? 0 : 1;
+      if (bScore == null) return -1;
+      return bScore - aScore;
+    });
+  }
   const start = (opts.page - 1) * opts.pageSize;
   const end = start + opts.pageSize;
 
@@ -201,6 +224,21 @@ async function apiGetParticipants(opts: {
     max_participants: prelim.max_participants ?? final.max_participants ?? null,
     final_team_limit: final.final_team_limit ?? prelim.final_team_limit ?? null,
   };
+}
+
+function getParticipantScore(
+  row: ParticipantRow,
+  score: Exclude<ScoreSort, "none">
+) {
+  return score === "prelim_score"
+    ? row.prelim_score ?? row.preliminary_score ?? null
+    : row.final_score ?? null;
+}
+
+function formatParticipantScore(value: number | null) {
+  return value == null
+    ? "-"
+    : new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value);
 }
 
 async function apiPromote(opts: { contestId: string; teamId: number }) {
@@ -287,6 +325,7 @@ export default function ContestAdminDetail() {
   const [deleteSlug, setDeleteSlug] = useState("");
 
   const [stage, setStage] = useState<StageFilter>("all");
+  const [scoreSort, setScoreSort] = useState<ScoreSort>("none");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -372,6 +411,7 @@ export default function ContestAdminDetail() {
         q: q.trim() || undefined,
         page: nextPage,
         pageSize,
+        sortBy: scoreSort === "none" ? undefined : scoreSort,
       });
       setRows(data.items);
       setTotal(data.total);
@@ -386,13 +426,18 @@ export default function ContestAdminDetail() {
     } finally {
       setLoading(false);
     }
-  }, [contestId, page, pageSize, q, stage, message]);
+  }, [contestId, page, pageSize, q, scoreSort, stage, message]);
 
   // stage 바뀌면 1페이지로 다시 로드
   useEffect(() => {
     void load({ resetPage: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
+
+  useEffect(() => {
+    void load({ resetPage: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scoreSort]);
 
   // page/pageSize 바뀌면 로드
   useEffect(() => {
@@ -479,6 +524,22 @@ export default function ContestAdminDetail() {
         render: (value: string | null) => (
           <Typography.Text style={{ whiteSpace: "nowrap" }}>{value || "-"}</Typography.Text>
         ),
+      },
+      {
+        title: "예선 점수",
+        key: "prelim_score",
+        width: 120,
+        align: "right",
+        render: (_value: unknown, row: ParticipantRow) =>
+          formatParticipantScore(getParticipantScore(row, "prelim_score")),
+      },
+      {
+        title: "본선 점수",
+        key: "final_score",
+        width: 120,
+        align: "right",
+        render: (_value: unknown, row: ParticipantRow) =>
+          formatParticipantScore(getParticipantScore(row, "final_score")),
       },
       {
         title: "상태",
@@ -670,6 +731,17 @@ export default function ContestAdminDetail() {
                       ]}
                     />
                     <div style={{ flex: 1 }} />
+                    <Select<ScoreSort>
+                      aria-label="점수 정렬"
+                      value={scoreSort}
+                      onChange={setScoreSort}
+                      style={{ width: 170 }}
+                      options={[
+                        { label: "기본 순서", value: "none" },
+                        { label: "예선 점수 높은 순", value: "prelim_score" },
+                        { label: "본선 점수 높은 순", value: "final_score" },
+                      ]}
+                    />
                     <Input
                       prefix={<SearchOutlined />}
                       placeholder="팀명, 팀장명, 이메일로 검색"
