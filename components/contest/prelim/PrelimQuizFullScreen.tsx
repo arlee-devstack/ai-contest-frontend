@@ -13,6 +13,7 @@ import {
   Spin,
 } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useStartPrelimQuiz } from "@/lib/queries/useStartPrelimQuiz";
@@ -81,11 +82,18 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
 
     const showCaptureShield = () => {
       clearCaptureTimer();
-      setShieldReason("capture");
+      flushSync(() => {
+        setShieldReason("capture");
+      });
       captureTimerRef.current = window.setTimeout(() => {
         setShieldReason((current) => (current === "capture" ? null : current));
         captureTimerRef.current = null;
       }, 3000);
+    };
+
+    const clearCapturedClipboard = () => {
+      if (!navigator.clipboard?.writeText) return;
+      void navigator.clipboard.writeText("").catch(() => undefined);
     };
 
     const blockEvent = (event: Event) => {
@@ -97,8 +105,11 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
       const isBlockedShortcut =
         (event.ctrlKey || event.metaKey) && ["c", "x", "s", "p", "u"].includes(key);
       const isCaptureShortcut =
-        event.key === "PrintScreen" ||
-        (event.metaKey && event.shiftKey && ["3", "4", "5"].includes(event.key));
+        key === "printscreen" ||
+        event.code === "PrintScreen" ||
+        (event.metaKey &&
+          event.shiftKey &&
+          ["3", "4", "5", "s"].includes(key));
 
       if (isBlockedShortcut) {
         event.preventDefault();
@@ -106,8 +117,25 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
 
       if (isCaptureShortcut) {
         event.preventDefault();
+        event.stopPropagation();
         showCaptureShield();
+        clearCapturedClipboard();
+        window.setTimeout(clearCapturedClipboard, 150);
+        window.setTimeout(clearCapturedClipboard, 500);
       }
+    };
+
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== "printscreen" &&
+        event.code !== "PrintScreen"
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      showCaptureShield();
+      clearCapturedClipboard();
     };
 
     const handleBlur = () => {
@@ -129,6 +157,7 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
       document.addEventListener(eventName, blockEvent);
     });
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keyup", handleKeyUp);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleBlur);
     window.addEventListener("focus", handleFocus);
@@ -139,6 +168,7 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
         document.removeEventListener(eventName, blockEvent);
       });
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keyup", handleKeyUp);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleBlur);
       window.removeEventListener("focus", handleFocus);
