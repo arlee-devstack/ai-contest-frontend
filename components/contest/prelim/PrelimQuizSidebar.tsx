@@ -8,12 +8,10 @@ const { Title, Text } = Typography;
 export default function PrelimQuizSidebar({
   progress,
   activeQuestionIndex,
-  loading,
   onGoQuestion,
 }: {
   progress: StudentPrelimQuestionProgress[];
   activeQuestionIndex: number;
-  loading?: boolean;
   onGoQuestion: (questionIndex: number) => void;
 }) {
   return (
@@ -31,7 +29,6 @@ export default function PrelimQuizSidebar({
                 key={question.index}
                 type={active ? "primary" : "default"}
                 aria-current={active ? "step" : undefined}
-                disabled={loading}
                 style={
                   !active && question.answered
                     ? { borderColor: "#1677ff", color: "#1677ff" }

@@ -13,12 +13,10 @@ const { Text, Paragraph } = Typography;
 export default function PrelimQuizQuestionCard({
   question,
   selectedChoiceIds,
-  saving,
   onSelect,
 }: {
   question: StudentPrelimQuizQuestion;
   selectedChoiceIds?: number[];
-  saving?: boolean;
   onSelect: (questionId: number, choiceIds: number[]) => void;
 }) {
   return (
@@ -46,7 +44,6 @@ export default function PrelimQuizQuestionCard({
 
         <Checkbox.Group
           value={selectedChoiceIds}
-          disabled={saving}
           style={{ width: "100%" }}
           onChange={(checkedValues) =>
             onSelect(question.id, checkedValues.map(Number))
@@ -62,11 +59,7 @@ export default function PrelimQuizQuestionCard({
         </Checkbox.Group>
 
         <Text type="secondary">
-          {saving
-            ? "답안을 확정하는 중..."
-            : selectedChoiceIds?.length
-              ? "선택됨"
-              : "선지를 선택해 주세요."}
+          {selectedChoiceIds?.length ? "선택됨" : "선지를 선택해 주세요."}
         </Text>
       </Space>
     </Card>

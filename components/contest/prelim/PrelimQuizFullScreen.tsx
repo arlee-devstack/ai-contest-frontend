@@ -561,7 +561,7 @@ export default function PrelimQuizFullScreen() {
     autoSaveTimerRef.current = window.setTimeout(() => {
       autoSaveTimerRef.current = null;
       void handleConfirmAnswer(normalizedChoiceIds);
-    }, 700);
+    }, 100);
   };
 
   const handleConfirmAnswer = async (choiceIds = selectedChoiceIds) => {
@@ -789,6 +789,16 @@ export default function PrelimQuizFullScreen() {
             durationSeconds={startData.duration_seconds}
           />
 
+          <Spin
+            spinning={
+              answerDirty || saveMutation.isPending || navigatingQuestion
+            }
+            tip={
+              navigatingQuestion
+                ? "문항을 불러오는 중..."
+                : "답안을 저장하는 중..."
+            }
+          >
           <Row gutter={[16, 16]} align="top">
             <Col xs={24} lg={18}>
               {startData.current_question ? (
@@ -803,7 +813,6 @@ export default function PrelimQuizFullScreen() {
                   <PrelimQuizQuestionCard
                     question={startData.current_question}
                     selectedChoiceIds={selectedChoiceIds}
-                    saving={saveMutation.isPending || navigatingQuestion}
                     onSelect={handleSelect}
                   />
 
@@ -811,10 +820,7 @@ export default function PrelimQuizFullScreen() {
                     <Col>
                       <Button
                         disabled={
-                          startData.active_question_index <= 0 ||
-                          navigatingQuestion ||
-                          saveMutation.isPending ||
-                          answerDirty
+                          startData.active_question_index <= 0
                         }
                         onClick={() =>
                           void handleGoQuestion(
@@ -829,10 +835,7 @@ export default function PrelimQuizFullScreen() {
                       <Button
                         disabled={
                           startData.active_question_index >=
-                            startData.total_questions - 1 ||
-                          navigatingQuestion ||
-                          saveMutation.isPending ||
-                          answerDirty
+                            startData.total_questions - 1
                         }
                         onClick={() =>
                           void handleGoQuestion(
@@ -873,9 +876,6 @@ export default function PrelimQuizFullScreen() {
                 <PrelimQuizSidebar
                   progress={startData.question_progress}
                   activeQuestionIndex={startData.active_question_index}
-                  loading={
-                    navigatingQuestion || saveMutation.isPending || answerDirty
-                  }
                   onGoQuestion={(index) => void handleGoQuestion(index)}
                 />
               </Sider>
@@ -887,13 +887,11 @@ export default function PrelimQuizFullScreen() {
             totalCount={startData.total_questions}
             submitting={submitMutation.isPending}
             disabled={
-              saveMutation.isPending ||
-              navigatingQuestion ||
-              answerDirty ||
-              (!isAdmin && !phases.canSubmitPrelimQuiz)
+              !isAdmin && !phases.canSubmitPrelimQuiz
             }
             onSubmit={handleManualSubmit}
           />
+          </Spin>
         </Space>
       </Content>
       </Layout>
