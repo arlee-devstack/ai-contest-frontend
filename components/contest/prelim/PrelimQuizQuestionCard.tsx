@@ -46,6 +46,7 @@ export default function PrelimQuizQuestionCard({
 
         <Checkbox.Group
           value={selectedChoiceIds}
+          disabled={saving}
           style={{ width: "100%" }}
           onChange={(checkedValues) =>
             onSelect(question.id, checkedValues.map(Number))
@@ -61,7 +62,11 @@ export default function PrelimQuizQuestionCard({
         </Checkbox.Group>
 
         <Text type="secondary">
-          {saving ? "저장 중..." : selectedChoiceIds?.length ? "저장됨" : "미응답"}
+          {saving
+            ? "답안을 확정하는 중..."
+            : selectedChoiceIds?.length
+              ? "선택됨"
+              : "선지를 선택해 주세요."}
         </Text>
       </Space>
     </Card>

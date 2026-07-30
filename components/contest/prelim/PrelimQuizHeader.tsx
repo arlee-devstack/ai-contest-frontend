@@ -19,7 +19,7 @@ export default function PrelimQuizHeader({
   durationSeconds,
 }: {
   title: string;
-  description: string;
+  description: string | null;
   quizType: string;
   secondsLeft: number;
   durationSeconds: number;

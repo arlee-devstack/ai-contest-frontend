@@ -180,19 +180,114 @@ async function mockApi(page: Page) {
         started_at: "2099-01-01T00:00:00.000Z",
         expires_at: "2099-01-01T00:10:00.000Z",
         duration_seconds: quizType === "AI" ? 600 : 300,
-        questions: [
-          {
-            id: 1001,
-            question_text: "배점이 다른 테스트 문제",
-            image_url: null,
-            order_no: 1,
-            points: 5,
-            choices: [
-              { id: 1, choice_text: "정답", order_no: 1 },
-              { id: 2, choice_text: "오답", order_no: 2 },
-            ],
-          },
+        total_questions: 2,
+        answered_count: 0,
+        active_question_index: 0,
+        selected_choice_ids: [],
+        question_progress: [
+          { index: 0, order_no: 1, answered: false },
+          { index: 1, order_no: 2, answered: false },
         ],
+        current_question: {
+          id: 1001,
+          question_text: "배점이 다른 테스트 문제",
+          image_url: null,
+          order_no: 1,
+          points: 5,
+          choices: [
+            { id: 1, choice_text: "첫 문항 선택지 A", order_no: 1 },
+            { id: 2, choice_text: "첫 문항 선택지 B", order_no: 2 },
+          ],
+        },
+      });
+    }
+
+    if (
+      path ===
+        "/api/proxy/prelim-quizzes/submissions/101/answers/1001" &&
+      route.request().method() === "PUT"
+    ) {
+      return json(route, {
+        submission_id: 101,
+        question_id: 1001,
+        choice_id: 1,
+        choice_ids: [1],
+        saved: true,
+        answered_count: 1,
+        total_questions: 2,
+        active_question_index: 0,
+        selected_choice_ids: [1],
+        question_progress: [
+          { index: 0, order_no: 1, answered: true },
+          { index: 1, order_no: 2, answered: false },
+        ],
+        current_question: {
+          id: 1001,
+          question_text: "배점이 다른 테스트 문제",
+          image_url: null,
+          order_no: 1,
+          points: 5,
+          choices: [
+            { id: 1, choice_text: "첫 문항 선택지 A", order_no: 1 },
+            { id: 2, choice_text: "첫 문항 선택지 B", order_no: 2 },
+          ],
+        },
+      });
+    }
+
+    if (
+      path ===
+      "/api/proxy/prelim-quizzes/submissions/101/questions/0"
+    ) {
+      return json(route, {
+        submission_id: 101,
+        total_questions: 2,
+        answered_count: 1,
+        active_question_index: 0,
+        selected_choice_ids: [1],
+        question_progress: [
+          { index: 0, order_no: 1, answered: true },
+          { index: 1, order_no: 2, answered: false },
+        ],
+        current_question: {
+          id: 1001,
+          question_text: "배점이 다른 테스트 문제",
+          image_url: null,
+          order_no: 1,
+          points: 5,
+          choices: [
+            { id: 1, choice_text: "첫 문항 선택지 A", order_no: 1 },
+            { id: 2, choice_text: "첫 문항 선택지 B", order_no: 2 },
+          ],
+        },
+      });
+    }
+
+    if (
+      path ===
+      "/api/proxy/prelim-quizzes/submissions/101/questions/1"
+    ) {
+      return json(route, {
+        submission_id: 101,
+        total_questions: 2,
+        answered_count: 1,
+        active_question_index: 1,
+        selected_choice_ids: [],
+        question_progress: [
+          { index: 0, order_no: 1, answered: true },
+          { index: 1, order_no: 2, answered: false },
+        ],
+        current_question: {
+          id: 1002,
+          question_text: "서버가 내려준 두 번째 문제",
+          image_url: null,
+          order_no: 2,
+          points: 3,
+          choices: [
+            { id: 3, choice_text: "두 번째 선택지 A", order_no: 1 },
+            { id: 4, choice_text: "두 번째 선택지 B", order_no: 2 },
+          ],
+        },
       });
     }
 
@@ -310,6 +405,171 @@ test("shows independent quiz durations and question points", async ({ page }) =>
   await expect(page.getByText("제한시간: 10:00", { exact: true })).toBeVisible();
   await expect(page.getByText("5점", { exact: true })).toBeVisible();
   await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+});
+
+test("navigates to any preliminary question while storing one body at a time", async ({ page }) => {
+  await page.goto("/contests/1/prelim/quiz/ai");
+
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+  await expect(page.getByText("서버가 내려준 두 번째 문제")).not.toBeVisible();
+
+  const storedSession = await page.evaluate(() =>
+    sessionStorage.getItem("prelimQuizSubmission:1:AI:1")
+  );
+  expect(storedSession).not.toBeNull();
+  expect(storedSession).toContain('"submissionId":101');
+  expect(storedSession).not.toContain("question_text");
+  await expect(page.getByRole("button", { name: "2", exact: true })).toBeEnabled();
+
+  await page.getByRole("checkbox", { name: /첫 문항 선택지 A/ }).check();
+
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+  await expect(page.getByText("답변 완료: 1 / 2")).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: /첫 문항 선택지 A/ })
+  ).toBeChecked();
+  await expect(page.getByRole("button", { name: "다음 문제" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "2", exact: true }).click();
+  await expect(page.getByText("서버가 내려준 두 번째 문제")).toBeVisible();
+
+  await page.getByRole("button", { name: "이전 문제" }).click();
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+});
+
+test("auto-submits a stored in-progress preliminary submission on re-entry", async ({ page }) => {
+  let autoSubmitCalls = 0;
+  await page.addInitScript(() => {
+    sessionStorage.setItem(
+      "prelimQuizSubmission:1:AI:1",
+      JSON.stringify({
+        submissionId: 101,
+        contestId: "1",
+        quizType: "AI",
+        userId: 1,
+      })
+    );
+  });
+  await page.route(
+    "**/api/proxy/prelim-quizzes/submissions/101",
+    (route) =>
+      json(route, {
+        submission_id: 101,
+        status: "IN_PROGRESS",
+      })
+  );
+  await page.route(
+    "**/api/proxy/prelim-quizzes/submissions/101/submit?auto_submit=true",
+    (route) => {
+      autoSubmitCalls += 1;
+      return json(route, {
+        submission_id: 101,
+        status: "AUTO_SUBMITTED",
+        submitted_at: now,
+      });
+    }
+  );
+
+  await page.goto("/contests/1/prelim?tab=quiz");
+
+  await expect(
+    page.getByText("페이지 이탈로 인해 기존 응시가 자동 제출되었습니다.")
+  ).toBeVisible();
+  await expect.poll(() => autoSubmitCalls).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("prelimQuizSubmission:1:AI:1")
+    )
+  ).toBeNull();
+});
+
+test("warns before leaving a preliminary quiz and auto-submits once", async ({ page }) => {
+  let submitCalls = 0;
+  await page.route(
+    "**/api/proxy/prelim-quizzes/submissions/101/submit?auto_submit=true",
+    (route) => {
+      submitCalls += 1;
+      return json(route, {
+        submission_id: 101,
+        status: "AUTO_SUBMITTED",
+        submitted_at: now,
+      });
+    }
+  );
+
+  await page.goto("/contests/1/prelim/quiz/ai");
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.id = "quiz-exit-test-link";
+    link.href = "/contests/1/prelim?tab=quiz";
+    link.textContent = "예선으로 이동";
+    document.body.appendChild(link);
+  });
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.locator("#quiz-exit-test-link").click();
+  await expect(page).toHaveURL(/\/prelim\/quiz\/ai$/);
+  expect(submitCalls).toBe(0);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator("#quiz-exit-test-link").click();
+  await expect(page).toHaveURL(/\/prelim\?tab=quiz$/);
+  await expect.poll(() => submitCalls).toBe(1);
+});
+
+test("auto-submits a preliminary quiz when reload is confirmed", async ({ page }) => {
+  let submitCalls = 0;
+  await page.route(
+    "**/api/proxy/prelim-quizzes/submissions/101",
+    (route) =>
+      json(route, {
+        submission_id: 101,
+        status: "AUTO_SUBMITTED",
+      })
+  );
+  await page.route(
+    "**/api/proxy/prelim-quizzes/submissions/101/submit?auto_submit=true",
+    (route) => {
+      submitCalls += 1;
+      return json(route, {
+        submission_id: 101,
+        status: "AUTO_SUBMITTED",
+        submitted_at: now,
+      });
+    }
+  );
+
+  await page.goto("/contests/1/prelim/quiz/ai");
+  await page.getByRole("checkbox", { name: /첫 문항 선택지 A/ }).check();
+  await expect(page.getByText("답변 완료: 1 / 2")).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+
+  await expect.poll(() => submitCalls).toBe(1);
+});
+
+test("blocks copying and shields an inactive preliminary quiz", async ({ page }) => {
+  await page.goto("/contests/1/prelim/quiz/ai");
+  await expect(page.getByText("배점이 다른 테스트 문제")).toBeVisible();
+
+  const copyWasBlocked = await page.evaluate(() => {
+    const event = new ClipboardEvent("copy", {
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  expect(copyWasBlocked).toBe(true);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(page.getByText("화면 보호 중")).toBeVisible();
+
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("화면 보호 중")).not.toBeVisible();
 });
 
 test("renders notice, qna, and my page flows", async ({ page }) => {

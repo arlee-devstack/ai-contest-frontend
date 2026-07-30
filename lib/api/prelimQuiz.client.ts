@@ -9,6 +9,7 @@ import {
   StudentPrelimQuizAccess,
   StudentPrelimQuizStartResponse,
   StudentPrelimQuizSubmission,
+  StudentPrelimQuestionNavigationResponse,
   SubmitPrelimQuizResponse,
 } from "@/components/contest/prelim/types";
 
@@ -27,13 +28,15 @@ export function normalizePrelimQuizStartResponse(
       response.duration_seconds,
       DEFAULT_STUDENT_QUIZ_DURATION_SECONDS
     ),
-    questions: response.questions.map((question) => ({
-      ...question,
-      points: positiveIntegerOr(
-        question.points,
-        DEFAULT_STUDENT_QUESTION_POINTS
-      ),
-    })),
+    current_question: response.current_question
+      ? {
+          ...response.current_question,
+          points: positiveIntegerOr(
+            response.current_question.points,
+            DEFAULT_STUDENT_QUESTION_POINTS
+          ),
+        }
+      : null,
   };
 }
 
@@ -86,13 +89,26 @@ export async function savePrelimAnswer(
     choice_ids: number[];
   }
 ) {
-  return apiFetchClient<SavePrelimAnswerResponse>(
+  const response = await apiFetchClient<SavePrelimAnswerResponse>(
     `/api/proxy/prelim-quizzes/submissions/${submissionId}/answers/${questionId}`,
     {
       method: "PUT",
       body: JSON.stringify(payload),
     }
   );
+
+  return {
+    ...response,
+    current_question: response.current_question
+      ? {
+          ...response.current_question,
+          points: positiveIntegerOr(
+            response.current_question.points,
+            DEFAULT_STUDENT_QUESTION_POINTS
+          ),
+        }
+      : null,
+  };
 }
 
 export async function submitPrelimQuiz(
@@ -116,8 +132,45 @@ export async function submitPrelimQuiz(
 export async function getPrelimQuizSubmission(
   submissionId: number | string
 ) {
-  return apiFetchClient<StudentPrelimQuizSubmission>(
+  const response = await apiFetchClient<StudentPrelimQuizSubmission>(
     `/api/proxy/prelim-quizzes/submissions/${submissionId}`,
     { method: "GET" }
   );
+
+  return {
+    ...response,
+    current_question: response.current_question
+      ? {
+          ...response.current_question,
+          points: positiveIntegerOr(
+            response.current_question.points,
+            DEFAULT_STUDENT_QUESTION_POINTS
+          ),
+        }
+      : null,
+  };
+}
+
+export async function navigatePrelimQuizQuestion(
+  submissionId: number | string,
+  questionIndex: number
+) {
+  const response =
+    await apiFetchClient<StudentPrelimQuestionNavigationResponse>(
+      `/api/proxy/prelim-quizzes/submissions/${submissionId}/questions/${questionIndex}`,
+      { method: "GET" }
+    );
+
+  return {
+    ...response,
+    current_question: response.current_question
+      ? {
+          ...response.current_question,
+          points: positiveIntegerOr(
+            response.current_question.points,
+            DEFAULT_STUDENT_QUESTION_POINTS
+          ),
+        }
+      : null,
+  };
 }

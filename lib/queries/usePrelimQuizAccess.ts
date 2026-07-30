@@ -6,12 +6,13 @@ import type { QuizType } from "@/components/contest/prelim/types";
 
 export function usePrelimQuizAccess(
   contestId: number | string,
-  quizType: QuizType
+  quizType: QuizType,
+  enabled = true
 ) {
   return useQuery({
     queryKey: ["prelim-quiz-access", contestId, quizType],
     queryFn: () => getPrelimQuizAccess(contestId, quizType),
-    enabled: !!contestId && !!quizType,
+    enabled: enabled && !!contestId && !!quizType,
     staleTime: 0,
   });
 }

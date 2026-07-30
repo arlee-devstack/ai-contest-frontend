@@ -16,7 +16,7 @@ export interface StudentPrelimQuizAccess {
   quiz_id: number;
   quiz_type: QuizType;
   title: string;
-  description: string;
+  description: string | null;
   duration_seconds?: number | null;
 }
 
@@ -35,20 +35,35 @@ export interface StudentPrelimQuizQuestion {
   choices: StudentPrelimQuizChoice[];
 }
 
+export interface StudentPrelimQuestionProgress {
+  index: number;
+  order_no: number;
+  answered: boolean;
+}
+
+export interface StudentPrelimQuizProgress {
+  total_questions: number;
+  answered_count: number;
+  active_question_index: number;
+  current_question: StudentPrelimQuizQuestion | null;
+  selected_choice_ids: number[];
+  question_progress: StudentPrelimQuestionProgress[];
+}
+
 export interface StartPrelimQuizPayload {
   quiz_type: QuizType;
 }
 
-export interface StudentPrelimQuizStartResponse {
+export interface StudentPrelimQuizStartResponse
+  extends StudentPrelimQuizProgress {
   submission_id: number;
   quiz_id: number;
   quiz_type: QuizType;
   title: string;
-  description: string;
+  description: string | null;
   started_at: string;
   expires_at: string;
   duration_seconds: number;
-  questions: StudentPrelimQuizQuestion[];
 }
 
 export type PrelimQuizAccessResponse = StudentPrelimQuizAccess;
@@ -58,12 +73,17 @@ export interface SavePrelimAnswerPayload {
   choice_ids: number[];
 }
 
-export interface SavePrelimAnswerResponse {
+export interface SavePrelimAnswerResponse extends StudentPrelimQuizProgress {
   submission_id: number;
   question_id: number;
   choice_id: number | null;
   choice_ids: number[];
   saved: boolean;
+}
+
+export interface StudentPrelimQuestionNavigationResponse
+  extends StudentPrelimQuizProgress {
+  submission_id: number;
 }
 
 export type StudentPrelimSubmissionStatus =
@@ -72,20 +92,14 @@ export type StudentPrelimSubmissionStatus =
   | "AUTO_SUBMITTED"
   | "EXPIRED";
 
-export interface StudentPrelimSubmissionAnswer {
-  question_id: number;
-  choice_id: number | null;
-  choice_ids: number[];
-}
-
-export interface StudentPrelimQuizSubmission {
+export interface StudentPrelimQuizSubmission
+  extends StudentPrelimQuizProgress {
   submission_id: number;
   quiz_id: number;
   status: StudentPrelimSubmissionStatus | string;
   started_at: string;
   expires_at: string;
   submitted_at: string | null;
-  answers: StudentPrelimSubmissionAnswer[];
 }
 
 export interface SubmitPrelimQuizResponse {

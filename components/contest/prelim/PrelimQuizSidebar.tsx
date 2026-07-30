@@ -1,53 +1,52 @@
 "use client";
 
-import { Card, Button, Space, Typography } from "antd";
-import type { StudentPrelimQuizQuestion } from "./types";
+import { Button, Card, Space, Typography } from "antd";
+import type { StudentPrelimQuestionProgress } from "./types";
 
 const { Title, Text } = Typography;
 
 export default function PrelimQuizSidebar({
-  questions,
-  answers,
-  activeQuestionId,
+  progress,
+  activeQuestionIndex,
+  loading,
   onGoQuestion,
 }: {
-  questions: StudentPrelimQuizQuestion[];
-  answers: Record<number, number[]>;
-  activeQuestionId?: number;
-  onGoQuestion: (questionId: number) => void;
+  progress: StudentPrelimQuestionProgress[];
+  activeQuestionIndex: number;
+  loading?: boolean;
+  onGoQuestion: (questionIndex: number) => void;
 }) {
   return (
     <Card>
       <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <Title level={5} style={{ margin: 0 }}>
-          문제 이동
+          문항 이동
         </Title>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {questions.map((q) => {
-            const answered = (answers[q.id]?.length ?? 0) > 0;
-            const active = q.id === activeQuestionId;
-
+          {progress.map((question) => {
+            const active = question.index === activeQuestionIndex;
             return (
               <Button
-                key={q.id}
+                key={question.index}
                 type={active ? "primary" : "default"}
                 aria-current={active ? "step" : undefined}
+                disabled={loading}
                 style={
-                  !active && answered
+                  !active && question.answered
                     ? { borderColor: "#1677ff", color: "#1677ff" }
                     : undefined
                 }
-                onClick={() => onGoQuestion(q.id)}
+                onClick={() => onGoQuestion(question.index)}
               >
-                {q.order_no}
+                {question.order_no}
               </Button>
             );
           })}
         </div>
 
         <Text type="secondary">
-          채워진 버튼은 현재 문제이며, 파란색 테두리는 응답 완료된 문제입니다.
+          파란색 테두리는 답변한 문항입니다.
         </Text>
       </Space>
     </Card>
