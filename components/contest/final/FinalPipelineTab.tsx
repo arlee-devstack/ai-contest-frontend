@@ -168,6 +168,15 @@ export default function FinalPipelineTab({
             style={{ marginBottom: 16 }}
           />
         ) : null}
+        {!kubeflowBaseUrl ? (
+          <Alert
+            type="info"
+            showIcon
+            message="Kubeflow 접속 주소가 설정되지 않았습니다."
+            description="파이프라인 안내는 확인할 수 있지만 Kubeflow 바로가기는 사용할 수 없습니다."
+            style={{ marginBottom: 16 }}
+          />
+        ) : null}
         <Row gutter={[24, 24]} align="middle">
           <Col xs={24} lg={16}>
             <Space orientation="vertical" size={8} style={{ width: "100%" }}>

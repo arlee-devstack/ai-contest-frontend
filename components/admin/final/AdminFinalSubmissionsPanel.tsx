@@ -121,10 +121,22 @@ function prettyJson(value?: Record<string, unknown> | string | null) {
 }
 
 async function getFinalSubmissionTeams(contestId: number) {
-  return apiFetchClient<AdminFinalTeamSubmissionStatus[]>(
+  const payload = await apiFetchClient<unknown>(
     `/api/proxy/admin/contests/${contestId}/final-submissions/teams`,
     { method: "GET" }
   );
+
+  if (Array.isArray(payload)) {
+    return payload as AdminFinalTeamSubmissionStatus[];
+  }
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    const items = record.items ?? record.teams ?? record.data;
+    if (Array.isArray(items)) {
+      return items as AdminFinalTeamSubmissionStatus[];
+    }
+  }
+  throw new Error("본선 제출 팀 목록 응답 형식이 올바르지 않습니다.");
 }
 
 async function getTeamFinalSubmissions(contestId: number, teamId: number) {

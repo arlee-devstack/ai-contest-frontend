@@ -6,7 +6,7 @@ export function buildNotebookUrl(params: {
   const baseUrl = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL;
 
   if (!baseUrl) {
-    throw new Error("NEXT_PUBLIC_KUBEFLOW_BASE_URL is not set");
+    return null;
   }
 
   const namespace = params.contestSlug + "-t" + params.teamId;

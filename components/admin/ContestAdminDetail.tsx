@@ -44,6 +44,10 @@ type StageFilter = "all" | Stage;
 type ScoreSort = "prelim_score" | "final_score";
 type ScoreSortOrder = "asc" | "desc";
 type AdminContestTab = "overview" | "participants" | "prelim" | "final";
+type ContestExportFile =
+  | "participants.xlsx"
+  | "prelim-scores.xlsx"
+  | "final-scores.xlsx";
 
 const ADMIN_CONTEST_TABS: AdminContestTab[] = [
   "overview",
@@ -306,6 +310,36 @@ async function downloadKubeflowBundle(opts: {
   window.URL.revokeObjectURL(url);
 }
 
+async function downloadContestExport(
+  contestId: string,
+  filename: ContestExportFile
+) {
+  const res = await apiFetchRawClient(
+    `/api/proxy/admin/contests/${contestId}/exports/${filename}`,
+    { method: "GET" }
+  );
+
+  if (!res.ok) {
+    const contentType = res.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await res.json().catch(() => null)
+      : await res.text().catch(() => null);
+    throw new Error(
+      payload?.detail || payload?.message || "Excel 다운로드에 실패했습니다."
+    );
+  }
+
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export default function ContestAdminDetail() {
   const { message } = App.useApp();
   const params = useParams<{ id: string }>();
@@ -347,6 +381,24 @@ export default function ContestAdminDetail() {
   const [finalTeamLimit, setFinalTeamLimit] = useState<number | null>(null);
   const [selectedTeamIds, setSelectedTeamIds] = useState<Key[]>([]);
   const [blocklistOpen, setBlocklistOpen] = useState(false);
+  const [downloadingExport, setDownloadingExport] =
+    useState<ContestExportFile | null>(null);
+
+  const handleDownloadExport = async (
+    filename: ContestExportFile,
+    label: string
+  ) => {
+    if (!contestId || downloadingExport) return;
+    setDownloadingExport(filename);
+    try {
+      await downloadContestExport(contestId, filename);
+      message.success(`${label} Excel 다운로드를 시작했습니다.`);
+    } catch (error) {
+      message.error(getErrorMessage(error, `${label} Excel 다운로드 실패`));
+    } finally {
+      setDownloadingExport(null);
+    }
+  };
 
   const handleTabChange = (tab: AdminContestTab) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -407,8 +459,12 @@ export default function ContestAdminDetail() {
     });
   };
 
-  const load = useCallback(async (opts?: { resetPage?: boolean }) => {
+  const load = useCallback(async (opts?: {
+    resetPage?: boolean;
+    query?: string;
+  }) => {
     const nextPage = opts?.resetPage ? 1 : page;
+    const searchQuery = opts?.query ?? q;
     if (!contestId || contestId === "undefined") return;
 
     setLoading(true);
@@ -416,7 +472,7 @@ export default function ContestAdminDetail() {
       const data = await apiGetParticipants({
         contestId,
         stage,
-        q: q.trim() || undefined,
+        q: searchQuery.trim() || undefined,
         page: nextPage,
         pageSize,
         sortBy: scoreSort.field,
@@ -833,10 +889,31 @@ export default function ContestAdminDetail() {
                       placeholder="팀명, 팀장명, 이메일로 검색"
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
-                      onPressEnter={() => void load({ resetPage: true })}
+                      onPressEnter={() =>
+                        void load({ resetPage: true, query: q })
+                      }
                       style={{ maxWidth: 360 }}
                     />
-                    <Button onClick={() => void load({ resetPage: true })}>검색</Button>
+                    <Button
+                      onClick={() =>
+                        void load({ resetPage: true, query: q })
+                      }
+                    >
+                      검색
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={downloadingExport === "participants.xlsx"}
+                      disabled={downloadingExport !== null}
+                      onClick={() =>
+                        void handleDownloadExport(
+                          "participants.xlsx",
+                          "참가자 명단"
+                        )
+                      }
+                    >
+                      참가자 Excel
+                    </Button>
                     <Button
                       icon={<DownloadOutlined />}
                       onClick={async () => {
@@ -961,6 +1038,21 @@ export default function ContestAdminDetail() {
                     label: "예선",
                     children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={downloadingExport === "prelim-scores.xlsx"}
+                      disabled={downloadingExport !== null}
+                      onClick={() =>
+                        void handleDownloadExport(
+                          "prelim-scores.xlsx",
+                          "예선 점수"
+                        )
+                      }
+                    >
+                      예선 점수 Excel
+                    </Button>
+                  </div>
                   <Card title="예선 안내 / 레이블링 설정" style={{ borderRadius: 12 }}>
                     <Form<PrelimSettingsFormValues>
                       form={prelimSettingsForm}
@@ -1013,7 +1105,32 @@ export default function ContestAdminDetail() {
                   },
                 ]
               : []),
-            { key: "final", label: "본선", children: <AdminFinalSubmissionsPanel contestId={Number(contestId)} /> },
+            {
+              key: "final",
+              label: "본선",
+              children: (
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={downloadingExport === "final-scores.xlsx"}
+                      disabled={downloadingExport !== null}
+                      onClick={() =>
+                        void handleDownloadExport(
+                          "final-scores.xlsx",
+                          "본선 점수"
+                        )
+                      }
+                    >
+                      본선 점수 Excel
+                    </Button>
+                  </div>
+                  <AdminFinalSubmissionsPanel
+                    contestId={Number(contestId)}
+                  />
+                </Space>
+              ),
+            },
           ]}
         />
       </Card>

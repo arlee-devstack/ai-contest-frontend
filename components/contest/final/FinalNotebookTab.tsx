@@ -19,13 +19,6 @@ export default function FinalNotebookTab({
   disabled,
   disabledMessage,
 }: Props) {
-  const canOpenNotebook =
-    !disabled &&
-    !!participation?.participating &&
-    !!participation?.team_id &&
-    !!contestSlug &&
-    participation?.role === "FINALIST";
-
   const notebookInfo = useMemo(() => {
     if (!participation?.participating || !participation?.team_id || !contestSlug) {
       return null;
@@ -36,6 +29,14 @@ export default function FinalNotebookTab({
       teamId: participation.team_id,
     });
   }, [contestSlug, participation]);
+
+  const canOpenNotebook =
+    !disabled &&
+    !!participation?.participating &&
+    !!participation?.team_id &&
+    !!contestSlug &&
+    participation?.role === "FINALIST" &&
+    !!notebookInfo?.url;
 
   const onOpenNotebook = () => {
     if (!canOpenNotebook || !notebookInfo?.url) return;
@@ -59,6 +60,17 @@ export default function FinalNotebookTab({
           message="본선 진출자만 Notebook에 접근할 수 있습니다."
         />
       )}
+
+      {participation?.participating &&
+      participation?.role === "FINALIST" &&
+      !notebookInfo ? (
+        <Alert
+          type="info"
+          showIcon
+          message="Kubeflow 접속 주소가 설정되지 않았습니다."
+          description="본선 안내와 제출 기능은 이용할 수 있지만 Notebook 이동은 사용할 수 없습니다."
+        />
+      ) : null}
 
       {canOpenNotebook && notebookInfo && (
         <Alert

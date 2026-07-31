@@ -362,7 +362,7 @@ async function mockApi(page: Page) {
 
     if (path === "/api/proxy/admin/contests/1/prelim-quizzes") return json(route, []);
     if (path === "/api/proxy/admin/contests/1/final-submissions/teams") {
-      return json(route, []);
+      return json(route, { items: [] });
     }
 
     return json(route, {});
@@ -594,6 +594,10 @@ test("renders admin contest management", async ({ page }) => {
 
   await page.goto("/admin/contests/1");
   await expect(page.getByRole("tab", { name: "참가자" })).toBeVisible();
+  await page.getByRole("tab", { name: "본선" }).click();
+  await expect(
+    page.getByRole("button", { name: "본선 점수 Excel" })
+  ).toBeVisible();
 });
 
 test("deletes only the selected quiz submission after confirmation", async ({ page }) => {
