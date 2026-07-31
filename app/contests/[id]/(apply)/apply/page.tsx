@@ -66,6 +66,25 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+function formatPhoneNumber(value?: string) {
+  const rawValue = String(value ?? "");
+  const digits = rawValue
+    .replace(/\D/g, "")
+    .slice(0, 11);
+
+  if (digits.length === 3 && rawValue.endsWith("-")) {
+    return `${digits}-`;
+  }
+  if (digits.length <= 3) return digits;
+  if (digits.length === 7 && rawValue.endsWith("-")) {
+    return `${digits.slice(0, 3)}-${digits.slice(3)}-`;
+  }
+  if (digits.length <= 7) {
+    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  }
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+}
+
 const normFileList = (event: UploadFile[] | UploadEvent): UploadFile[] => {
   if (Array.isArray(event)) return event;
   return event.fileList ?? [];
@@ -483,9 +502,20 @@ function ApplyPageContent() {
                     </Typography.Text>
                   </span>
                 }
-                rules={[{ required: true, message: "연락처를 입력해 주세요." }]}
+                normalize={formatPhoneNumber}
+                rules={[
+                  { required: true, message: "연락처를 입력해 주세요." },
+                  {
+                    pattern: /^010-\d{4}-\d{4}$/,
+                    message: "010-XXXX-XXXX 형식으로 입력해 주세요.",
+                  },
+                ]}
               >
-                <Input placeholder="010-XXXX-XXXX" />
+                <Input
+                  placeholder="010-XXXX-XXXX"
+                  inputMode="tel"
+                  maxLength={13}
+                />
               </Form.Item>
 
               <Form.Item
@@ -583,9 +613,24 @@ function ApplyPageContent() {
                                   </Typography.Text>
                                 </span>
                               }
-                              rules={[{ required: true, message: "연락처를 입력해 주세요." }]}
+                              normalize={formatPhoneNumber}
+                              rules={[
+                                {
+                                  required: true,
+                                  message: "연락처를 입력해 주세요.",
+                                },
+                                {
+                                  pattern: /^010-\d{4}-\d{4}$/,
+                                  message:
+                                    "010-XXXX-XXXX 형식으로 입력해 주세요.",
+                                },
+                              ]}
                             >
-                              <Input placeholder="010-XXXX-XXXX" />
+                              <Input
+                                placeholder="010-XXXX-XXXX"
+                                inputMode="tel"
+                                maxLength={13}
+                              />
                             </Form.Item>
 
                             <Form.Item
