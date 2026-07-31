@@ -22,6 +22,7 @@ import {
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
+import { useContest } from "@/lib/queries/useContest";
 
 type Stage = "prelim" | "final";
 
@@ -125,22 +126,63 @@ async function apiDelete(contestId: string, teamId: string) {
   });
 }
 
-async function downloadCertificates(contestId: string, teamId: string) {
+function sanitizeFilenamePart(value: string) {
+  return value
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_");
+}
+
+function getKoreanDateFilenamePart(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}년${pad(date.getMonth() + 1)}월${pad(
+    date.getDate()
+  )}일`;
+}
+
+async function downloadCertificates(
+  contestId: string,
+  contestSlug: string,
+  teamId: string,
+  teamName: string
+) {
   const res = await apiFetchRawClient(
     `/api/proxy/admin/contests/${contestId}/teams/${teamId}/certificates.zip`,
     { method: "GET" }
   );
 
   if (!res.ok) {
-    const payload = await res.json().catch(() => null);
-    throw new Error(payload?.detail || payload?.message || "증명서 다운로드 실패");
+    const contentType = res.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await res.json().catch(() => null)
+      : await res.text().catch(() => null);
+    throw new Error(
+      payload?.detail || payload?.message || payload || "증명서 다운로드 실패"
+    );
   }
 
   const blob = await res.blob();
+  const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  const isZip =
+    signature[0] === 0x50 &&
+    signature[1] === 0x4b &&
+    [0x03, 0x05, 0x07].includes(signature[2]);
+  if (!isZip) {
+    const detail = await blob.text().catch(() => "");
+    throw new Error(detail || "서버가 올바른 ZIP 파일을 반환하지 않았습니다.");
+  }
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `team-${teamId}-certificates.zip`;
+  a.download = [
+    `contest_${sanitizeFilenamePart(contestId)}`,
+    sanitizeFilenamePart(contestSlug),
+    `team${sanitizeFilenamePart(teamId)}`,
+    sanitizeFilenamePart(teamName),
+    "certificates",
+    getKoreanDateFilenamePart(),
+  ].join("_") + ".zip";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -153,9 +195,11 @@ export default function AdminParticipantTeamDetail() {
   const router = useRouter();
   const contestId = params.id;
   const teamId = params.teamId;
+  const { data: contest } = useContest(Number(contestId));
 
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [certificateDownloading, setCertificateDownloading] = useState(false);
   const [team, setTeam] = useState<TeamDetail | null>(null);
 
   const members = useMemo(() => team?.members ?? [], [team]);
@@ -251,11 +295,22 @@ export default function AdminParticipantTeamDetail() {
         </Typography.Title>
         <Button
           icon={<DownloadOutlined />}
+          loading={certificateDownloading}
+          disabled={certificateDownloading}
           onClick={async () => {
+            setCertificateDownloading(true);
             try {
-              await downloadCertificates(contestId, teamId);
+              await downloadCertificates(
+                contestId,
+                contest?.slug ?? `contest-${contestId}`,
+                teamId,
+                team.team_name
+              );
+              message.success("증명서 ZIP 다운로드를 시작했습니다.");
             } catch (error) {
               message.error(error instanceof Error ? error.message : "증명서 다운로드 실패");
+            } finally {
+              setCertificateDownloading(false);
             }
           }}
         >

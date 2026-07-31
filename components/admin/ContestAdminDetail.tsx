@@ -157,6 +157,53 @@ async function apiGetParticipantsByStage(opts: {
   );
 }
 
+async function apiGetAllParticipantsByStage(
+  contestId: string,
+  stage: Stage
+): Promise<ParticipantListOut> {
+  const pageSize = 100;
+  const first = await apiGetParticipantsByStage({
+    contestId,
+    stage,
+    page: 1,
+    pageSize,
+  });
+  const pageCount = Math.ceil(first.total / pageSize);
+  if (pageCount <= 1) return first;
+
+  const remaining = await Promise.all(
+    Array.from({ length: pageCount - 1 }, (_, index) =>
+      apiGetParticipantsByStage({
+        contestId,
+        stage,
+        page: index + 2,
+        pageSize,
+      })
+    )
+  );
+
+  return {
+    ...first,
+    items: [first, ...remaining].flatMap((page) => page.items),
+  };
+}
+
+function participantMatchesSearch(row: ParticipantRow, query: string) {
+  const keyword = query.trim().toLocaleLowerCase("ko-KR");
+  if (!keyword) return true;
+
+  return [
+    row.team_name,
+    row.leader_display_name,
+    row.leader_name,
+    row.leader_email,
+  ].some((value) =>
+    String(value ?? "")
+      .toLocaleLowerCase("ko-KR")
+      .includes(keyword)
+  );
+}
+
 async function apiGetParticipants(opts: {
   contestId: string;
   stage: StageFilter;
@@ -166,6 +213,50 @@ async function apiGetParticipants(opts: {
   sortBy?: ScoreSort;
   sortOrder?: ScoreSortOrder;
 }): Promise<ParticipantListOut> {
+  if (opts.q?.trim()) {
+    const [prelim, final] = await Promise.all([
+      apiGetAllParticipantsByStage(opts.contestId, "prelim"),
+      apiGetAllParticipantsByStage(opts.contestId, "final"),
+    ]);
+    const filteredPrelim = prelim.items.filter((row) =>
+      participantMatchesSearch(row, opts.q!)
+    );
+    const filteredFinal = final.items.filter((row) =>
+      participantMatchesSearch(row, opts.q!)
+    );
+    const combined =
+      opts.stage === "prelim"
+        ? filteredPrelim
+        : opts.stage === "final"
+          ? filteredFinal
+          : [...filteredFinal, ...filteredPrelim];
+
+    if (opts.sortBy) {
+      const sortBy = opts.sortBy;
+      combined.sort((a, b) => {
+        const aScore = getParticipantScore(a, sortBy);
+        const bScore = getParticipantScore(b, sortBy);
+        if (aScore == null) return bScore == null ? 0 : 1;
+        if (bScore == null) return -1;
+        return opts.sortOrder === "asc" ? aScore - bScore : bScore - aScore;
+      });
+    }
+
+    const start = (opts.page - 1) * opts.pageSize;
+    return {
+      items: combined.slice(start, start + opts.pageSize),
+      total: combined.length,
+      page: opts.page,
+      page_size: opts.pageSize,
+      prelim_total: filteredPrelim.length,
+      final_total: filteredFinal.length,
+      max_participants:
+        prelim.max_participants ?? final.max_participants ?? null,
+      final_team_limit:
+        final.final_team_limit ?? prelim.final_team_limit ?? null,
+    };
+  }
+
   if (opts.stage !== "all") {
     const otherStage: Stage = opts.stage === "prelim" ? "final" : "prelim";
     const [current, other] = await Promise.all([

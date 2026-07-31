@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { headers as nextHeaders } from "next/headers";
-
-const BASE_URL =
+const RAW_BASE_URL =
   process.env.BACKEND_BASE_URL ||
   process.env.NEXT_PUBLIC_BACKEND_BASE_URL!;
+const BASE_URL = RAW_BASE_URL?.replace(/\/+$/, "");
 const API_PREFIX = "/api/v1";
 
 function getIds(pathname: string) {
@@ -26,24 +25,44 @@ export async function GET(req: NextRequest) {
   if (!teamId || teamId === "undefined" || teamId === "null") {
     return NextResponse.json({ detail: "Missing team id" }, { status: 400 });
   }
+  if (!BASE_URL) {
+    return NextResponse.json(
+      { detail: "Backend base URL is not configured" },
+      { status: 500 }
+    );
+  }
 
   const headers = new Headers({
     Accept: "application/zip, application/octet-stream, */*",
   });
-  const incomingCookie = (await nextHeaders()).get("cookie");
+  const incomingCookie = req.headers.get("cookie");
   if (incomingCookie) headers.set("cookie", incomingCookie);
+  const authorization = req.headers.get("authorization");
+  if (authorization) headers.set("authorization", authorization);
 
   let res: Response;
   try {
+    const requestInit: RequestInit = {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      redirect: "manual",
+    };
     res = await fetch(
       `${BASE_URL}${API_PREFIX}/admin/contests/${id}/teams/${teamId}/certificates.zip`,
-      {
-        method: "GET",
-        headers,
-        cache: "no-store",
-        credentials: "include",
-      }
+      requestInit
     );
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) {
+        return NextResponse.json(
+          { detail: "Certificate download redirect has no location" },
+          { status: 502 }
+        );
+      }
+      res = await fetch(new URL(location, BASE_URL), requestInit);
+    }
   } catch (error) {
     return NextResponse.json(
       { detail: error instanceof Error ? error.message : "Network error" },
@@ -61,13 +80,23 @@ export async function GET(req: NextRequest) {
   }
 
   const body = await res.arrayBuffer();
+  if (body.byteLength === 0) {
+    return NextResponse.json(
+      { detail: "다운로드할 증명서가 없습니다." },
+      { status: 404 }
+    );
+  }
   const contentType = res.headers.get("content-type") || "application/zip";
+  const contentDisposition =
+    res.headers.get("content-disposition") ??
+    `attachment; filename="team-${teamId}-certificates.zip"`;
 
   return new NextResponse(body, {
     status: 200,
     headers: {
       "Content-Type": contentType,
-      "Content-Disposition": `attachment; filename="team-${teamId}-certificates.zip"`,
+      "Content-Disposition": contentDisposition,
+      "Cache-Control": "no-store, private",
     },
   });
 }
