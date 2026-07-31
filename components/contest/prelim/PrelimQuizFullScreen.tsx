@@ -11,7 +11,6 @@ import {
   message,
   Modal,
   Spin,
-  Watermark,
 } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -65,22 +64,6 @@ function getSubmitUrl(submissionId: number | string) {
 
 function isAlreadyStartedOrSubmittedReason(reason?: string | null) {
   return reason === "ALREADY_STARTED_OR_SUBMITTED" || reason === "ALREADY_SUBMITTED";
-}
-
-function maskEmail(email?: string) {
-  if (!email) return "참가자";
-  const [local, domain] = email.split("@");
-  if (!domain) return `${email.slice(0, 2)}***`;
-  const visible = local.slice(0, Math.min(2, local.length));
-  return `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}@${domain}`;
-}
-
-function formatWatermarkTime(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return [
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
-  ].join(" ");
 }
 
 function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
@@ -247,7 +230,6 @@ export default function PrelimQuizFullScreen() {
     useState<StudentPrelimSubmissionStatus | null>(null);
   const [navigatingQuestion, setNavigatingQuestion] = useState(false);
   const [answerDirty, setAnswerDirty] = useState(false);
-  const [watermarkTime, setWatermarkTime] = useState("");
 
   const saveMutation = useSavePrelimAnswer();
   const submitMutation = useSubmitPrelimQuiz();
@@ -258,13 +240,6 @@ export default function PrelimQuizFullScreen() {
   const exitSubmissionStartedRef = useRef(false);
   const restoringHistoryRef = useRef(false);
   const autoSaveTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const updateTime = () => setWatermarkTime(formatWatermarkTime(new Date()));
-    updateTime();
-    const timer = window.setInterval(updateTime, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   // 퀴즈 시작 / 세션 복원
   useEffect(() => {
@@ -631,6 +606,7 @@ export default function PrelimQuizFullScreen() {
     if (isExpired) return;
     if (saveMutation.isPending) return;
     if (choiceIds.length === 0) {
+      setAnswerDirty(false);
       message.warning("선지를 하나 이상 선택해 주세요.");
       return;
     }
@@ -826,17 +802,6 @@ export default function PrelimQuizFullScreen() {
   return (
     <>
       <PrelimQuizSecurityLayer enabled={securityEnabled} />
-      <Watermark
-        content={[
-          maskEmail(me?.user.email),
-          `응시 ID ${startData.submission_id}`,
-          watermarkTime,
-        ]}
-        gap={[120, 100]}
-        rotate={-18}
-        font={{ color: "rgba(15, 23, 42, 0.14)", fontSize: 14 }}
-        zIndex={10}
-      >
       <Layout
         style={{
           background: "transparent",
@@ -961,7 +926,6 @@ export default function PrelimQuizFullScreen() {
         </Space>
       </Content>
       </Layout>
-      </Watermark>
     </>
   );
 }
