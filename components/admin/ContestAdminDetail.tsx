@@ -432,6 +432,47 @@ async function downloadContestExport(
   window.URL.revokeObjectURL(url);
 }
 
+async function downloadAllCertificates(contestId: string) {
+  const response = await apiFetchRawClient(
+    `/api/proxy/admin/contests/${contestId}/certificates.zip`,
+    { method: "GET" }
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+    if (response.status === 404) {
+      throw new Error("다운로드할 증명서가 없습니다.");
+    }
+    throw new Error(
+      payload?.detail || payload?.message || payload || "증명서 다운로드 실패"
+    );
+  }
+
+  const blob = await response.blob();
+  const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  const isZip =
+    signature[0] === 0x50 &&
+    signature[1] === 0x4b &&
+    [0x03, 0x05, 0x07].includes(signature[2]);
+  if (!isZip) {
+    throw new Error("서버가 올바른 ZIP 파일을 반환하지 않았습니다.");
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filenameMatch?.[1] ?? `contest-${contestId}-certificates.zip`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export default function ContestAdminDetail() {
   const { message } = App.useApp();
   const params = useParams<{ id: string }>();
@@ -477,6 +518,7 @@ export default function ContestAdminDetail() {
   const [blocklistOpen, setBlocklistOpen] = useState(false);
   const [downloadingExport, setDownloadingExport] =
     useState<ContestExportFile | null>(null);
+  const [certificatesDownloading, setCertificatesDownloading] = useState(false);
 
   const handleDownloadExport = async (
     filename: ContestExportFile,
@@ -491,6 +533,21 @@ export default function ContestAdminDetail() {
       message.error(getErrorMessage(error, `${label} Excel 다운로드 실패`));
     } finally {
       setDownloadingExport(null);
+    }
+  };
+
+  const handleDownloadAllCertificates = async () => {
+    if (!contestId || certificatesDownloading) return;
+    setCertificatesDownloading(true);
+    try {
+      await downloadAllCertificates(contestId);
+      message.success("전체 증명서 ZIP 다운로드를 시작했습니다.");
+    } catch (error) {
+      message.error(
+        error instanceof Error ? error.message : "증명서 다운로드 실패"
+      );
+    } finally {
+      setCertificatesDownloading(false);
     }
   };
 
@@ -1007,6 +1064,14 @@ export default function ContestAdminDetail() {
                       }
                     >
                       참가자 Excel
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={certificatesDownloading}
+                      disabled={certificatesDownloading}
+                      onClick={() => void handleDownloadAllCertificates()}
+                    >
+                      전체 증명서 다운로드
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}

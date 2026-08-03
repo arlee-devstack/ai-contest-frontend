@@ -22,9 +22,18 @@ export default function PrelimQuizSubmitBar({
       <Card>
         <Row justify="space-between" align="middle">
           <Col>
-            <Text>
-              답변 완료: {answeredCount} / {totalCount}
-            </Text>
+            <div>
+              <Text>
+                답변 완료: {answeredCount} / {totalCount}
+              </Text>
+              {answeredCount < totalCount ? (
+                <div>
+                  <Text type="secondary">
+                    모든 문항에 답해야 제출할 수 있습니다.
+                  </Text>
+                </div>
+              ) : null}
+            </div>
           </Col>
 
           <Col>

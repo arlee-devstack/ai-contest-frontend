@@ -607,12 +607,6 @@ export default function PrelimQuizFullScreen() {
     if (submittedRef.current) return;
     if (isExpired) return;
     if (saveMutation.isPending) return;
-    if (choiceIds.length === 0) {
-      setAnswerDirty(false);
-      message.warning("선지를 하나 이상 선택해 주세요.");
-      return;
-    }
-
     setAnswerDirty(false);
     try {
       const response = await saveMutation.mutateAsync({
@@ -707,6 +701,13 @@ export default function PrelimQuizFullScreen() {
 
   const handleManualSubmit = async () => {
     if (!startData?.submission_id) return;
+    if (
+      selectedChoiceIds.length === 0 ||
+      startData.answered_count < startData.total_questions
+    ) {
+      message.warning("모든 문항의 답안을 선택한 후 제출해 주세요.");
+      return;
+    }
     if (!isAdmin && !phases.canSubmitPrelimQuiz) {
       message.warning("예선 제출 기간이 종료되었습니다.");
       return;
@@ -920,7 +921,12 @@ export default function PrelimQuizFullScreen() {
             totalCount={startData.total_questions}
             submitting={submitMutation.isPending}
             disabled={
-              !isAdmin && !phases.canSubmitPrelimQuiz
+              startData.total_questions <= 0 ||
+              startData.answered_count < startData.total_questions ||
+              selectedChoiceIds.length === 0 ||
+              answerDirty ||
+              saveMutation.isPending ||
+              (!isAdmin && !phases.canSubmitPrelimQuiz)
             }
             onSubmit={handleManualSubmit}
           />

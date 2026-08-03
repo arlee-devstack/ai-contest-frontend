@@ -157,7 +157,6 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
     try {
       const data = await getPrelimQuizAnalytics(contestId, selectedQuiz.id);
       setAnalytics(data);
-      setSelectedSubmission(null);
       return data;
     } catch (error) {
       message.error(error instanceof Error ? error.message : "예선 통계를 불러오지 못했습니다.");
@@ -173,8 +172,12 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
 
   useEffect(() => {
     setSubmissionPagination(1, submissionPageSize);
-    setSubmissionToDelete(null);
   }, [selectedKind, setSubmissionPagination, submissionPageSize]);
+
+  useEffect(() => {
+    setSelectedSubmission(null);
+    setSubmissionToDelete(null);
+  }, [selectedKind]);
 
   const adjustSubmissionPage = (submissionCount: number) => {
     const lastPage = Math.max(1, Math.ceil(submissionCount / submissionPageSize));
