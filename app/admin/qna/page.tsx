@@ -27,6 +27,7 @@ import {
   type QnaStatus,
 } from "@/lib/api/qna.client";
 import { listAdminContests } from "@/lib/api/admin.client";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -53,6 +54,7 @@ export default function AdminQnaPage() {
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | QnaStatus>("all");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const { page, pageSize, setPagination, resetPage } = useUrlPagination();
 
   const { data, isPending } = useQuery({
     queryKey: ["qna-list", null],
@@ -267,13 +269,19 @@ export default function AdminQnaPage() {
             placeholder="제목 / 작성자 / 경진대회 검색"
             allowClear
             onSearch={setKeyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              resetPage();
+            }}
             style={{ width: 260 }}
           />
 
           <Select
             value={statusFilter}
-            onChange={setStatusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              resetPage();
+            }}
             style={{ width: 140 }}
             options={[
               { label: "전체 상태", value: "all" },
@@ -291,7 +299,13 @@ export default function AdminQnaPage() {
             columns={columns}
             dataSource={filtered}
             locale={{ emptyText: "질문이 없습니다." }}
-            pagination={{ pageSize: 10, showSizeChanger: false }}
+            pagination={{
+              current: page,
+              pageSize,
+              showSizeChanger: true,
+              pageSizeOptions: [10, 20, 50],
+              onChange: setPagination,
+            }}
             tableLayout="fixed"
           />
         ) : (

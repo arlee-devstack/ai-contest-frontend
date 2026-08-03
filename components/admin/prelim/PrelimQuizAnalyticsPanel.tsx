@@ -26,6 +26,7 @@ import {
   getPrelimQuizAnalytics,
 } from "@/lib/api/prelim.client";
 import { getApiErrorMessage, showApiError } from "@/lib/api/errors";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 import {
   DEFAULT_PRELIM_QUESTION_POINTS,
   positiveIntegerOr,
@@ -93,8 +94,17 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
     useState<PrelimQuizAnalyticsSubmission | null>(null);
   const [deletingSubmissionId, setDeletingSubmissionId] =
     useState<number | null>(null);
-  const [submissionPage, setSubmissionPage] = useState(1);
-  const [submissionPageSize, setSubmissionPageSize] = useState(10);
+  const submissionPagination = useUrlPagination({
+    pageParam: "prelimSubmissionPage",
+    pageSizeParam: "prelimSubmissionPageSize",
+  });
+  const answerPagination = useUrlPagination({
+    pageParam: "prelimAnswerPage",
+    pageSizeParam: "prelimAnswerPageSize",
+  });
+  const submissionPage = submissionPagination.page;
+  const submissionPageSize = submissionPagination.pageSize;
+  const setSubmissionPagination = submissionPagination.setPagination;
 
   const selectedQuiz = quizzes[selectedKind];
   const totalPoints = useMemo(
@@ -162,13 +172,15 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
   }, [loadAnalytics]);
 
   useEffect(() => {
-    setSubmissionPage(1);
+    setSubmissionPagination(1, submissionPageSize);
     setSubmissionToDelete(null);
-  }, [selectedKind]);
+  }, [selectedKind, setSubmissionPagination, submissionPageSize]);
 
   const adjustSubmissionPage = (submissionCount: number) => {
     const lastPage = Math.max(1, Math.ceil(submissionCount / submissionPageSize));
-    setSubmissionPage((current) => Math.min(current, lastPage));
+    if (submissionPage > lastPage) {
+      setSubmissionPagination(lastPage, submissionPageSize);
+    }
   };
 
   const handleDeleteSubmission = async () => {
@@ -394,8 +406,7 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
                     pageSize: submissionPageSize,
                     showSizeChanger: true,
                     onChange: (page, pageSize) => {
-                      setSubmissionPage(page);
-                      setSubmissionPageSize(pageSize);
+                      setSubmissionPagination(page, pageSize);
                     },
                   }}
                   scroll={{ x: 1100 }}
@@ -436,7 +447,13 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
             <Table
               rowKey={(answer) => `${selectedSubmission.submission_id}-${answer.question_id}`}
               size="small"
-              pagination={{ pageSize: 10, showSizeChanger: false }}
+              pagination={{
+                current: answerPagination.page,
+                pageSize: answerPagination.pageSize,
+                showSizeChanger: true,
+                pageSizeOptions: [10, 20, 50],
+                onChange: answerPagination.setPagination,
+              }}
               dataSource={[...selectedSubmission.answers].sort((a, b) => a.order_no - b.order_no)}
               columns={[
                 {

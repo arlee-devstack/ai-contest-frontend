@@ -18,6 +18,7 @@ import type { ColumnsType } from "antd/es/table";
 import { ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetchClient } from "@/lib/api/apiFetch.client";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 type AdminFinalSubmissionItem = {
   submission_id: number;
@@ -147,6 +148,14 @@ async function getTeamFinalSubmissions(contestId: number, teamId: number) {
 }
 
 export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
+  const teamPagination = useUrlPagination({
+    pageParam: "finalTeamPage",
+    pageSizeParam: "finalTeamPageSize",
+  });
+  const historyPagination = useUrlPagination({
+    pageParam: "finalHistoryPage",
+    pageSizeParam: "finalHistoryPageSize",
+  });
   const [rows, setRows] = useState<AdminFinalTeamSubmissionStatus[]>([]);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
@@ -353,7 +362,13 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
         loading={loading}
         columns={columns}
         dataSource={filteredRows}
-        pagination={{ pageSize: 10, showSizeChanger: true }}
+        pagination={{
+          current: teamPagination.page,
+          pageSize: teamPagination.pageSize,
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 50],
+          onChange: teamPagination.setPagination,
+        }}
         onRow={(record) => ({
           style: { cursor: "pointer" },
           onClick: () => void openTeamHistory(record),
@@ -389,7 +404,13 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
                 loading={historyLoading}
                 columns={submissionColumns}
                 dataSource={teamSubmissions?.submissions ?? []}
-                pagination={{ pageSize: 10, showSizeChanger: true }}
+                pagination={{
+                  current: historyPagination.page,
+                  pageSize: historyPagination.pageSize,
+                  showSizeChanger: true,
+                  pageSizeOptions: [10, 20, 50],
+                  onChange: historyPagination.setPagination,
+                }}
                 scroll={{ x: 1080 }}
                 expandable={{
                   expandedRowRender: (submission) => (

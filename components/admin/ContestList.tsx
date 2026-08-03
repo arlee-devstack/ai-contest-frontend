@@ -27,6 +27,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import ContestForm from "@/components/admin/ContestForm";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 type Row = AdminContestRow;
 
@@ -36,12 +37,8 @@ export default function ContestList() {
   const [createOpen, setCreateOpen] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [summaryRows, setSummaryRows] = useState<Row[]>([]);
-  const [pagination, setPagination] = useState<TablePaginationConfig>({
-    current: 1,
-    pageSize: 10,
-    total: 0,
-    showSizeChanger: true,
-  });
+  const [total, setTotal] = useState(0);
+  const { page, pageSize, setPagination } = useUrlPagination();
 
   const router = useRouter();
 
@@ -54,7 +51,7 @@ export default function ContestList() {
     onSuccess: () => {
       message.success("경진대회를 생성했습니다.");
       setCreateOpen(false);
-      void fetchData({ current: 1 });
+      void fetchData({ current: page });
       void fetchSummary();
     },
     onError: (error) => {
@@ -95,18 +92,18 @@ export default function ContestList() {
   );
 
   const fetchData = async (next?: Partial<TablePaginationConfig>) => {
-    const current = next?.current ?? pagination.current ?? 1;
-    const pageSize = next?.pageSize ?? pagination.pageSize ?? 10;
+    const current = next?.current ?? page;
+    const nextPageSize = next?.pageSize ?? pageSize;
 
     setLoading(true);
     try {
       const res = await listAdminContests({
         q: q || undefined,
         page: current,
-        pageSize,
+        pageSize: nextPageSize,
       });
       setRows(res.items);
-      setPagination((p) => ({ ...p, current, pageSize, total: res.total }));
+      setTotal(res.total);
     } finally {
       setLoading(false);
     }
@@ -121,12 +118,15 @@ export default function ContestList() {
   };
 
   useEffect(() => {
-    fetchData({ current: 1 });
+    fetchData({ current: page, pageSize });
     void fetchSummary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onSearch = () => fetchData({ current: 1 });
+  const onSearch = () => {
+    setPagination(1, pageSize);
+    void fetchData({ current: 1, pageSize });
+  };
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
@@ -193,8 +193,17 @@ export default function ContestList() {
           loading={loading}
           columns={columns}
           dataSource={rows}
-          pagination={pagination}
-          onChange={(p) => fetchData(p)}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50],
+          }}
+          onChange={(p) => {
+            setPagination(p.current ?? 1, p.pageSize ?? pageSize);
+            void fetchData(p);
+          }}
           onRow={(record) => ({
             onClick: () => router.push(`/admin/contests/${record.id}`),
           })}

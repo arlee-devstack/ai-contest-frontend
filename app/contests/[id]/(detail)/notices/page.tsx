@@ -5,6 +5,7 @@ import { Card, Empty, Input, List, Pagination, Space, Spin, Typography } from "a
 import { useParams, useRouter } from "next/navigation";
 import { usePublicNoticeList } from "@/lib/queries/usePublicNoticeList";
 import { useContest } from "@/lib/queries/useContest";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -16,8 +17,7 @@ export default function ContestNoticesPage() {
   const { data: contest } = useContest(contestId);
   const [searchInput, setSearchInput] = useState("");
   const [searchKeyword, setSearchKeyword] = useState("");
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
+  const { page, pageSize, setPagination, resetPage } = useUrlPagination();
 
   const queryParams = useMemo(
     () => ({
@@ -26,7 +26,7 @@ export default function ContestNoticesPage() {
       page_size: pageSize,
       search: searchKeyword,
     }),
-    [contestId, page, searchKeyword]
+    [contestId, page, pageSize, searchKeyword]
   );
 
   const { data, isLoading, isFetching } = usePublicNoticeList(queryParams);
@@ -48,7 +48,7 @@ export default function ContestNoticesPage() {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           onSearch={(value) => {
-            setPage(1);
+            resetPage();
             setSearchKeyword(value.trim());
           }}
           enterButton="검색"
@@ -86,8 +86,9 @@ export default function ContestNoticesPage() {
                 current={page}
                 pageSize={pageSize}
                 total={data?.total ?? 0}
-                onChange={setPage}
-                showSizeChanger={false}
+                onChange={setPagination}
+                showSizeChanger
+                pageSizeOptions={[10, 20, 50]}
               />
             </div>
           </>

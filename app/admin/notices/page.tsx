@@ -8,15 +8,15 @@ import NoticeListTable from "@/components/admin/notices/NoticeListTable";
 import { deleteNotice } from "@/lib/api/notice.client";
 import { useNoticeList } from "@/lib/queries/useNoticeList";
 import { listAdminContests } from "@/lib/api/admin.client";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 export default function NoticeListPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { message } = App.useApp();
-  const [page, setPage] = useState(1);
+  const { page, pageSize, setPagination, resetPage } = useUrlPagination();
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
-  const pageSize = 10;
   const { data, isLoading } = useNoticeList({
     page,
     page_size: pageSize,
@@ -68,13 +68,13 @@ export default function NoticeListPage() {
         pageSize={pageSize}
         onKeywordChange={(value) => {
           setKeyword(value.trim());
-          setPage(1);
+          resetPage();
         }}
         onStatusFilterChange={(value) => {
           setStatusFilter(value);
-          setPage(1);
+          resetPage();
         }}
-        onPageChange={setPage}
+        onPageChange={setPagination}
         onCreate={() => router.push("/admin/notices/new")}
         onEdit={(notice) => router.push(`/admin/notices/${notice.id}/edit`)}
         onDelete={(notice) => deleteMutation.mutate(Number(notice.id))}

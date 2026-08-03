@@ -24,6 +24,7 @@ import { LoginRequired } from "@/components/auth/RouteGuards";
 import { useAuth } from "@/lib/useAuth";
 import { useMyContests, useMyQna } from "@/lib/queries/useMyPage";
 import type { MyContestItem, MyQnaItem } from "@/lib/api/mypage.client";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 const { Title, Text } = Typography;
 
@@ -103,6 +104,16 @@ function renderFinalScore(scores: MyContestItem["scores"]) {
 }
 
 export default function MyPage() {
+  const contestPagination = useUrlPagination({
+    defaultPageSize: 5,
+    pageParam: "contestPage",
+    pageSizeParam: "contestPageSize",
+  });
+  const qnaPagination = useUrlPagination({
+    defaultPageSize: 5,
+    pageParam: "qnaPage",
+    pageSizeParam: "qnaPageSize",
+  });
   const { me } = useAuth();
   const { data: contests, isLoading: contestsLoading, isError: contestsError } =
     useMyContests();
@@ -302,7 +313,13 @@ export default function MyPage() {
                 dataSource={contests ?? []}
                 loading={contestsLoading}
                 scroll={{ x: 1050 }}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
+                pagination={{
+                  current: contestPagination.page,
+                  pageSize: contestPagination.pageSize,
+                  showSizeChanger: true,
+                  pageSizeOptions: [5, 10, 20],
+                  onChange: contestPagination.setPagination,
+                }}
                 locale={{ emptyText: <Empty description="참가한 경진대회가 없습니다." /> }}
               />
             )}
@@ -325,7 +342,13 @@ export default function MyPage() {
                 columns={qnaColumns}
                 dataSource={qnaItems ?? []}
                 loading={qnaLoading}
-                pagination={{ pageSize: 5, showSizeChanger: false }}
+                pagination={{
+                  current: qnaPagination.page,
+                  pageSize: qnaPagination.pageSize,
+                  showSizeChanger: true,
+                  pageSizeOptions: [5, 10, 20],
+                  onChange: qnaPagination.setPagination,
+                }}
                 locale={{ emptyText: <Empty description="작성한 Q&A가 없습니다." /> }}
               />
             )}

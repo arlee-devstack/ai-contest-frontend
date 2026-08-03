@@ -38,6 +38,7 @@ import RichTextEditor from "@/components/editor/RichTextEditor";
 import { deleteAdminContest, updateAdminContest, uploadKubeflowSample, type ContestWritePayload } from "@/lib/api/admin.client";
 import { useContest } from "@/lib/queries/useContest";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 type Stage = "prelim" | "final";
 type StageFilter = "all" | Stage;
@@ -460,8 +461,10 @@ export default function ContestAdminDetail() {
     order?: ScoreSortOrder;
   }>({});
   const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const { page, pageSize, setPagination, resetPage } = useUrlPagination({
+    pageParam: "participantPage",
+    pageSizeParam: "participantPageSize",
+  });
 
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<ParticipantRow[]>([]);
@@ -575,14 +578,14 @@ export default function ContestAdminDetail() {
       setFinalTotal(data.final_total ?? data.items.filter((item) => item.stage === "final").length);
       setMaxParticipants(data.max_participants ?? null);
       setFinalTeamLimit(data.final_team_limit ?? null);
-      if (opts?.resetPage) setPage(1);
+      if (opts?.resetPage) resetPage();
       setSelectedTeamIds([]);
     } catch (error: unknown) {
       message.error(getErrorMessage(error, "목록 로드 실패"));
     } finally {
       setLoading(false);
     }
-  }, [contestId, page, pageSize, q, scoreSort.field, scoreSort.order, stage, message]);
+  }, [contestId, page, pageSize, q, scoreSort.field, scoreSort.order, stage, message, resetPage]);
 
   // stage 바뀌면 1페이지로 다시 로드
   useEffect(() => {
@@ -924,7 +927,7 @@ export default function ContestAdminDetail() {
                       onChange={(v) => {
                         setStage(v as StageFilter);
                         setScoreSort({});
-                        setPage(1);
+                        setPagination(1, pageSize);
                       }}
                       options={[
                         { label: `전체 ${total}`, value: "all" },
@@ -941,7 +944,7 @@ export default function ContestAdminDetail() {
                           : "default"
                       }
                       onChange={(value) => {
-                        setPage(1);
+                        setPagination(1, pageSize);
                         if (value === "default") {
                           setScoreSort({});
                           return;
@@ -1067,7 +1070,7 @@ export default function ContestAdminDetail() {
                           : undefined;
                       const order = currentSorter?.order as SortOrder;
 
-                      setPage(1);
+                      setPagination(1, pageSize);
                       setScoreSort({
                         field,
                         order:
@@ -1096,8 +1099,7 @@ export default function ContestAdminDetail() {
                       total,
                       showSizeChanger: true,
                       onChange: (p, ps) => {
-                        setPage(p);
-                        setPageSize(ps);
+                        setPagination(p, ps);
                       },
                     }}
                   />

@@ -41,7 +41,7 @@ type Props = {
   pageSize?: number;
   onKeywordChange?: (keyword: string) => void;
   onStatusFilterChange?: (status: "all" | "published" | "draft") => void;
-  onPageChange?: (page: number) => void;
+  onPageChange?: (page: number, pageSize: number) => void;
 };
 
 export default function NoticeListTable({
@@ -221,10 +221,14 @@ export default function NoticeListTable({
           current: currentPage,
           pageSize,
           total,
-          showSizeChanger: false,
+          showSizeChanger: true,
+          pageSizeOptions: [10, 20, 50],
         }}
         onChange={(pagination) => {
-          onPageChange?.(pagination.current ?? 1);
+          onPageChange?.(
+            pagination.current ?? 1,
+            pagination.pageSize ?? pageSize
+          );
         }}
         tableLayout="fixed"
       />

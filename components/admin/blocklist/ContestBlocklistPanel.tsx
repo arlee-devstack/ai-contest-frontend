@@ -14,6 +14,7 @@ import {
   type BlockMatchType,
 } from "@/lib/api/blocklist.client";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 type RuleScope = "contest" | "global";
 type RuleFilterScope = RuleScope | "all";
@@ -41,8 +42,11 @@ export default function ContestBlocklistPanel({
   const [form] = Form.useForm<RuleFormValues>();
   const [rules, setRules] = useState<BlockedParticipant[]>([]);
   const [ruleTotal, setRuleTotal] = useState(0);
-  const [rulePage, setRulePage] = useState(1);
-  const [ruleSize, setRuleSize] = useState(10);
+  const rulePagination = useUrlPagination({
+    pageParam: "blockRulePage",
+    pageSizeParam: "blockRulePageSize",
+  });
+  const { page: rulePage, pageSize: ruleSize } = rulePagination;
   const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
   const [ruleScope, setRuleScope] = useState<RuleFilterScope>("all");
@@ -52,8 +56,12 @@ export default function ContestBlocklistPanel({
   const [saving, setSaving] = useState(false);
   const [logs, setLogs] = useState<BlockedAttemptLog[]>([]);
   const [logTotal, setLogTotal] = useState(0);
-  const [logPage, setLogPage] = useState(1);
-  const [logSize, setLogSize] = useState(20);
+  const logPagination = useUrlPagination({
+    defaultPageSize: 20,
+    pageParam: "blockLogPage",
+    pageSizeParam: "blockLogPageSize",
+  });
+  const { page: logPage, pageSize: logSize } = logPagination;
   const [logLoading, setLogLoading] = useState(false);
   const [dateRange, setDateRange] = useState<[string | undefined, string | undefined] | null>(null);
 
@@ -148,7 +156,7 @@ export default function ContestBlocklistPanel({
         message.success("차단 규칙을 추가했습니다.");
       }
       setModalOpen(false);
-      setRulePage(1);
+      rulePagination.setPagination(1, ruleSize);
       await loadRules();
     } catch (error) {
       message.error(getApiErrorMessage(error, editing ? "차단 규칙 수정에 실패했습니다." : "차단 규칙 추가에 실패했습니다."));
@@ -231,13 +239,13 @@ export default function ContestBlocklistPanel({
                 <Input
                   allowClear prefix={<SearchOutlined />} placeholder="이메일 또는 사유 검색"
                   value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)}
-                  onPressEnter={() => { setRulePage(1); setSearch(searchDraft.trim()); }}
+                  onPressEnter={() => { rulePagination.setPagination(1, ruleSize); setSearch(searchDraft.trim()); }}
                   style={{ maxWidth: 360 }}
                 />
-                <Button onClick={() => { setRulePage(1); setSearch(searchDraft.trim()); }}>검색</Button>
+                <Button onClick={() => { rulePagination.setPagination(1, ruleSize); setSearch(searchDraft.trim()); }}>검색</Button>
                 <Select<RuleFilterScope>
                   value={ruleScope}
-                  onChange={(value) => { setRulePage(1); setRuleScope(value); }}
+                  onChange={(value) => { rulePagination.setPagination(1, ruleSize); setRuleScope(value); }}
                   style={{ width: 160 }}
                   options={[
                     { value: "all", label: "전체 규칙" },
@@ -253,7 +261,7 @@ export default function ContestBlocklistPanel({
                 pagination={{
                   current: rulePage, pageSize: ruleSize, total: ruleTotal, showSizeChanger: true,
                   showTotal: (total) => `총 ${total}개`,
-                  onChange: (page, size) => { setRulePage(page); setRuleSize(size); },
+                  onChange: rulePagination.setPagination,
                 }}
               />
             </Space>
@@ -267,7 +275,7 @@ export default function ContestBlocklistPanel({
                 <Typography.Text strong>기간</Typography.Text>
                 <DatePicker.RangePicker
                   onChange={(value) => {
-                    setLogPage(1);
+                    logPagination.setPagination(1, logSize);
                     setDateRange(value
                       ? [
                           value[0]?.startOf("day").toISOString(),
@@ -285,7 +293,7 @@ export default function ContestBlocklistPanel({
                 pagination={{
                   current: logPage, pageSize: logSize, total: logTotal, showSizeChanger: true,
                   showTotal: (total) => `총 ${total}건`,
-                  onChange: (page, size) => { setLogPage(page); setLogSize(size); },
+                  onChange: logPagination.setPagination,
                 }}
               />
             </Space>

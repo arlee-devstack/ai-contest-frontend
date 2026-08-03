@@ -5,6 +5,7 @@ import { Button, Input, Select, Space, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import type { QnaQuestionListItem, QnaStatus } from "@/lib/api/qna.client";
+import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -30,6 +31,7 @@ export default function QnaList({
 }: Props) {
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("ALL");
+  const { page, pageSize, setPagination, resetPage } = useUrlPagination();
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
@@ -113,14 +115,23 @@ export default function QnaList({
             <Search
               allowClear
               placeholder="제목으로 검색"
-              onSearch={setKeyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onSearch={(value) => {
+                setKeyword(value);
+                resetPage();
+              }}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                resetPage();
+              }}
               style={{ width: 320 }}
             />
 
             <Select<FilterStatus>
               value={statusFilter}
-              onChange={setStatusFilter}
+              onChange={(value) => {
+                setStatusFilter(value);
+                resetPage();
+              }}
               style={{ width: 150 }}
               options={[
                 { label: "전체 상태", value: "ALL" },
@@ -143,8 +154,11 @@ export default function QnaList({
           dataSource={filteredItems}
           locale={{ emptyText: "질문이 없습니다." }}
           pagination={{
-            pageSize: 10,
-            showSizeChanger: false,
+            current: page,
+            pageSize,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50],
+            onChange: setPagination,
           }}
           onRow={(record) => ({
             onClick: () => onClickRow?.(record),
