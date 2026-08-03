@@ -196,10 +196,12 @@ function PrelimQuizSecurityLayer({ enabled }: { enabled: boolean }) {
     >
       <Space orientation="vertical" size={8}>
         <Text style={{ color: "#fff", fontSize: 22, fontWeight: 700 }}>
-          화면 보호 중
+          퀴즈 화면을 벗어났습니다
         </Text>
         <Text style={{ color: "rgba(255, 255, 255, 0.82)" }}>
-          퀴즈 화면을 다시 활성화하면 계속 진행됩니다.
+          퀴즈를 계속하려면 화면으로 돌아가 주세요.
+          <br />
+          화면을 벗어난 동안에도 응시 시간은 계속 차감됩니다.
         </Text>
       </Space>
     </div>
