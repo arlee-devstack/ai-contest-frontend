@@ -22,8 +22,10 @@ import { useContest } from "@/lib/queries/useContest";
 import { PERIOD_UNAVAILABLE_MESSAGE } from "@/lib/contestPhases";
 import { useContestPhases } from "@/lib/hooks/useContestPhases";
 import { useAuth } from "@/lib/useAuth";
+import { useParticipation } from "@/lib/queries/useParticipation";
 import { isPeriodError } from "@/lib/api/errors";
 import PeriodBlockedState from "@/components/errors/PeriodBlockedState";
+import ErrorState from "@/components/errors/ErrorState";
 
 const { Title, Text } = Typography;
 
@@ -45,6 +47,9 @@ export default function ContestLeaderboardPage() {
   const phases = useContestPhases(contest);
   const { role } = useAuth();
   const isAdmin = role === "ADMIN";
+  const { data: participation, isLoading: participationLoading } =
+    useParticipation(isAdmin ? undefined : contestId);
+  const isFinalist = participation?.participating === true && participation.role === "FINALIST";
   const activeStage: StageTab =
     contest?.hasPreliminary === false && stage === "PRELIM" ? "FINAL" : stage;
   const canViewFinalScores = isAdmin || phases.canViewFinalPrivateLeaderboard;
@@ -55,6 +60,7 @@ export default function ContestLeaderboardPage() {
   const isFinal = activeStage === "FINAL";
   const canFetchFinalLeaderboard =
     isFinal &&
+    (isAdmin || isFinalist) &&
     (isAdmin || phases.canViewFinalPublicLeaderboard) &&
     (activeScope === "PUBLIC" || canViewFinalScores);
 
@@ -105,6 +111,22 @@ export default function ContestLeaderboardPage() {
       : []),
   ];
 
+  if (!isAdmin && participationLoading) {
+    return <Skeleton active paragraph={{ rows: 6 }} />;
+  }
+
+  if (!isAdmin && isFinal && !isFinalist) {
+    return (
+      <ErrorState
+        status="403"
+        title="본선 리더보드 접근 권한이 없습니다"
+        description="본선 진출자로 등록된 참가자만 본선 리더보드를 확인할 수 있어요."
+        primaryHref={`/contests/${contestId}`}
+        primaryLabel="대회 개요"
+      />
+    );
+  }
+
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
       <Card>
@@ -147,7 +169,9 @@ export default function ContestLeaderboardPage() {
               {
                 key: "FINAL",
                 label: "본선",
-                disabled: !isAdmin && !phases.canViewFinalPublicLeaderboard,
+                disabled:
+                  !isAdmin &&
+                  (!isFinalist || !phases.canViewFinalPublicLeaderboard),
               },
             ]}
           />
