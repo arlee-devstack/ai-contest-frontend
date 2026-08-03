@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   Alert,
@@ -103,7 +104,7 @@ function renderFinalScore(scores: MyContestItem["scores"]) {
   );
 }
 
-export default function MyPage() {
+function MyPageContent() {
   const contestPagination = useUrlPagination({
     defaultPageSize: 5,
     pageParam: "contestPage",
@@ -356,5 +357,13 @@ export default function MyPage() {
         </Card>
       </Space>
     </LoginRequired>
+  );
+}
+
+export default function MyPage() {
+  return (
+    <Suspense fallback={<Card loading style={{ minHeight: 240 }} />}>
+      <MyPageContent />
+    </Suspense>
   );
 }
