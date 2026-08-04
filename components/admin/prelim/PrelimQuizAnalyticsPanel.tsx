@@ -179,10 +179,6 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
   }, [loadAnalytics]);
 
   useEffect(() => {
-    setSubmissionPagination(1, submissionPageSize);
-  }, [selectedKind, setSubmissionPagination, submissionPageSize]);
-
-  useEffect(() => {
     setSelectedSubmission(null);
     setSubmissionToDelete(null);
   }, [selectedKind]);
@@ -377,7 +373,12 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
             <Segmented
               value={selectedKind}
               disabled={submissionToDelete !== null || deletingSubmissionId !== null}
-              onChange={(value) => setSelectedKind(value as PrelimQuizKind)}
+              onChange={(value) => {
+                const nextKind = value as PrelimQuizKind;
+                if (nextKind === selectedKind) return;
+                setSubmissionPagination(1, submissionPageSize);
+                setSelectedKind(nextKind);
+              }}
               options={availableKinds.map((kind) => ({ label: KIND_LABEL[kind], value: kind }))}
             />
 
