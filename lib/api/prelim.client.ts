@@ -1,6 +1,6 @@
 "use client";
 
-import { apiFetchClient } from "./apiFetch.client";
+import { ApiError, apiFetchClient, apiFetchRawClient } from "./apiFetch.client";
 import {
   DEFAULT_PRELIM_QUESTION_POINTS,
   DEFAULT_PRELIM_QUIZ_DURATION_SECONDS,
@@ -13,6 +13,98 @@ import {
 } from "@/components/admin/prelim/types";
 
 const BASE = "/api/proxy/admin/contests";
+
+export type PrelimQuizCsvType = "student-answers" | "correct-answers";
+
+const PRELIM_QUIZ_CSV_FALLBACK_FILENAMES: Record<PrelimQuizCsvType, string> = {
+  "student-answers": "student_answers.csv",
+  "correct-answers": "correct_answers.csv",
+};
+
+function getContentDispositionFilename(disposition: string | null) {
+  if (!disposition) return null;
+
+  const encodedMatch = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      // 잘못 인코딩된 filename*은 일반 filename 또는 기본 파일명으로 대체한다.
+    }
+  }
+
+  return disposition.match(/filename\s*=\s*"([^"]+)"/i)?.[1]
+    ?? disposition.match(/filename\s*=\s*([^;]+)/i)?.[1]?.trim()
+    ?? null;
+}
+
+export async function downloadPrelimQuizCsv(
+  contestId: number,
+  quizId: number,
+  type: PrelimQuizCsvType
+) {
+  const response = await apiFetchRawClient(
+    `${BASE}/${contestId}/prelim-quizzes/${quizId}/exports/${type}.csv`,
+    { method: "GET", logoutOnUnauthorized: false }
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+    throw new ApiError(response.status, payload);
+  }
+
+  const blob = await response.blob();
+  const filename =
+    getContentDispositionFilename(response.headers.get("content-disposition"))
+    || PRELIM_QUIZ_CSV_FALLBACK_FILENAMES[type];
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  try {
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
+  }
+}
+
+export async function downloadPrelimScoresExcel(contestId: number) {
+  const response = await apiFetchRawClient(
+    `${BASE}/${contestId}/exports/prelim-scores.xlsx`,
+    { method: "GET", logoutOnUnauthorized: false }
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+    throw new ApiError(response.status, payload);
+  }
+
+  const blob = await response.blob();
+  const filename =
+    getContentDispositionFilename(response.headers.get("content-disposition"))
+    || "prelim-scores.xlsx";
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  try {
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
+  }
+}
 
 function withQuestionDefaults<T extends { points?: number | null }>(question: T) {
   return {

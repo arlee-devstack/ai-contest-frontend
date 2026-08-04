@@ -1196,21 +1196,6 @@ export default function ContestAdminDetail() {
                     label: "예선",
                     children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      loading={downloadingExport === "prelim-scores.xlsx"}
-                      disabled={downloadingExport !== null}
-                      onClick={() =>
-                        void handleDownloadExport(
-                          "prelim-scores.xlsx",
-                          "예선 점수"
-                        )
-                      }
-                    >
-                      예선 점수 Excel
-                    </Button>
-                  </div>
                   <Card title="예선 안내 / 레이블링 설정" style={{ borderRadius: 12 }}>
                     <Form<PrelimSettingsFormValues>
                       form={prelimSettingsForm}

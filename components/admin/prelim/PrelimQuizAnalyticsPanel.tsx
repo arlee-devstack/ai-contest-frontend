@@ -18,13 +18,17 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { ReloadOutlined } from "@ant-design/icons";
+import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Column } from "@ant-design/charts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   deletePrelimQuizSubmission,
+  downloadPrelimQuizCsv,
+  downloadPrelimScoresExcel,
   getPrelimQuizAnalytics,
+  type PrelimQuizCsvType,
 } from "@/lib/api/prelim.client";
+import { ApiError } from "@/lib/api/apiFetch.client";
 import { getApiErrorMessage, showApiError } from "@/lib/api/errors";
 import { useUrlPagination } from "@/lib/hooks/useUrlPagination";
 import {
@@ -48,6 +52,8 @@ const KIND_LABEL: Record<PrelimQuizKind, string> = {
   AI: "AI 퀴즈",
   AEROSPACE: "천문우주 퀴즈",
 };
+
+type PrelimDownloadType = PrelimQuizCsvType | "prelim-scores";
 
 function formatPercent(value: number | null | undefined) {
   return Math.round((value ?? 0) * 1000) / 10;
@@ -88,6 +94,8 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
   const [selectedKind, setSelectedKind] = useState<PrelimQuizKind>("AI");
   const [analytics, setAnalytics] = useState<PrelimQuizAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
+  const [downloadingType, setDownloadingType] =
+    useState<PrelimDownloadType | null>(null);
   const [selectedSubmission, setSelectedSubmission] =
     useState<PrelimQuizAnalyticsSubmission | null>(null);
   const [submissionToDelete, setSubmissionToDelete] =
@@ -228,6 +236,41 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
     }
   };
 
+  const handleDownloadCsv = async (type: PrelimQuizCsvType) => {
+    if (!selectedQuiz?.id || downloadingType !== null) return;
+
+    setDownloadingType(type);
+    try {
+      await downloadPrelimQuizCsv(contestId, selectedQuiz.id, type);
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : undefined;
+      const errorMessage =
+        status === 401
+          ? "로그인이 만료되었습니다. 다시 로그인해 주세요."
+          : status === 403
+            ? "관리자 권한이 없습니다."
+            : status === 404
+              ? "대회 또는 퀴즈를 찾을 수 없습니다."
+              : "CSV 파일을 다운로드하지 못했습니다.";
+      message.error(errorMessage);
+    } finally {
+      setDownloadingType(null);
+    }
+  };
+
+  const handleDownloadPrelimScores = async () => {
+    if (downloadingType !== null) return;
+
+    setDownloadingType("prelim-scores");
+    try {
+      await downloadPrelimScoresExcel(contestId);
+    } catch {
+      message.error("예선 점수 Excel을 다운로드하지 못했습니다.");
+    } finally {
+      setDownloadingType(null);
+    }
+  };
+
   const getChoiceOrderText = useCallback(
     (questionId: number, choiceIds: number[]) => {
       if (choiceIds.length === 0) return "미응답";
@@ -322,12 +365,49 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
         <Empty description="생성된 예선 퀴즈가 없습니다." />
       ) : (
         <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-          <Segmented
-            value={selectedKind}
-            disabled={submissionToDelete !== null || deletingSubmissionId !== null}
-            onChange={(value) => setSelectedKind(value as PrelimQuizKind)}
-            options={availableKinds.map((kind) => ({ label: KIND_LABEL[kind], value: kind }))}
-          />
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <Segmented
+              value={selectedKind}
+              disabled={submissionToDelete !== null || deletingSubmissionId !== null}
+              onChange={(value) => setSelectedKind(value as PrelimQuizKind)}
+              options={availableKinds.map((kind) => ({ label: KIND_LABEL[kind], value: kind }))}
+            />
+
+            <Space wrap>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={downloadingType === "student-answers"}
+                disabled={!selectedQuiz?.id || downloadingType !== null}
+                onClick={() => void handleDownloadCsv("student-answers")}
+              >
+                학생 답안 CSV 다운로드
+              </Button>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={downloadingType === "correct-answers"}
+                disabled={!selectedQuiz?.id || downloadingType !== null}
+                onClick={() => void handleDownloadCsv("correct-answers")}
+              >
+                실제 정답 CSV 다운로드
+              </Button>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={downloadingType === "prelim-scores"}
+                disabled={downloadingType !== null}
+                onClick={() => void handleDownloadPrelimScores()}
+              >
+                예선 점수 Excel
+              </Button>
+            </Space>
+          </div>
 
           {!analytics ? (
             <Alert type="info" showIcon message="선택한 퀴즈의 제출 통계를 불러오는 중입니다." />
