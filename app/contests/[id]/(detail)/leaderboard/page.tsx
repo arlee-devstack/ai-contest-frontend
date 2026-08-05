@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Alert,
@@ -26,6 +26,7 @@ import { useParticipation } from "@/lib/queries/useParticipation";
 import { isPeriodError } from "@/lib/api/errors";
 import PeriodBlockedState from "@/components/errors/PeriodBlockedState";
 import ErrorState from "@/components/errors/ErrorState";
+import { rankFinalLeaderboardByScore } from "@/components/contest/finalLeaderboard.utils";
 
 const { Title, Text } = Typography;
 
@@ -69,6 +70,10 @@ export default function ContestLeaderboardPage() {
     scope: activeScope,
     enabled: canFetchFinalLeaderboard,
   });
+  const rankedItems = useMemo(
+    () => rankFinalLeaderboardByScore(data?.items ?? [], activeScope),
+    [activeScope, data?.items]
+  );
 
   const columns: ColumnsType<LeaderboardEntry> = [
     {
@@ -231,7 +236,7 @@ export default function ContestLeaderboardPage() {
                       (error as Error)?.message ?? "잠시 후 다시 시도해주세요."
                     }
                   />
-                ) : !data || data.items.length === 0 ? (
+                ) : rankedItems.length === 0 ? (
                   <Empty description="표시할 본선 리더보드가 없습니다." />
                 ) : (
                   <Table<LeaderboardEntry>
@@ -239,7 +244,7 @@ export default function ContestLeaderboardPage() {
                       `${record.contest_id}-${record.team_id}-${record.final_leaderboard_id ?? record.private_leaderboard_id ?? record.public_leaderboard_id ?? record.leaderboard_id ?? record.rank}`
                     }
                     columns={columns}
-                    dataSource={data.items}
+                    dataSource={rankedItems}
                     pagination={false}
                   />
                 )}

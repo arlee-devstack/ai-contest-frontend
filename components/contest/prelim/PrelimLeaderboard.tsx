@@ -7,7 +7,10 @@ import { usePrelimLeaderboard } from "@/lib/queries/usePrelimLeaderboard";
 import type { PrelimLeaderboardResponse } from "@/lib/api/prelimLeaderboard.client";
 import PrelimLeaderboardTable from "./PrelimLeaderboardTable";
 import PrelimMyTeamCard from "./PrelimMyTeamCard";
-import { mergePrelimLeaderboards } from "./prelimLeaderboard.utils";
+import {
+  applyScoreTiedRanks,
+  mergePrelimLeaderboards,
+} from "./prelimLeaderboard.utils";
 
 const { Title, Text } = Typography;
 
@@ -26,7 +29,7 @@ function normalizeLeaderboardData(
   const hasPreliminaryLabeling =
     data.has_preliminary_labeling ?? Boolean(data.leaderboards?.LABELING);
 
-  return {
+  return applyScoreTiedRanks({
     contest_id: Number(data.contest_id ?? 0),
     has_preliminary_labeling: hasPreliminaryLabeling,
     leaderboards: {
@@ -36,7 +39,7 @@ function normalizeLeaderboardData(
       TOTAL: data.leaderboards?.TOTAL ?? [],
     },
     my_team: data.my_team ?? null,
-  };
+  });
 }
 
 export default function PrelimLeaderboard({

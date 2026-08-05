@@ -32,6 +32,69 @@ function indexByTeamId(items: PrelimLeaderboardEntry[]) {
   return new Map(items.map((item) => [item.team_id, item]));
 }
 
+export function rankPrelimLeaderboardByScore(
+  items: PrelimLeaderboardEntry[]
+): PrelimLeaderboardEntry[] {
+  let previousScore: number | undefined;
+  let currentRank = 0;
+
+  return [...items]
+    .sort((a, b) => b.score - a.score)
+    .map((item, index) => {
+      if (previousScore === undefined || item.score !== previousScore) {
+        currentRank = index + 1;
+        previousScore = item.score;
+      }
+
+      return { ...item, rank: currentRank };
+    });
+}
+
+export function applyScoreTiedRanks(
+  data: PrelimLeaderboardResponse
+): PrelimLeaderboardResponse {
+  const rankedAI = rankPrelimLeaderboardByScore(data.leaderboards.AI ?? []);
+  const rankedSpace = rankPrelimLeaderboardByScore(data.leaderboards.SPACE ?? []);
+  const rankedLabeling = rankPrelimLeaderboardByScore(
+    data.leaderboards.LABELING ?? []
+  );
+  const rankedTotal = rankPrelimLeaderboardByScore(data.leaderboards.TOTAL ?? []);
+  const rankedByCategory = {
+    AI: indexByTeamId(rankedAI),
+    SPACE: indexByTeamId(rankedSpace),
+    LABELING: indexByTeamId(rankedLabeling),
+    TOTAL: indexByTeamId(rankedTotal),
+  };
+  const myTeam = data.my_team
+    ? {
+        ...data.my_team,
+        AI: data.my_team.AI
+          ? { ...data.my_team.AI, rank: rankedByCategory.AI.get(data.my_team.team_id)?.rank ?? data.my_team.AI.rank }
+          : null,
+        SPACE: data.my_team.SPACE
+          ? { ...data.my_team.SPACE, rank: rankedByCategory.SPACE.get(data.my_team.team_id)?.rank ?? data.my_team.SPACE.rank }
+          : null,
+        LABELING: data.my_team.LABELING
+          ? { ...data.my_team.LABELING, rank: rankedByCategory.LABELING.get(data.my_team.team_id)?.rank ?? data.my_team.LABELING.rank }
+          : data.my_team.LABELING,
+        TOTAL: data.my_team.TOTAL
+          ? { ...data.my_team.TOTAL, rank: rankedByCategory.TOTAL.get(data.my_team.team_id)?.rank ?? data.my_team.TOTAL.rank }
+          : null,
+      }
+    : null;
+
+  return {
+    ...data,
+    leaderboards: {
+      AI: rankedAI,
+      SPACE: rankedSpace,
+      ...(data.has_preliminary_labeling ? { LABELING: rankedLabeling } : {}),
+      TOTAL: rankedTotal,
+    },
+    my_team: myTeam,
+  };
+}
+
 export function mergePrelimLeaderboards(
   data: PrelimLeaderboardResponse | null
 ): PrelimLeaderboardMergedRow[] {
