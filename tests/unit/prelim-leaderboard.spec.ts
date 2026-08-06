@@ -32,3 +32,22 @@ test("점수가 같은 팀에 같은 순위를 부여한다", () => {
     [4, 4],
   ]);
 });
+
+test("총점이 같으면 천문우주퀴즈 점수가 높은 팀을 위로 정렬한다", () => {
+  const tieBreakScoreByTeamId = new Map([
+    [3, 90],
+    [2, 60],
+  ]);
+
+  const ranked = rankPrelimLeaderboardByScore(
+    [entry(3, 80), entry(1, 100), entry(4, 70), entry(2, 80)],
+    tieBreakScoreByTeamId
+  );
+
+  expect(ranked.map(({ team_id, rank }) => [team_id, rank])).toEqual([
+    [1, 1],
+    [3, 2],
+    [2, 2],
+    [4, 4],
+  ]);
+});

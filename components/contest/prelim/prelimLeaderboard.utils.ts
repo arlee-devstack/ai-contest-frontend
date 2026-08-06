@@ -33,13 +33,24 @@ function indexByTeamId(items: PrelimLeaderboardEntry[]) {
 }
 
 export function rankPrelimLeaderboardByScore(
-  items: PrelimLeaderboardEntry[]
+  items: PrelimLeaderboardEntry[],
+  tieBreakScoreByTeamId?: Map<number, number>
 ): PrelimLeaderboardEntry[] {
   let previousScore: number | undefined;
   let currentRank = 0;
 
   return [...items]
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+
+      if (tieBreakScoreByTeamId) {
+        const bTie = tieBreakScoreByTeamId.get(b.team_id) ?? 0;
+        const aTie = tieBreakScoreByTeamId.get(a.team_id) ?? 0;
+        if (bTie !== aTie) return bTie - aTie;
+      }
+
+      return 0;
+    })
     .map((item, index) => {
       if (previousScore === undefined || item.score !== previousScore) {
         currentRank = index + 1;
@@ -58,7 +69,13 @@ export function applyScoreTiedRanks(
   const rankedLabeling = rankPrelimLeaderboardByScore(
     data.leaderboards.LABELING ?? []
   );
-  const rankedTotal = rankPrelimLeaderboardByScore(data.leaderboards.TOTAL ?? []);
+  const spaceScoreByTeamId = new Map(
+    (data.leaderboards.SPACE ?? []).map((item) => [item.team_id, item.score])
+  );
+  const rankedTotal = rankPrelimLeaderboardByScore(
+    data.leaderboards.TOTAL ?? [],
+    spaceScoreByTeamId
+  );
   const rankedByCategory = {
     AI: indexByTeamId(rankedAI),
     SPACE: indexByTeamId(rankedSpace),
