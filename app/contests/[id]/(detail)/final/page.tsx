@@ -7,6 +7,7 @@ import { useParticipation } from "@/lib/queries/useParticipation";
 import { useContest } from "@/lib/queries/useContest";
 import { useSubmissionHistory } from "@/lib/queries/useSubmissionHistory";
 import FinalHeaderCard from "@/components/contest/final/FinalHeaderCard";
+import FinalGuideTab from "@/components/contest/final/FinalGuideTab";
 import FinalPipelineTab from "@/components/contest/final/FinalPipelineTab";
 import FinalNotebookTab from "@/components/contest/final/FinalNotebookTab";
 import FinalSubmitTab from "@/components/contest/final/FinalSubmitTab";
@@ -70,8 +71,19 @@ export default function FinalPage() {
       <Card>
         <Tabs
           key={contest?.usesKubeflow ? "with-kubeflow" : "without-kubeflow"}
-          defaultActiveKey={contest?.usesKubeflow ? "pipeline" : "notebook"}
+          defaultActiveKey="guide"
           items={[
+            {
+              key: "guide",
+              label: "본선 안내",
+              children: (
+                <FinalGuideTab
+                  dailyLimit={dailyLimit}
+                  resetTime={resetTime}
+                  rulesHtml={contest?.finalRules}
+                />
+              ),
+            },
             ...(contest?.usesKubeflow ? [{
               key: "pipeline",
               label: "파이프라인",

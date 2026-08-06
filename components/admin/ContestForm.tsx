@@ -50,6 +50,7 @@ type ContestFormValues = {
   final_start_at?: Dayjs;
   final_end_at?: Dayjs;
   final_result_at?: Dayjs;
+  final_rules?: string;
   uses_kubeflow: boolean;
   submission_limit_count: number;
   submission_limit_reset_time?: Dayjs;
@@ -154,6 +155,7 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     final_start_at: dateValue(contest?.finalStartAt),
     final_end_at: dateValue(contest?.finalEndAt),
     final_result_at: dateValue(contest?.finalResultAt),
+    final_rules: contest?.finalRules ?? "",
     uses_kubeflow: contest?.usesKubeflow ?? false,
     submission_limit_count: contest?.submissionLimitCount ?? 5,
     submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
@@ -188,6 +190,7 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     final_start_at: toIso(values.final_start_at),
     final_end_at: toIso(values.final_end_at),
     final_result_at: toIso(values.final_result_at),
+    final_rules: values.final_rules?.trim() || null,
     uses_kubeflow: values.uses_kubeflow,
     is_active: values.is_active,
     submission_limit_count: values.submission_limit_count ?? 5,
@@ -218,6 +221,8 @@ export default function ContestForm({
     Form.useWatch("terms_content", form) ?? initialContest?.termsContent ?? "";
   const preliminaryRules =
     Form.useWatch("preliminary_rules", form) ?? initialContest?.preliminaryRules ?? "";
+  const finalRules =
+    Form.useWatch("final_rules", form) ?? initialContest?.finalRules ?? "";
   const hasPreliminary =
     Form.useWatch("has_preliminary", form) ?? initialContest?.hasPreliminary ?? true;
   const hasPreliminaryLabeling =
@@ -563,6 +568,16 @@ export default function ContestForm({
             />
           </Form.Item>
         </Space>
+
+        <Form.Item name="final_rules" label="본선 안내 / 규칙">
+          <RichTextEditor
+            value={finalRules}
+            onChange={(value) => {
+              form.setFieldValue("final_rules", value);
+            }}
+            minHeight={320}
+          />
+        </Form.Item>
 
         <Divider>본선 Kubeflow</Divider>
 

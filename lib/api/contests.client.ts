@@ -23,6 +23,7 @@ type ContestDetailApi = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  final_rules: string | null;
   uses_kubeflow: boolean;
   kubeflow_sample_file_url: string | null;
   kubeflow_sample_filename: string | null;
@@ -58,6 +59,7 @@ type ContestItemApi = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  final_rules: string | null;
   uses_kubeflow: boolean;
   kubeflow_sample_file_url: string | null;
   kubeflow_sample_filename: string | null;
@@ -93,6 +95,7 @@ export type ContestDetail = {
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
+  finalRules?: string;
   usesKubeflow: boolean;
   kubeflowSampleFileUrl?: string;
   kubeflowSampleFilename?: string;
@@ -129,6 +132,7 @@ export type ContestItem = {
   finalStartAt?: string;
   finalEndAt?: string;
   finalResultAt?: string;
+  finalRules?: string;
   usesKubeflow: boolean;
   kubeflowSampleFileUrl?: string;
   kubeflowSampleFilename?: string;
@@ -184,6 +188,7 @@ function mapContestDetail(api: ContestDetailApi): ContestDetail {
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,
+    finalRules: api.final_rules ?? undefined,
     usesKubeflow: api.uses_kubeflow ?? false,
     kubeflowSampleFileUrl: api.kubeflow_sample_file_url ?? undefined,
     kubeflowSampleFilename: api.kubeflow_sample_filename ?? undefined,
@@ -222,6 +227,7 @@ function mapContestItem(api: ContestItemApi): ContestItem {
     finalStartAt: api.final_start_at ?? undefined,
     finalEndAt: api.final_end_at ?? undefined,
     finalResultAt: api.final_result_at ?? undefined,
+    finalRules: api.final_rules ?? undefined,
     usesKubeflow: api.uses_kubeflow ?? false,
     kubeflowSampleFileUrl: api.kubeflow_sample_file_url ?? undefined,
     kubeflowSampleFilename: api.kubeflow_sample_filename ?? undefined,

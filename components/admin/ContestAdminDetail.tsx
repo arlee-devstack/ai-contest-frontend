@@ -71,6 +71,10 @@ type PrelimSettingsFormValues = {
   preliminary_labeling_url?: string;
 };
 
+type FinalSettingsFormValues = {
+  final_rules?: string;
+};
+
 type ParticipantRow = {
   team_id: number;
   team_name: string;
@@ -122,6 +126,7 @@ function contestToWritePayload(
     final_start_at: contest.finalStartAt ?? null,
     final_end_at: contest.finalEndAt ?? null,
     final_result_at: contest.finalResultAt ?? null,
+    final_rules: contest.finalRules ?? null,
     uses_kubeflow: contest.usesKubeflow,
     is_active: contest.isActive,
     submission_limit_count: contest.submissionLimitCount,
@@ -490,6 +495,8 @@ export default function ContestAdminDetail() {
     Form.useWatch("has_preliminary_labeling", prelimSettingsForm) ??
     contest?.hasPreliminaryLabeling ??
     Boolean(contest?.preliminaryLabelingUrl);
+  const [finalSettingsForm] = Form.useForm<FinalSettingsFormValues>();
+  const finalRulesDraft = Form.useWatch("final_rules", finalSettingsForm);
 
   const activeTab = getTab(searchParams.get("tab"));
   const [editOpen, setEditOpen] = useState(false);
@@ -592,7 +599,10 @@ export default function ContestAdminDetail() {
         contest.hasPreliminaryLabeling ?? Boolean(contest.preliminaryLabelingUrl),
       preliminary_labeling_url: contest.preliminaryLabelingUrl ?? "",
     });
-  }, [contest, prelimSettingsForm]);
+    finalSettingsForm.setFieldsValue({
+      final_rules: contest.finalRules ?? "",
+    });
+  }, [contest, prelimSettingsForm, finalSettingsForm]);
 
   const handlePrelimSettingsSubmit = (values: PrelimSettingsFormValues) => {
     if (!contest) return;
@@ -606,6 +616,16 @@ export default function ContestAdminDetail() {
         preliminary_labeling_url: hasPreliminaryLabeling
           ? values.preliminary_labeling_url?.trim() || null
           : null,
+      }),
+    });
+  };
+
+  const handleFinalSettingsSubmit = (values: FinalSettingsFormValues) => {
+    if (!contest) return;
+
+    updateMutation.mutate({
+      payload: contestToWritePayload(contest, {
+        final_rules: values.final_rules?.trim() || null,
       }),
     });
   };
@@ -1253,6 +1273,33 @@ export default function ContestAdminDetail() {
               label: "본선",
               children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <Card title="본선 안내 / 규칙 설정" style={{ borderRadius: 12 }}>
+                    <Form<FinalSettingsFormValues>
+                      form={finalSettingsForm}
+                      layout="vertical"
+                      onFinish={handleFinalSettingsSubmit}
+                    >
+                      <Form.Item name="final_rules" label="본선 안내 / 규칙">
+                        <RichTextEditor
+                          value={finalRulesDraft ?? contest?.finalRules ?? ""}
+                          onChange={(value) => {
+                            finalSettingsForm.setFieldValue("final_rules", value);
+                          }}
+                          minHeight={300}
+                        />
+                      </Form.Item>
+                      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                        <Button
+                          type="primary"
+                          htmlType="submit"
+                          loading={updateMutation.isPending}
+                          disabled={!contest}
+                        >
+                          본선 설정 저장
+                        </Button>
+                      </div>
+                    </Form>
+                  </Card>
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <Button
                       icon={<DownloadOutlined />}

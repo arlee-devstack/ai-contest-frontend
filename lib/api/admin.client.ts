@@ -41,6 +41,7 @@ export type ContestWritePayload = {
   final_start_at: string | null;
   final_end_at: string | null;
   final_result_at: string | null;
+  final_rules: string | null;
   uses_kubeflow?: boolean;
   start_at?: string | null;
   end_at?: string | null;
