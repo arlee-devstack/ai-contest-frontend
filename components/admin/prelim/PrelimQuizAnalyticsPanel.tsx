@@ -23,7 +23,7 @@ import { Column } from "@ant-design/charts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   deletePrelimQuizSubmission,
-  downloadPrelimQuizCsv,
+  downloadPrelimQuizExcel,
   downloadPrelimScoresExcel,
   getPrelimQuizAnalytics,
   type PrelimQuizCsvType,
@@ -232,12 +232,12 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
     }
   };
 
-  const handleDownloadCsv = async (type: PrelimQuizCsvType) => {
-    if (!selectedQuiz?.id || downloadingType !== null) return;
+  const handleDownloadExcel = async (type: PrelimQuizCsvType) => {
+    if (downloadingType !== null) return;
 
     setDownloadingType(type);
     try {
-      await downloadPrelimQuizCsv(contestId, selectedQuiz.id, type);
+      await downloadPrelimQuizExcel(contestId, type);
     } catch (error) {
       const status = error instanceof ApiError ? error.status : undefined;
       const errorMessage =
@@ -246,8 +246,8 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
           : status === 403
             ? "관리자 권한이 없습니다."
             : status === 404
-              ? "대회 또는 퀴즈를 찾을 수 없습니다."
-              : "CSV 파일을 다운로드하지 못했습니다.";
+              ? "대회를 찾을 수 없습니다."
+              : "Excel 파일을 다운로드하지 못했습니다.";
       message.error(errorMessage);
     } finally {
       setDownloadingType(null);
@@ -386,18 +386,18 @@ export default function PrelimQuizAnalyticsPanel({ contestId, quizzes }: Props) 
               <Button
                 icon={<DownloadOutlined />}
                 loading={downloadingType === "student-answers"}
-                disabled={!selectedQuiz?.id || downloadingType !== null}
-                onClick={() => void handleDownloadCsv("student-answers")}
+                disabled={downloadingType !== null}
+                onClick={() => void handleDownloadExcel("student-answers")}
               >
-                학생 답안 CSV 다운로드
+                학생 답안 다운로드
               </Button>
               <Button
                 icon={<DownloadOutlined />}
                 loading={downloadingType === "correct-answers"}
-                disabled={!selectedQuiz?.id || downloadingType !== null}
-                onClick={() => void handleDownloadCsv("correct-answers")}
+                disabled={downloadingType !== null}
+                onClick={() => void handleDownloadExcel("correct-answers")}
               >
-                실제 정답 CSV 다운로드
+                정답 다운로드
               </Button>
               <Button
                 icon={<DownloadOutlined />}

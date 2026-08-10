@@ -106,6 +106,41 @@ export async function downloadPrelimScoresExcel(contestId: number) {
   }
 }
 
+export async function downloadPrelimQuizExcel(
+  contestId: number,
+  type: PrelimQuizCsvType
+) {
+  const response = await apiFetchRawClient(
+    `${BASE}/${contestId}/prelim-quizzes/exports/${type}.xlsx`,
+    { method: "GET", logoutOnUnauthorized: false }
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+    throw new ApiError(response.status, payload);
+  }
+
+  const blob = await response.blob();
+  const filename =
+    getContentDispositionFilename(response.headers.get("content-disposition"))
+    || `${type}.xlsx`;
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  try {
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.URL.revokeObjectURL(url);
+  }
+}
+
 function withQuestionDefaults<T extends { points?: number | null }>(question: T) {
   return {
     ...question,
