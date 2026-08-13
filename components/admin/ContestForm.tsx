@@ -52,6 +52,7 @@ type ContestFormValues = {
   final_result_at?: Dayjs;
   final_rules?: string;
   uses_kubeflow: boolean;
+  higher_is_better: boolean;
   submission_limit_count: number;
   submission_limit_reset_time?: Dayjs;
   terms_title?: string;
@@ -157,6 +158,7 @@ function initialValues(contest?: ContestDetail): ContestFormValues {
     final_result_at: dateValue(contest?.finalResultAt),
     final_rules: contest?.finalRules ?? "",
     uses_kubeflow: contest?.usesKubeflow ?? false,
+    higher_is_better: contest?.higherIsBetter ?? true,
     submission_limit_count: contest?.submissionLimitCount ?? 5,
     submission_limit_reset_time: timeValue(contest?.submissionLimitResetTime),
     terms_title: contest?.termsTitle ?? "",
@@ -192,6 +194,7 @@ function toPayload(values: ContestFormValues): ContestWritePayload {
     final_result_at: toIso(values.final_result_at),
     final_rules: values.final_rules?.trim() || null,
     uses_kubeflow: values.uses_kubeflow,
+    higher_is_better: values.higher_is_better,
     is_active: values.is_active,
     submission_limit_count: values.submission_limit_count ?? 5,
     submission_limit_reset_time:
@@ -623,6 +626,17 @@ export default function ContestForm({
             </Upload.Dragger>
           </Form.Item>
         ) : null}
+
+        <Divider>채점 / 리더보드</Divider>
+
+        <Form.Item
+          name="higher_is_better"
+          label="점수 정렬 기준"
+          extra="예: Accuracy·F1처럼 높을수록 좋은 지표는 켜고, RMSE·MAE처럼 낮을수록 좋은 지표는 끄세요."
+          valuePropName="checked"
+        >
+          <Switch checkedChildren="높을수록 좋음" unCheckedChildren="낮을수록 좋음" />
+        </Form.Item>
 
         <Space wrap size={12} style={{ width: "100%" }}>
           <Form.Item

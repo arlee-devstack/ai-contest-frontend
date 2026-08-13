@@ -130,6 +130,7 @@ function contestToWritePayload(
     final_rules: contest.finalRules ?? null,
     uses_kubeflow: contest.usesKubeflow,
     is_active: contest.isActive,
+    higher_is_better: contest.higherIsBetter,
     submission_limit_count: contest.submissionLimitCount,
     submission_limit_reset_time: contest.submissionLimitResetTime,
     terms_title: contest.termsTitle ?? null,

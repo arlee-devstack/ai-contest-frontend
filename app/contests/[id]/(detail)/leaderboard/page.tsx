@@ -70,9 +70,10 @@ export default function ContestLeaderboardPage() {
     scope: activeScope,
     enabled: canFetchFinalLeaderboard,
   });
+  const higherIsBetter = contest?.higherIsBetter ?? true;
   const rankedItems = useMemo(
-    () => rankFinalLeaderboardByScore(data?.items ?? [], activeScope),
-    [activeScope, data?.items]
+    () => rankFinalLeaderboardByScore(data?.items ?? [], activeScope, higherIsBetter),
+    [activeScope, data?.items, higherIsBetter]
   );
 
   const columns: ColumnsType<LeaderboardEntry> = [

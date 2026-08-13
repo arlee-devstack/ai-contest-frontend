@@ -46,6 +46,7 @@ export type ContestWritePayload = {
   start_at?: string | null;
   end_at?: string | null;
   is_active: boolean;
+  higher_is_better: boolean;
   submission_limit_count: number;
   submission_limit_reset_time: string;
   terms_title: string | null;

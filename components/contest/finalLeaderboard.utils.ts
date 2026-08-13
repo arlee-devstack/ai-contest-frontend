@@ -14,7 +14,8 @@ function getRankingScore(
 
 export function rankFinalLeaderboardByScore(
   items: LeaderboardEntry[],
-  scope: Extract<LeaderboardScope, "PUBLIC" | "FINAL">
+  scope: Extract<LeaderboardScope, "PUBLIC" | "FINAL">,
+  higherIsBetter = true
 ): LeaderboardEntry[] {
   let previousScore: number | null | undefined;
   let currentRank = 0;
@@ -26,7 +27,7 @@ export function rankFinalLeaderboardByScore(
 
       if (aScore == null) return bScore == null ? 0 : 1;
       if (bScore == null) return -1;
-      return bScore - aScore;
+      return higherIsBetter ? bScore - aScore : aScore - bScore;
     })
     .map((item, index) => {
       const score = getRankingScore(item, scope);
