@@ -4,6 +4,7 @@ const EXPORT_FILENAMES = new Set([
   "participants.xlsx",
   "prelim-scores.xlsx",
   "final-scores.xlsx",
+  "finalist-node-labels.xlsx",
 ]);
 
 export async function GET(

@@ -48,7 +48,8 @@ type AdminContestTab = "overview" | "participants" | "prelim" | "final";
 type ContestExportFile =
   | "participants.xlsx"
   | "prelim-scores.xlsx"
-  | "final-scores.xlsx";
+  | "final-scores.xlsx"
+  | "finalist-node-labels.xlsx";
 
 const ADMIN_CONTEST_TABS: AdminContestTab[] = [
   "overview",
@@ -1110,6 +1111,19 @@ export default function ContestAdminDetail() {
                       }}
                     >
                       YAML 다운로드
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={downloadingExport === "finalist-node-labels.xlsx"}
+                      disabled={downloadingExport !== null}
+                      onClick={() =>
+                        void handleDownloadExport(
+                          "finalist-node-labels.xlsx",
+                          "본선 팀 노드 라벨링"
+                        )
+                      }
+                    >
+                      노드 라벨링 Excel
                     </Button>
                   </div>
 
