@@ -13,7 +13,7 @@ import {
 } from "antd";
 import { createSubmission } from "@/lib/api/submission";
 import type { SubmissionHistoryItem } from "@/lib/api/submission";
-import { showApiError } from "@/lib/api/errors";
+import { showApiError, getApiErrorCode, getMissingRequiredFiles } from "@/lib/api/errors";
 import type { FinalParticipation, SubmissionRow } from "./types";
 import { mapSubmissionRows } from "./utils";
 
@@ -86,7 +86,15 @@ export default function FinalSubmitTab({
 
       await refetchSubmissionHistory();
     } catch (error: unknown) {
-      showApiError(message, error, "제출에 실패했습니다.");
+      if (getApiErrorCode(error) === "MISSING_REQUIRED_FILES") {
+        const missingFiles = getMissingRequiredFiles(error);
+        message.error(
+          `submission 폴더에 ${missingFiles.join(", ")} 파일이 없습니다. 노트북의 submission 폴더를 다시 확인한 뒤 제출해주세요.`,
+          6
+        );
+      } else {
+        showApiError(message, error, "제출에 실패했습니다.");
+      }
     } finally {
       setSubmitLoading(false);
     }

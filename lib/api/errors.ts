@@ -96,6 +96,14 @@ export function getBlockedParticipantEmails(error: unknown): string[] {
   return [...emails];
 }
 
+export function getMissingRequiredFiles(error: unknown): string[] {
+  if (!(error instanceof ApiError)) return [];
+
+  const detail = getObject(getObject(error.payload)?.detail);
+  const value = detail?.missing_files;
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
 export function isBlocklistError(error: unknown) {
   if (!(error instanceof ApiError) || error.status !== 403) return false;
   const code = getApiErrorCode(error);
