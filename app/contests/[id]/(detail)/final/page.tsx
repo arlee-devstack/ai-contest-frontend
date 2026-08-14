@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, Space, Spin, Tabs } from "antd";
 import { useParticipation } from "@/lib/queries/useParticipation";
 import { useContest } from "@/lib/queries/useContest";
@@ -20,8 +20,18 @@ import { useAuth } from "@/lib/useAuth";
 
 const KUBEFLOW_BASE_URL = process.env.NEXT_PUBLIC_KUBEFLOW_BASE_URL ?? "";
 
+type FinalTab = "guide" | "pipeline" | "notebook" | "submit";
+const FINAL_TABS: FinalTab[] = ["guide", "pipeline", "notebook", "submit"];
+
+function getFinalTab(value: string | null): FinalTab {
+  return FINAL_TABS.includes(value as FinalTab) ? (value as FinalTab) : "guide";
+}
+
 export default function FinalPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const contestId = Number(params?.id);
   const { data: contest } = useContest(contestId);
   const phases = useContestPhases(contest);
@@ -29,6 +39,13 @@ export default function FinalPage() {
   const isAdmin = role === "ADMIN";
   const dailyLimit = contest?.submissionLimitCount ?? 5;
   const resetTime = contest?.submissionLimitResetTime ?? "00:00:00";
+
+  const activeTab = getFinalTab(searchParams.get("tab"));
+  const handleTabChange = (tab: string) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", tab);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
 
   const { data: participation, isLoading: participationLoading } =
     useParticipation(contestId);
@@ -64,6 +81,9 @@ export default function FinalPage() {
     );
   }
 
+  const visibleActiveTab =
+    activeTab === "pipeline" && contest?.usesKubeflow === false ? "guide" : activeTab;
+
   return (
     <Space orientation="vertical" size="large" style={{ width: "100%" }}>
       <FinalHeaderCard />
@@ -71,7 +91,8 @@ export default function FinalPage() {
       <Card>
         <Tabs
           key={contest?.usesKubeflow ? "with-kubeflow" : "without-kubeflow"}
-          defaultActiveKey="guide"
+          activeKey={visibleActiveTab}
+          onChange={handleTabChange}
           items={[
             {
               key: "guide",
