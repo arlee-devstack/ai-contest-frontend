@@ -480,6 +480,38 @@ async function downloadAllCertificates(contestId: string) {
   window.URL.revokeObjectURL(url);
 }
 
+async function downloadFinalBestSubmissions(contestId: string) {
+  const response = await apiFetchRawClient(
+    `/api/proxy/admin/contests/${contestId}/final-submissions/best.zip`,
+    { method: "GET" }
+  );
+
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : await response.text().catch(() => null);
+    if (response.status === 404) {
+      throw new Error("다운로드할 본선 제출 파일이 없습니다.");
+    }
+    throw new Error(
+      payload?.detail || payload?.message || payload || "본선 제출 파일 다운로드 실패"
+    );
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filenameMatch?.[1] ?? `contest-${contestId}-final-best-submissions.zip`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}
+
 export default function ContestAdminDetail() {
   const { message } = App.useApp();
   const params = useParams<{ id: string }>();
@@ -528,6 +560,8 @@ export default function ContestAdminDetail() {
   const [downloadingExport, setDownloadingExport] =
     useState<ContestExportFile | null>(null);
   const [certificatesDownloading, setCertificatesDownloading] = useState(false);
+  const [finalBestSubmissionsDownloading, setFinalBestSubmissionsDownloading] =
+    useState(false);
 
   const handleDownloadExport = async (
     filename: ContestExportFile,
@@ -557,6 +591,21 @@ export default function ContestAdminDetail() {
       );
     } finally {
       setCertificatesDownloading(false);
+    }
+  };
+
+  const handleDownloadFinalBestSubmissions = async () => {
+    if (!contestId || finalBestSubmissionsDownloading) return;
+    setFinalBestSubmissionsDownloading(true);
+    try {
+      await downloadFinalBestSubmissions(contestId);
+      message.success("본선 최고점수 제출 파일 ZIP 다운로드를 시작했습니다.");
+    } catch (error) {
+      message.error(
+        getErrorMessage(error, "본선 최고점수 제출 파일 다운로드 실패")
+      );
+    } finally {
+      setFinalBestSubmissionsDownloading(false);
     }
   };
 
@@ -1315,7 +1364,7 @@ export default function ContestAdminDetail() {
                       </div>
                     </Form>
                   </Card>
-                  <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                     <Button
                       icon={<DownloadOutlined />}
                       loading={downloadingExport === "final-scores.xlsx"}
@@ -1328,6 +1377,14 @@ export default function ContestAdminDetail() {
                       }
                     >
                       본선 점수 Excel
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      loading={finalBestSubmissionsDownloading}
+                      disabled={finalBestSubmissionsDownloading}
+                      onClick={() => void handleDownloadFinalBestSubmissions()}
+                    >
+                      팀별 최고점수 제출 파일 ZIP
                     </Button>
                   </div>
                   <AdminFinalSubmissionsPanel
