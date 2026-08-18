@@ -63,7 +63,7 @@ export default function PrelimMyTeamCard({ myTeam, hasPreliminaryLabeling }: Pro
                     <Col span={10}>
                       <Statistic
                         title="순위"
-                        value={item.rank ?? "-"}
+                        value={item.rank || "-"}
                         valueStyle={{ fontSize: 22 }}
                       />
                     </Col>

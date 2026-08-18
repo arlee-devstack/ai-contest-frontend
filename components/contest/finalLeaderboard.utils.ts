@@ -31,7 +31,7 @@ export function rankFinalLeaderboardByScore(
     })
     .map((item, index) => {
       const score = getRankingScore(item, scope);
-      if (score == null) return item;
+      if (score == null) return { ...item, rank: 0 };
 
       if (previousScore === undefined || score !== previousScore) {
         currentRank = index + 1;

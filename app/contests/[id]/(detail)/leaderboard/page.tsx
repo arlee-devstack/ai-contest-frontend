@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useCallback, useMemo } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   Alert,
   Button,
@@ -41,9 +41,33 @@ function formatScore(score?: number | null) {
 export default function ContestLeaderboardPage() {
   const params = useParams();
   const contestId = Number(params?.id);
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [stage, setStage] = useState<StageTab>("PRELIM");
-  const [scope, setScope] = useState<FinalLeaderboardScope>("PUBLIC");
+  const stageParam = searchParams.get("stage");
+  const stage: StageTab = stageParam === "FINAL" ? "FINAL" : "PRELIM";
+  const scopeParam = searchParams.get("scope");
+  const scope: FinalLeaderboardScope = scopeParam === "FINAL" ? "FINAL" : "PUBLIC";
+
+  const updateParams = useCallback(
+    (next: { stage?: StageTab; scope?: FinalLeaderboardScope }) => {
+      const sp = new URLSearchParams(searchParams.toString());
+      if (next.stage) sp.set("stage", next.stage);
+      if (next.scope) sp.set("scope", next.scope);
+      router.replace(`/contests/${contestId}/leaderboard?${sp.toString()}`);
+    },
+    [contestId, router, searchParams]
+  );
+
+  const setStage = useCallback(
+    (value: StageTab) => updateParams({ stage: value }),
+    [updateParams]
+  );
+  const setScope = useCallback(
+    (value: FinalLeaderboardScope) => updateParams({ scope: value }),
+    [updateParams]
+  );
+
   const { data: contest } = useContest(contestId);
   const phases = useContestPhases(contest);
   const { role } = useAuth();
@@ -83,6 +107,7 @@ export default function ContestLeaderboardPage() {
       key: "rank",
       width: 100,
       align: "center",
+      render: (value: number) => value || "-",
     },
     {
       title: "팀명",

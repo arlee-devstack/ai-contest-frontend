@@ -36,10 +36,13 @@ export function rankPrelimLeaderboardByScore(
   items: PrelimLeaderboardEntry[],
   tieBreakScoreByTeamId?: Map<number, number>
 ): PrelimLeaderboardEntry[] {
+  const submitted = items.filter((item) => item.submitted_at != null);
+  const unsubmitted = items.filter((item) => item.submitted_at == null);
+
   let previousScore: number | undefined;
   let currentRank = 0;
 
-  return [...items]
+  const ranked = [...submitted]
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
 
@@ -59,6 +62,10 @@ export function rankPrelimLeaderboardByScore(
 
       return { ...item, rank: currentRank };
     });
+
+  const unranked = unsubmitted.map((item) => ({ ...item, rank: 0 }));
+
+  return [...ranked, ...unranked];
 }
 
 export function applyScoreTiedRanks(

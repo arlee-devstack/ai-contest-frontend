@@ -24,6 +24,7 @@ export default function PrelimLeaderboardTable({
       width: 90,
       align: "center",
       render: (value: number) => {
+        if (!value) return "-";
         if (value === 1) return <Tag color="gold">1</Tag>;
         if (value === 2) return <Tag>2</Tag>;
         if (value === 3) return <Tag color="orange">3</Tag>;
