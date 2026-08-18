@@ -1389,6 +1389,7 @@ export default function ContestAdminDetail() {
                   </div>
                   <AdminFinalSubmissionsPanel
                     contestId={Number(contestId)}
+                    higherIsBetter={contest?.higherIsBetter ?? true}
                   />
                 </Space>
               ),

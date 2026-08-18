@@ -74,6 +74,7 @@ type AdminFinalTeamSubmissions = {
 
 type Props = {
   contestId: number;
+  higherIsBetter?: boolean;
 };
 
 function formatDateTime(value?: string | null) {
@@ -88,11 +89,15 @@ function formatScore(value?: number | null) {
   return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
 }
 
-function compareNullableScore(a?: number | null, b?: number | null) {
+function compareNullableScore(
+  a?: number | null,
+  b?: number | null,
+  higherIsBetter = true
+) {
   if (a == null && b == null) return 0;
   if (a == null) return -1;
   if (b == null) return 1;
-  return a - b;
+  return higherIsBetter ? a - b : b - a;
 }
 
 function statusTag(status: string) {
@@ -147,7 +152,10 @@ async function getTeamFinalSubmissions(contestId: number, teamId: number) {
   );
 }
 
-export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
+export default function AdminFinalSubmissionsPanel({
+  contestId,
+  higherIsBetter = true,
+}: Props) {
   const teamPagination = useUrlPagination({
     pageParam: "finalTeamPage",
     pageSizeParam: "finalTeamPageSize",
@@ -256,7 +264,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
       key: "bestPublic",
       width: 120,
       defaultSortOrder: "descend",
-      sorter: (a, b) => compareNullableScore(a.best_public_score, b.best_public_score),
+      sorter: (a, b) => compareNullableScore(a.best_public_score, b.best_public_score, higherIsBetter),
       render: (_, row) => (
         <Space orientation="vertical" size={0}>
           <Typography.Text strong>{formatScore(row.best_public_score)}</Typography.Text>
@@ -270,7 +278,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
       title: "최고 Private",
       key: "bestPrivate",
       width: 120,
-      sorter: (a, b) => compareNullableScore(a.best_private_score, b.best_private_score),
+      sorter: (a, b) => compareNullableScore(a.best_private_score, b.best_private_score, higherIsBetter),
       render: (_, row) => (
         <Space orientation="vertical" size={0}>
           <Typography.Text strong>{formatScore(row.best_private_score)}</Typography.Text>
@@ -284,7 +292,7 @@ export default function AdminFinalSubmissionsPanel({ contestId }: Props) {
       title: "최고 Final",
       key: "bestFinal",
       width: 120,
-      sorter: (a, b) => compareNullableScore(a.best_final_score, b.best_final_score),
+      sorter: (a, b) => compareNullableScore(a.best_final_score, b.best_final_score, higherIsBetter),
       render: (_, row) => (
         <Space orientation="vertical" size={0}>
           <Typography.Text strong>{formatScore(row.best_final_score)}</Typography.Text>
