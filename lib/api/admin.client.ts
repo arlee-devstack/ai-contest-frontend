@@ -152,3 +152,50 @@ export async function deleteAdminContest(contestId: number | string) {
     method: "DELETE",
   });
 }
+
+export type SubmissionCompensation = {
+  id: number;
+  contest_id: number;
+  team_id: number;
+  team_name: string | null;
+  compensation_date: string;
+  bonus_count: number;
+  reason: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type SubmissionCompensationCreatePayload = {
+  team_id: number;
+  compensation_date: string;
+  bonus_count: number;
+  reason?: string | null;
+};
+
+export async function listSubmissionCompensations(
+  contestId: number | string
+): Promise<{ items: SubmissionCompensation[] }> {
+  return apiFetchClient<{ items: SubmissionCompensation[] }>(
+    `/api/proxy/admin/contests/${contestId}/submission-compensations`
+  );
+}
+
+export async function createSubmissionCompensation(
+  contestId: number | string,
+  payload: SubmissionCompensationCreatePayload
+): Promise<SubmissionCompensation> {
+  return apiFetchClient<SubmissionCompensation>(
+    `/api/proxy/admin/contests/${contestId}/submission-compensations`,
+    { method: "POST", body: JSON.stringify(payload) }
+  );
+}
+
+export async function deleteSubmissionCompensation(
+  contestId: number | string,
+  compensationId: number | string
+) {
+  return apiFetchClient<void>(
+    `/api/proxy/admin/contests/${contestId}/submission-compensations/${compensationId}`,
+    { method: "DELETE" }
+  );
+}

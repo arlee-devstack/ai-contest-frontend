@@ -28,6 +28,8 @@ type Props = {
   latestScore: number | null;
   activeSubmissionExists: boolean;
   dailyLimit: number;
+  baseDailyLimit?: number;
+  bonusCount?: number;
   resetTime: string;
   disabled?: boolean;
   disabledMessage?: string;
@@ -43,6 +45,8 @@ export default function FinalSubmitTab({
   latestScore,
   activeSubmissionExists,
   dailyLimit,
+  baseDailyLimit,
+  bonusCount = 0,
   resetTime,
   disabled,
   disabledMessage,
@@ -133,6 +137,11 @@ export default function FinalSubmitTab({
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               <li>
                 오늘 제출 횟수: <b>{todayCount}</b> / {dailyLimit}
+                {bonusCount > 0 ? (
+                  <Tag color="gold" style={{ marginLeft: 8 }}>
+                    보정 +{bonusCount} 적용됨 (기본 {baseDailyLimit ?? dailyLimit - bonusCount}회)
+                  </Tag>
+                ) : null}
               </li>
               <li>
                 최근 공개 점수: <b>{latestScore ?? "-"}</b>
@@ -142,7 +151,10 @@ export default function FinalSubmitTab({
 
           <Card size="small" title="제출 규칙">
             <ul style={{ margin: 0, paddingLeft: 18 }}>
-              <li>하루 최대 {dailyLimit}회 제출 가능</li>
+              <li>
+                하루 최대 {dailyLimit}회 제출 가능
+                {bonusCount > 0 ? ` (기본 ${baseDailyLimit ?? dailyLimit - bonusCount}회 + 보정 ${bonusCount}회)` : ""}
+              </li>
               <li>초기화 시각: {resetTime}</li>
               <li>업로드가 아니라 팀 노트북 작업 경로 기준 제출</li>
               <li>제출 후 평가 완료까지 시간이 걸릴 수 있음</li>

@@ -32,6 +32,7 @@ import type { Key } from "react";
 import { apiFetchClient, apiFetchRawClient } from "@/lib/api/apiFetch.client";
 import PrelimQuizPanel from "./prelim/PrelimQuizPanel";
 import AdminFinalSubmissionsPanel from "./final/AdminFinalSubmissionsPanel";
+import AdminSubmissionCompensationPanel from "./final/AdminSubmissionCompensationPanel";
 import ContestBlocklistPanel from "./blocklist/ContestBlocklistPanel";
 import ContestForm from "@/components/admin/ContestForm";
 import RichTextEditor from "@/components/editor/RichTextEditor";
@@ -1391,6 +1392,9 @@ export default function ContestAdminDetail() {
                     contestId={Number(contestId)}
                     higherIsBetter={contest?.higherIsBetter ?? true}
                   />
+                  <Card title="일일 제출 횟수 보정" style={{ borderRadius: 12 }}>
+                    <AdminSubmissionCompensationPanel contestId={Number(contestId)} />
+                  </Card>
                 </Space>
               ),
             },

@@ -6,6 +6,7 @@ import { Card, Space, Spin, Tabs } from "antd";
 import { useParticipation } from "@/lib/queries/useParticipation";
 import { useContest } from "@/lib/queries/useContest";
 import { useSubmissionHistory } from "@/lib/queries/useSubmissionHistory";
+import { useDailySubmissionLimit } from "@/lib/queries/useDailySubmissionLimit";
 import FinalHeaderCard from "@/components/contest/final/FinalHeaderCard";
 import FinalGuideTab from "@/components/contest/final/FinalGuideTab";
 import FinalPipelineTab from "@/components/contest/final/FinalPipelineTab";
@@ -65,6 +66,9 @@ export default function FinalPage() {
 
   const todayCount = countTodaySubmissions(submissionHistory);
   const activeSubmissionExists = hasActiveSubmission(submissionHistory);
+
+  const { data: dailyLimitStatus, refetch: refetchDailyLimit } =
+    useDailySubmissionLimit(contestId, participation?.team_id ?? undefined);
 
   React.useEffect(() => {
     setEnableSubmissionPolling(activeSubmissionExists);
@@ -139,11 +143,15 @@ export default function FinalPage() {
                   participation={participation}
                   submissionHistory={submissionHistory}
                   submissionHistoryFetching={submissionHistoryFetching}
-                  refetchSubmissionHistory={refetchSubmissionHistory}
-                  todayCount={todayCount}
+                  refetchSubmissionHistory={async () => {
+                    await Promise.all([refetchSubmissionHistory(), refetchDailyLimit()]);
+                  }}
+                  todayCount={dailyLimitStatus?.used_count ?? todayCount}
                   latestScore={latestScore}
                   activeSubmissionExists={activeSubmissionExists}
-                  dailyLimit={dailyLimit}
+                  dailyLimit={dailyLimitStatus?.effective_limit ?? dailyLimit}
+                  baseDailyLimit={dailyLimitStatus?.base_limit ?? dailyLimit}
+                  bonusCount={dailyLimitStatus?.bonus_count ?? 0}
                   resetTime={resetTime}
                   disabled={!isAdmin && !phases.canUseFinalWorkspace}
                   disabledMessage="본선 제출 기간이 종료되었습니다."

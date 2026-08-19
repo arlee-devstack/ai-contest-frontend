@@ -31,6 +31,30 @@ export type CreateSubmissionResponse = {
   status?: string;
 };
 
+export type DailySubmissionLimit = {
+  window_date: string;
+  used_count: number;
+  base_limit: number;
+  bonus_count: number;
+  effective_limit: number;
+  remaining_count: number;
+};
+
+export async function getDailySubmissionLimit(params: {
+  contestId: number;
+  teamId: number;
+}): Promise<DailySubmissionLimit> {
+  const { contestId, teamId } = params;
+
+  return apiFetchClient<DailySubmissionLimit>(
+    `/api/proxy/submissions/contests/${contestId}/teams/${teamId}/daily-limit`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+}
+
 export async function getSubmissionHistory(params: {
   contestId: number;
   teamId: number;
