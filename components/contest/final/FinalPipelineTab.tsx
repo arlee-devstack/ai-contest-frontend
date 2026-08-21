@@ -122,14 +122,14 @@ SUBMISSION_MOUNT = "/home/jovyan/submission"`}</pre>
   },
   {
     key: "6",
-    label: "6. YAML 생성 및 Kubeflow 실행 개념",
+    label: "6. YAML 생성 및 Pipeline 실행 개념",
     children: (
       <Space orientation="vertical" size={12} style={{ width: "100%" }}>
         <Alert
           type="warning"
           showIcon
           message="중요"
-          description="sample_pipeline.py는 수정용 원본 코드이고, sample_pipeline.yaml은 Kubeflow에 업로드하는 실행용 파일입니다."
+          description="sample_pipeline.py는 수정용 원본 코드이고, sample_pipeline.yaml은 Pipeline에 업로드하는 실행용 파일입니다."
         />
         <List
           size="small"
@@ -172,8 +172,8 @@ export default function FinalPipelineTab({
           <Alert
             type="info"
             showIcon
-            message="Kubeflow 접속 주소가 설정되지 않았습니다."
-            description="파이프라인 안내는 확인할 수 있지만 Kubeflow 바로가기는 사용할 수 없습니다."
+            message="Pipeline 접속 주소가 설정되지 않았습니다."
+            description="파이프라인 안내는 확인할 수 있지만 Pipeline 바로가기는 사용할 수 없습니다."
             style={{ marginBottom: 16 }}
           />
         ) : null}
@@ -181,10 +181,10 @@ export default function FinalPipelineTab({
           <Col xs={24} lg={16}>
             <Space orientation="vertical" size={8} style={{ width: "100%" }}>
               <Title level={4} style={{ margin: 0 }}>
-                Kubeflow 파이프라인 안내
+                Pipeline 안내
               </Title>
               <Paragraph style={{ marginBottom: 0 }}>
-                샘플 파일을 다운로드한 뒤 Kubeflow의 <Text strong>Pipelines</Text> 메뉴에서
+                샘플 파일을 다운로드한 뒤 <Text strong>Pipelines</Text> 메뉴에서
                 파이프라인을 등록하고, <Text strong>Experiment</Text>를 선택한 뒤
                 <Text strong>Create Run</Text>으로 실행합니다.
               </Paragraph>
@@ -201,7 +201,7 @@ export default function FinalPipelineTab({
                 onClick={onOpenKubeflow}
                 disabled={disabled || !kubeflowBaseUrl}
               >
-                Kubeflow 바로가기
+                Pipeline 바로가기
               </Button>
 
               <Button
@@ -237,7 +237,7 @@ export default function FinalPipelineTab({
               description: "샘플 ZIP 다운로드 및 코드 확인",
             },
             {
-              title: "Kubeflow 실행",
+              title: "Pipeline 실행",
               description: "Pipeline 업로드 → Experiment 선택 → Run 실행",
             },
             {
@@ -254,7 +254,7 @@ export default function FinalPipelineTab({
             title={
               <Space>
                 <InfoCircleOutlined />
-                <span>Kubeflow 개념 이해</span>
+                <span>Pipeline 개념 이해</span>
               </Space>
             }
           >
@@ -282,7 +282,7 @@ export default function FinalPipelineTab({
             title={
               <Space>
                 <RocketOutlined />
-                <span>Kubeflow 실행 순서</span>
+                <span>Pipeline 실행 순서</span>
               </Space>
             }
           >
@@ -299,7 +299,7 @@ export default function FinalPipelineTab({
                 },
                 {
                   title: "3. Pipelines 메뉴에서 YAML 업로드",
-                  desc: "Kubeflow의 Pipelines 메뉴에서 sample_pipeline.yaml을 업로드합니다.",
+                  desc: "Pipelines 메뉴에서 sample_pipeline.yaml을 업로드합니다.",
                 },
                 {
                   title: "4. Experiment 선택 또는 생성",
@@ -345,7 +345,7 @@ export default function FinalPipelineTab({
             학습/추론 로직과 파이프라인 구조가 들어 있습니다.
           </Paragraph>
           <Paragraph style={{ marginBottom: 0 }}>
-            <Text strong>sample_pipeline.yaml</Text>: Kubeflow의 Pipelines 메뉴에 업로드하는 실행용 파일입니다.
+            <Text strong>sample_pipeline.yaml</Text>: Pipelines 메뉴에 업로드하는 실행용 파일입니다.
           </Paragraph>
         </Space>
       </Card>
@@ -370,7 +370,7 @@ export default function FinalPipelineTab({
             type="warning"
             showIcon
             message="이 페이지에서는 실행하지 않습니다"
-            description="파이프라인 업로드와 실행은 Kubeflow에서 진행하세요. 이 페이지는 개념 설명, 샘플 다운로드, 사용 가이드를 제공합니다."
+            description="파이프라인 업로드와 실행은 Pipeline에서 진행하세요. 이 페이지는 개념 설명, 샘플 다운로드, 사용 가이드를 제공합니다."
           />
           <Alert
             type="info"

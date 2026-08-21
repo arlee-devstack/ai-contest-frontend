@@ -582,11 +582,11 @@ export default function ContestForm({
           />
         </Form.Item>
 
-        <Divider>본선 Kubeflow</Divider>
+        <Divider>본선 Pipeline</Divider>
 
         <Form.Item
           name="uses_kubeflow"
-          label="Kubeflow 사용"
+          label="Pipeline 사용"
           valuePropName="checked"
           extra="비활성화하여 저장하면 서버에 저장된 샘플 파일 정보도 초기화됩니다."
         >
@@ -594,7 +594,7 @@ export default function ContestForm({
         </Form.Item>
 
         {usesKubeflow ? (
-          <Form.Item label="Kubeflow 샘플 파일" extra="빈 파일은 업로드할 수 없으며 최대 크기는 50MB입니다.">
+          <Form.Item label="Pipeline 샘플 파일" extra="빈 파일은 업로드할 수 없으며 최대 크기는 50MB입니다.">
             {initialContest?.kubeflowSampleFilename ? (
               <Alert
                 type="success"
@@ -614,7 +614,7 @@ export default function ContestForm({
               beforeUpload={(file) => {
                 if (!file.name.trim()) { message.error("파일명이 없는 파일은 업로드할 수 없습니다."); return Upload.LIST_IGNORE; }
                 if (file.size === 0) { message.error("빈 파일은 업로드할 수 없습니다."); return Upload.LIST_IGNORE; }
-                if (file.size > 50 * 1024 * 1024) { message.error("Kubeflow 샘플 파일은 50MB 이하만 업로드할 수 있습니다."); return Upload.LIST_IGNORE; }
+                if (file.size > 50 * 1024 * 1024) { message.error("Pipeline 샘플 파일은 50MB 이하만 업로드할 수 있습니다."); return Upload.LIST_IGNORE; }
                 setKubeflowSampleFile(file);
                 return false;
               }}

@@ -1155,7 +1155,7 @@ export default function ContestAdminDetail() {
                             useGpu: true,
                             adminOwner: "admin@example.com",
                           });
-                          message.success("Kubeflow 설정파일 다운로드 완료");
+                          message.success("Pipeline 설정파일 다운로드 완료");
                         } catch (error: unknown) {
                           message.error(getErrorMessage(error, "설정파일 다운로드 실패"));
                         }

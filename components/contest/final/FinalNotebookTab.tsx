@@ -67,7 +67,7 @@ export default function FinalNotebookTab({
         <Alert
           type="info"
           showIcon
-          message="Kubeflow 접속 주소가 설정되지 않았습니다."
+          message="Pipeline 접속 주소가 설정되지 않았습니다."
           description="본선 안내와 제출 기능은 이용할 수 있지만 Notebook 이동은 사용할 수 없습니다."
         />
       ) : null}
